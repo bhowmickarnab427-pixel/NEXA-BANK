@@ -1,2030 +1,771 @@
 
-/* ==========================================
-   NEXA BANK - PREMIUM LOGIN INTERFACE
-   ========================================== */
-
-/* ==========================================
-   1. ROOT VARIABLES
-   ========================================== */
+/* =========================================
+   NEXA BANK - LOGIN PAGE
+   ========================================= */
 
 :root {
-
-    --background: #090e1a;
-    --background-secondary: #101827;
-
-    --card-background: rgba(20, 29, 48, 0.85);
-
     --primary: #7c3aed;
-    --primary-light: #a78bfa;
-    --primary-dark: #6d28d9;
-
     --secondary: #3b82f6;
-
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-
+    --background: #0b1020;
+    --card: #151d2e;
+    --input: #242e43;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: rgba(148, 163, 184, 0.18);
     --success: #22c55e;
-    --error: #ef4444;
-    --warning: #f59e0b;
-
-    --border: rgba(148, 163, 184, 0.16);
-
-    --input-background: rgba(15, 23, 42, 0.8);
-
-    --gradient: linear-gradient(
-        135deg,
-        #7c3aed,
-        #6366f1,
-        #3b82f6
-    );
-
-    --shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
-
-    --radius-small: 10px;
-    --radius-medium: 16px;
-    --radius-large: 24px;
-
-    --transition: 0.25s ease;
-
-    color-scheme: dark;
-
+    --danger: #ef4444;
 }
 
-/* ==========================================
-   2. GLOBAL RESET
-   ========================================== */
-
-*,
-*::before,
-*::after {
-
+* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-
 }
 
 html {
-
     scroll-behavior: smooth;
-
 }
 
 body {
-
     min-height: 100vh;
-
-    font-family:
-        "Inter",
-        "Segoe UI",
-        Arial,
-        sans-serif;
-
+    font-family: "Inter", "Segoe UI", sans-serif;
+    color: var(--text);
     background:
         radial-gradient(
-            ellipse at 10% 10%,
-            rgba(124, 58, 237, 0.15),
-            transparent 45%
+            ellipse at top left,
+            #28194d,
+            transparent 55%
         ),
-        radial-gradient(
-            ellipse at 90% 90%,
-            rgba(59, 130, 246, 0.12),
-            transparent 45%
-        ),
-        var(--background);
-
-    color: var(--text-primary);
-
+        linear-gradient(135deg, #0f172a, #080d18);
     line-height: 1.6;
-
-    overflow-x: hidden;
-
-    position: relative;
-
-    isolation: isolate;
-
 }
 
-[hidden] {
-
-    display: none !important;
-
-}
-
-button,
-input {
-
-    font: inherit;
-
-}
-
-button {
-
-    cursor: pointer;
-
-}
-
-a {
-
-    color: var(--primary-light);
-
-    text-decoration: none;
-
-    transition: var(--transition);
-
-}
-
-a:hover {
-
-    color: #c4b5fd;
-
-}
-
-button:focus-visible,
-input:focus-visible,
-a:focus-visible {
-
-    outline: 2px solid var(--primary-light);
-
-    outline-offset: 4px;
-
-}
-
-::selection {
-
-    background: var(--primary);
-
-    color: white;
-
-}
-
-/* ==========================================
-   3. CUSTOM SCROLLBAR
-   ========================================== */
-
-::-webkit-scrollbar {
-
-    width: 7px;
-
-}
-
-::-webkit-scrollbar-track {
-
-    background: var(--background);
-
-}
-
-::-webkit-scrollbar-thumb {
-
-    background: #334155;
-
-    border-radius: 10px;
-
-}
-
-::-webkit-scrollbar-thumb:hover {
-
-    background: var(--primary);
-
-}
-
-/* ==========================================
-   4. BACKGROUND EFFECTS
-   ========================================== */
-
-.background-effects,
-.background-animation {
-
-    position: fixed;
-
-    inset: 0;
-
-    overflow: hidden;
-
-    pointer-events: none;
-
-    z-index: -1;
-
-}
-
-.glow,
-.glow-circle {
-
-    position: absolute;
-
-    width: 350px;
-
-    height: 350px;
-
-    border-radius: 50%;
-
-    filter: blur(110px);
-
-    opacity: 0.2;
-
-    pointer-events: none;
-
-    animation: floatGlow 12s ease-in-out infinite;
-
-}
-
-.glow-one,
-.glow-1 {
-
-    top: -100px;
-
-    left: -100px;
-
-    background: var(--primary);
-
-}
-
-.glow-two,
-.glow-2 {
-
-    right: -100px;
-
-    bottom: -100px;
-
-    background: var(--secondary);
-
-    animation-delay: -5s;
-
-}
-
-.glow-three,
-.glow-3 {
-
-    top: 40%;
-
-    left: 40%;
-
-    background: #6366f1;
-
-    opacity: 0.1;
-
-    animation-delay: -8s;
-
-}
-
-.background-grid {
-
-    position: absolute;
-
-    inset: 0;
-
-    background-image:
-        linear-gradient(
-            rgba(255, 255, 255, 0.025) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.025) 1px,
-            transparent 1px
-        );
-
-    background-size: 45px 45px;
-
-}
-
-/* ==========================================
-   5. MAIN LOGIN LAYOUT
-   ========================================== */
+/* MAIN LAYOUT */
 
 .login-container,
 .login-wrapper,
-.auth-container {
-
+.auth-container,
+.auth-wrapper,
+.main-container,
+.login-layout {
     width: 100%;
-
     min-height: 100vh;
-
     display: grid;
-
-    grid-template-columns:
-        minmax(0, 1fr)
-        minmax(0, 1fr);
-
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 65px;
+    padding: 50px 6%;
 }
 
-/* ==========================================
-   6. LEFT BRANDING PANEL
-   ========================================== */
+/* LEFT SECTION */
 
+.left-section,
 .left-panel,
 .login-left,
+.brand-section,
 .brand-panel,
-.brand-section {
-
+.info-section,
+.hero-section {
+    width: 100%;
+    max-width: 680px;
     position: relative;
-
-    min-width: 0;
-
     display: flex;
-
     flex-direction: column;
-
     justify-content: center;
-
-    padding: clamp(30px, 6vw, 90px);
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(124, 58, 237, 0.15),
-            rgba(15, 23, 42, 0.6)
-        );
-
-    border-right: 1px solid var(--border);
-
+    gap: 22px;
 }
 
-.brand,
-.brand-header {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 14px;
-
-    margin-bottom: 32px;
-
-}
+/* BANK LOGO */
 
 .logo,
+.bank-logo,
 .brand-logo,
-.bank-logo {
-
-    width: 68px;
-
-    height: 68px;
-
-    flex-shrink: 0;
-
+.brand-header,
+.brand {
+    position: static;
     display: flex;
-
     align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 18px;
+}
 
+.logo-icon,
+.bank-icon,
+.brand-icon {
+    position: static;
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    display: flex;
     justify-content: center;
-
-    background: var(--gradient);
-
-    color: white;
-
-    font-size: 36px;
-
-    font-weight: 800;
-
-    border-radius: 20px;
-
-    box-shadow:
-        0 10px 35px rgba(124, 58, 237, 0.35);
-
+    align-items: center;
+    border-radius: 16px;
+    font-size: 27px;
+    background: linear-gradient(
+        135deg,
+        var(--primary),
+        var(--secondary)
+    );
+    box-shadow: 0 8px 30px rgba(124, 58, 237, 0.3);
 }
 
-.brand-name {
-
-    font-size: 26px;
-
+.logo h1,
+.bank-logo h1,
+.brand-logo h1,
+.brand-header h1,
+.brand-name,
+.logo-text h1 {
+    position: static;
+    font-size: clamp(28px, 3vw, 44px);
     font-weight: 800;
-
-    letter-spacing: 1.5px;
-
+    line-height: 1.2;
+    letter-spacing: 1px;
+    margin: 0;
 }
 
+.logo-text,
+.brand-text {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tagline,
 .brand-tagline,
-.tagline {
-
-    color: var(--primary-light);
-
-    font-size: 11px;
-
-    font-weight: 600;
-
+.logo-subtitle,
+.brand-subtitle {
+    position: static;
+    font-size: 12px;
     letter-spacing: 2px;
-
+    color: var(--muted);
 }
 
-.left-panel h1,
-.login-left h1,
-.brand-panel h1,
-.brand-section h1 {
+/* HERO CONTENT */
 
-    font-size: clamp(34px, 4.5vw, 60px);
-
-    line-height: 1.15;
-
+.hero-title,
+.main-heading,
+.hero-content h2,
+.left-section h2,
+.left-panel h2,
+.login-left h2 {
+    font-size: clamp(32px, 4vw, 58px);
     font-weight: 800;
-
-    margin-bottom: 22px;
-
+    line-height: 1.2;
+    margin-bottom: 20px;
 }
 
-.gradient-text,
-.highlight {
-
-    background: var(--gradient);
-
-    background-clip: text;
-
-    -webkit-background-clip: text;
-
-    color: transparent;
-
-}
-
-.brand-description,
-.hero-description {
-
-    max-width: 480px;
-
+.hero-description,
+.description,
+.hero-content p {
+    color: var(--muted);
     font-size: 16px;
-
-    color: var(--text-secondary);
-
-    margin-bottom: 35px;
-
+    line-height: 1.8;
+    margin-bottom: 20px;
 }
 
-/* ==========================================
-   7. BANKING FEATURE CARDS
-   ========================================== */
+.gradient-text {
+    background: linear-gradient(
+        90deg,
+        #a78bfa,
+        #60a5fa
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+/* FEATURE CARDS */
 
 .features,
 .feature-list,
-.brand-features {
-
+.features-list {
     display: flex;
-
     flex-direction: column;
-
-    gap: 15px;
-
-    margin-top: 25px;
-
+    gap: 14px;
+    margin-top: 20px;
 }
 
 .feature,
 .feature-item,
 .feature-card {
-
     display: flex;
-
     align-items: center;
-
-    gap: 16px;
-
-    padding: 16px;
-
-    background: rgba(255, 255, 255, 0.035);
-
+    gap: 18px;
+    padding: 20px;
     border: 1px solid var(--border);
-
-    border-radius: var(--radius-medium);
-
-    transition: var(--transition);
-
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+    transition: background 0.25s, transform 0.25s;
 }
 
 .feature:hover,
 .feature-item:hover,
 .feature-card:hover {
-
-    transform: translateX(5px);
-
+    transform: translateY(-2px);
     background: rgba(124, 58, 237, 0.08);
-
-    border-color: rgba(167, 139, 250, 0.3);
-
 }
 
 .feature-icon {
-
-    width: 45px;
-
-    height: 45px;
-
+    width: 46px;
+    height: 46px;
     flex-shrink: 0;
-
     display: grid;
-
     place-items: center;
-
-    background: rgba(124, 58, 237, 0.15);
-
-    color: var(--primary-light);
-
     border-radius: 12px;
-
-    font-size: 19px;
-
+    background: rgba(124, 58, 237, 0.15);
+    color: #a78bfa;
+    font-size: 20px;
 }
 
 .feature h3,
 .feature-item h3,
 .feature-card h3 {
-
-    font-size: 15px;
-
+    font-size: 16px;
     font-weight: 600;
-
+    margin-bottom: 4px;
 }
 
 .feature p,
 .feature-item p,
 .feature-card p {
-
     font-size: 13px;
-
-    color: var(--text-secondary);
-
+    color: var(--muted);
 }
 
-/* ==========================================
-   8. RIGHT LOGIN PANEL
-   ========================================== */
+/* RIGHT SECTION */
 
+.right-section,
 .right-panel,
 .login-right,
-.form-panel,
-.form-section {
-
-    min-width: 0;
-
+.form-section,
+.auth-section {
+    width: 100%;
     display: flex;
-
-    align-items: center;
-
     justify-content: center;
-
-    padding: 40px 25px;
-
+    align-items: center;
 }
 
-/* ==========================================
-   9. GLASSMORPHISM LOGIN CARD
-   ========================================== */
+/* LOGIN CARD */
 
 .login-card,
 .auth-card,
 .form-card,
-.login-box {
-
+.login-box,
+.auth-box {
     width: 100%;
-
-    max-width: 490px;
-
-    padding: 36px;
-
-    background: var(--card-background);
-
+    max-width: 520px;
+    padding: 38px;
+    border-radius: 26px;
     border: 1px solid var(--border);
-
-    border-radius: var(--radius-large);
-
-    box-shadow: var(--shadow);
-
-    backdrop-filter: blur(22px);
-
-    -webkit-backdrop-filter: blur(22px);
-
-    animation: fadeInUp 0.6s ease both;
-
+    background: rgba(21, 29, 46, 0.94);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(20px);
 }
 
 .login-header,
 .form-header,
-.card-header {
-
+.auth-header {
     margin-bottom: 28px;
-
 }
 
-.login-header h1,
 .login-header h2,
-.form-header h1,
 .form-header h2,
-.card-header h2 {
-
-    font-size: 29px;
-
-    font-weight: 750;
-
+.auth-header h2,
+.login-card h2 {
+    font-size: 28px;
     line-height: 1.3;
-
     margin-bottom: 8px;
-
 }
 
 .login-header p,
 .form-header p,
-.card-header p {
-
-    color: var(--text-secondary);
-
+.auth-header p {
+    color: var(--muted);
     font-size: 14px;
-
 }
 
-/* ==========================================
-   10. LOGIN FORM
-   ========================================== */
+.login-icon,
+.auth-icon,
+.header-icon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    margin-bottom: 18px;
+    border-radius: 15px;
+    color: #c4b5fd;
+    background: rgba(124, 58, 237, 0.18);
+}
 
-#loginForm {
+/* FORM */
 
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 18px;
-
-    min-width: 0;
-
+form {
+    width: 100%;
 }
 
 .form-group,
 .input-group,
-.input-field {
-
+.form-field {
     position: relative;
-
-    min-width: 0;
-
+    margin-bottom: 20px;
 }
 
-#loginForm label {
-
-    font-size: 13px;
-
-    font-weight: 600;
-
-    color: #cbd5e1;
-
-}
-
-.form-group > label,
-.input-group > label,
-.input-field > label {
-
+label {
     display: block;
-
-    margin-bottom: 8px;
-
-}
-
-/* ==========================================
-   11. INPUT FIELDS
-   ========================================== */
-
-#fullName,
-#email,
-#mobile {
-
-    width: 100%;
-
-    min-width: 0;
-
-    height: 53px;
-
-    padding: 0 15px;
-
-    background: var(--input-background);
-
-    border: 1px solid var(--border);
-
-    border-radius: var(--radius-small);
-
-    color: var(--text-primary);
-
     font-size: 14px;
-
-    transition: var(--transition);
-
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #cbd5e1;
 }
-
-#fullName::placeholder,
-#email::placeholder,
-#mobile::placeholder {
-
-    color: var(--text-muted);
-
-}
-
-#fullName:hover,
-#email:hover,
-#mobile:hover {
-
-    border-color: rgba(167, 139, 250, 0.4);
-
-}
-
-#fullName:focus,
-#email:focus,
-#mobile:focus {
-
-    border-color: var(--primary-light);
-
-    outline: none;
-
-    box-shadow:
-        0 0 0 4px rgba(124, 58, 237, 0.12);
-
-}
-
-#fullName[readonly],
-#email[readonly],
-#mobile[readonly] {
-
-    color: var(--text-secondary);
-
-    background: rgba(15, 23, 42, 0.45);
-
-    cursor: default;
-
-}
-
-/* ==========================================
-   12. INPUT ICONS
-   ========================================== */
 
 .input-wrapper,
 .input-container,
-.input-with-icon {
-
+.input-box,
+.input-with-icon,
+.phone-input,
+.mobile-input {
     position: relative;
-
     display: flex;
-
     align-items: center;
-
-    min-width: 0;
-
+    width: 100%;
 }
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="number"],
+input[type="password"] {
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--input);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+input::placeholder {
+    color: #778399;
+}
+
+input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+}
+
+/* INPUT ICON ALIGNMENT */
 
 .input-wrapper > i,
 .input-container > i,
-.input-with-icon > i {
-
+.input-box > i,
+.input-with-icon > i,
+.input-wrapper > .input-icon,
+.input-container > .input-icon,
+.input-box > .input-icon {
     position: absolute;
-
-    left: 15px;
-
-    color: var(--text-muted);
-
-    font-size: 15px;
-
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
     pointer-events: none;
-
     z-index: 1;
-
 }
 
 .input-wrapper > i ~ input,
 .input-container > i ~ input,
-.input-with-icon > i ~ input {
-
-    padding-left: 44px !important;
-
+.input-box > i ~ input,
+.input-with-icon > i ~ input,
+.input-icon ~ input {
+    padding-left: 46px;
 }
 
-.input-wrapper:focus-within > i,
-.input-container:focus-within > i,
-.input-with-icon:focus-within > i {
+/* MOBILE NUMBER */
 
-    color: var(--primary-light);
-
-}
-
-/* ==========================================
-   13. MOBILE NUMBER INPUT
-   ========================================== */
-
-.mobile-input,
 .phone-input,
-.mobile-wrapper,
-.phone-wrapper {
-
+.mobile-input,
+.phone-wrapper,
+.mobile-wrapper {
     display: flex;
-
     align-items: center;
-
-    min-width: 0;
-
-    border: 1px solid var(--border);
-
-    border-radius: var(--radius-small);
-
-    background: var(--input-background);
-
-    overflow: hidden;
-
-    transition: var(--transition);
-
+    position: relative;
+    width: 100%;
 }
 
 .country-code,
 .phone-prefix,
-.mobile-prefix {
-
+.mobile-prefix,
+.country-prefix {
+    flex-shrink: 0;
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
-    min-width: 65px;
-
+    min-width: 62px;
+    height: 54px;
     padding: 0 12px;
-
+    border: 1px solid var(--border);
+    border-right: none;
+    border-radius: 12px 0 0 12px;
+    background: var(--input);
+    color: #cbd5e1;
     font-size: 14px;
-
     font-weight: 600;
-
-    color: var(--text-secondary);
-
-    border-right: 1px solid var(--border);
-
 }
 
-.mobile-input #mobile,
-.phone-input #mobile,
-.mobile-wrapper #mobile,
-.phone-wrapper #mobile {
-
+.country-code + input,
+.phone-prefix + input,
+.mobile-prefix + input,
+.country-prefix + input {
     flex: 1;
-
-    width: 0;
-
-    border: none;
-
-    background: transparent;
-
-    box-shadow: none;
-
+    border-radius: 0 12px 12px 0;
+    padding-left: 14px;
 }
 
-.mobile-input:focus-within,
-.phone-input:focus-within,
-.mobile-wrapper:focus-within,
-.phone-wrapper:focus-within {
+/* TERMS AND CONDITIONS */
 
-    border-color: var(--primary-light);
-
-    box-shadow:
-        0 0 0 4px rgba(124, 58, 237, 0.12);
-
-}
-
-/* ==========================================
-   14. TERMS AND CONDITIONS
-   ========================================== */
-
-.terms,
+.checkbox-group,
 .terms-group,
 .terms-container,
-.checkbox-group,
-.terms-checkbox {
-
+.terms-checkbox,
+.checkbox-wrapper {
     display: flex;
-
     align-items: flex-start;
-
     gap: 10px;
-
-    color: var(--text-secondary);
-
-    font-size: 12px;
-
-    line-height: 1.7;
-
+    margin: 18px 0 24px;
 }
 
-#loginForm input[type="checkbox"] {
-
-    width: 17px;
-
-    height: 17px;
-
-    flex-shrink: 0;
-
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
     margin-top: 3px;
-
     accent-color: var(--primary);
-
+    flex-shrink: 0;
     cursor: pointer;
-
 }
 
-#loginForm input[type="checkbox"]:disabled {
-
-    cursor: default;
-
-    opacity: 0.65;
-
+.checkbox-group label,
+.terms-group label,
+.terms-container label,
+.terms-checkbox label {
+    font-size: 13px;
+    font-weight: 400;
+    margin: 0;
+    color: #cbd5e1;
+    cursor: pointer;
 }
 
-/* ==========================================
-   15. PRIMARY BUTTONS
-   ========================================== */
+/* PRIMARY BUTTON */
 
-.primary-button,
 .btn-primary,
-.login-button,
+.primary-btn,
+.login-btn,
+.send-otp-btn,
+.verify-otp-btn,
 #sendOtpBtn,
-#verifyOtpBtn,
-#completeLoginBtn {
-
-    position: relative;
-
+#verifyOtpBtn {
     width: 100%;
-
-    min-height: 51px;
-
+    min-height: 54px;
+    padding: 14px 20px;
     display: flex;
-
     align-items: center;
-
     justify-content: center;
-
     gap: 10px;
-
-    padding: 13px 16px;
-
     border: none;
-
-    border-radius: var(--radius-small);
-
-    background: var(--gradient);
-
+    border-radius: 12px;
     color: white;
-
-    font-size: 14px;
-
-    font-weight: 650;
-
-    line-height: 1.5;
-
-    box-shadow:
-        0 8px 24px rgba(124, 58, 237, 0.2);
-
-    transition: var(--transition);
-
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    background: linear-gradient(
+        100deg,
+        var(--primary),
+        var(--secondary)
+    );
+    box-shadow: 0 8px 25px rgba(124, 58, 237, 0.2);
+    transition: transform 0.2s, filter 0.2s;
 }
 
-.primary-button:not(:disabled):hover,
-.btn-primary:not(:disabled):hover,
-#sendOtpBtn:not(:disabled):hover,
-#verifyOtpBtn:not(:disabled):hover,
-#completeLoginBtn:not(:disabled):hover {
-
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 12px 35px rgba(124, 58, 237, 0.35);
-
-    filter: brightness(1.1);
-
-}
-
-button:not(:disabled):active {
-
-    transform: scale(0.98);
-
+.btn-primary:hover,
+.primary-btn:hover,
+#sendOtpBtn:hover,
+#verifyOtpBtn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
 }
 
 button:disabled {
-
-    opacity: 0.48;
-
+    opacity: 0.55;
     cursor: not-allowed;
-
-    box-shadow: none;
-
+    transform: none;
 }
 
-/* ==========================================
-   16. OTP VERIFICATION SECTION
-   ========================================== */
+/* OTP SECTION */
 
+.otp-section,
 #otpSection {
-
-    display: flex;
-
-    flex-direction: column;
-
-    gap: 18px;
-
-    padding: 23px 18px;
-
-    background: rgba(15, 23, 42, 0.45);
-
-    border: 1px solid rgba(167, 139, 250, 0.2);
-
-    border-radius: var(--radius-medium);
-
-    animation: fadeInUp 0.35s ease both;
-
+    margin-top: 25px;
 }
 
-#otpSection h2,
-#otpSection h3 {
-
-    font-size: 21px;
-
-    font-weight: 700;
-
-    text-align: center;
-
-}
-
-#otpSection > p {
-
-    font-size: 13px;
-
-    color: var(--text-secondary);
-
-    text-align: center;
-
-}
-
-.otp-icon {
-
-    width: 60px;
-
-    height: 60px;
-
-    display: grid;
-
-    place-items: center;
-
-    margin: 0 auto;
-
-    background: rgba(124, 58, 237, 0.13);
-
-    color: var(--primary-light);
-
-    border-radius: 18px;
-
-    font-size: 26px;
-
-}
-
-/* ==========================================
-   17. SIX DIGIT OTP INPUTS
-   ========================================== */
-
-.otp-inputs,
 .otp-container,
-.otp-input-group,
-.otp-boxes {
-
-    display: grid;
-
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-
-    gap: 9px;
-
-    width: 100%;
-
+.otp-inputs,
+.otp-boxes,
+.otp-input-group {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 22px 0;
 }
 
-.otp-input {
-
+input.otp-input {
+    flex: 1;
     width: 100%;
-
     min-width: 0;
-
-    height: 55px;
-
+    max-width: 60px;
+    height: 58px;
     padding: 0;
-
-    background: var(--input-background);
-
-    border: 1px solid rgba(167, 139, 250, 0.3);
-
-    border-radius: 10px;
-
-    color: var(--text-primary);
-
     text-align: center;
-
-    font-size: 23px;
-
+    font-size: 24px;
     font-weight: 700;
-
-    font-variant-numeric: tabular-nums;
-
-    caret-color: var(--primary-light);
-
-    transition: var(--transition);
-
-}
-
-.otp-input:focus {
-
-    border-color: var(--primary-light);
-
-    outline: none;
-
-    background: rgba(124, 58, 237, 0.1);
-
-    box-shadow:
-        0 0 0 3px rgba(124, 58, 237, 0.13);
-
-    transform: translateY(-2px);
-
-}
-
-.otp-input:disabled {
-
-    opacity: 0.5;
-
-    cursor: not-allowed;
-
-}
-
-/* ==========================================
-   18. OTP COUNTDOWN
-   ========================================== */
-
-#timer {
-
-    color: var(--primary-light);
-
-    font-size: 13px;
-
-    font-weight: 600;
-
-    font-variant-numeric: tabular-nums;
-
-    text-align: center;
-
+    border-radius: 12px;
 }
 
 .otp-timer,
-.timer-container,
-.resend-container {
-
+.timer,
+#timer {
     text-align: center;
-
-    color: var(--text-secondary);
-
+    color: var(--muted);
     font-size: 13px;
-
+    margin: 14px 0;
 }
 
-/* ==========================================
-   19. RESEND OTP AND EMAIL BUTTONS
-   ========================================== */
-
-.secondary-button,
-.btn-secondary,
-#resendOtpBtn,
-#resendEmailBtn {
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 8px;
-
-    width: 100%;
-
-    min-height: 45px;
-
-    padding: 11px 14px;
-
-    background: rgba(124, 58, 237, 0.06);
-
-    border: 1px solid rgba(167, 139, 250, 0.3);
-
-    border-radius: var(--radius-small);
-
-    color: var(--primary-light);
-
-    font-size: 13px;
-
-    font-weight: 600;
-
-    transition: var(--transition);
-
-}
-
-.secondary-button:not(:disabled):hover,
-#resendOtpBtn:not(:disabled):hover,
-#resendEmailBtn:not(:disabled):hover {
-
-    background: rgba(124, 58, 237, 0.16);
-
-    border-color: var(--primary-light);
-
-}
-
-/* ==========================================
-   20. EMAIL VERIFICATION SECTION
-   ========================================== */
-
-.email-verification-section {
-
-    display: flex;
-
-    flex-direction: column;
-
-    align-items: center;
-
-    gap: 17px;
-
-    width: 100%;
-
-    padding: 25px 18px;
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(124, 58, 237, 0.09),
-            rgba(15, 23, 42, 0.5)
-        );
-
-    border: 1px solid rgba(167, 139, 250, 0.23);
-
-    border-radius: var(--radius-medium);
-
-    animation: fadeInUp 0.4s ease both;
-
-}
-
-.email-verification-icon {
-
-    display: grid;
-
-    place-items: center;
-
-    width: 75px;
-
-    height: 75px;
-
-    background: rgba(124, 58, 237, 0.14);
-
-    border: 1px solid rgba(167, 139, 250, 0.25);
-
-    border-radius: 23px;
-
-    color: var(--primary-light);
-
-    font-size: 32px;
-
-    animation: emailPulse 3s ease-in-out infinite;
-
-}
-
-.email-verification-section h2 {
-
-    font-size: 24px;
-
-    font-weight: 750;
-
-    text-align: center;
-
-}
-
-#emailVerificationDescription {
-
-    font-size: 13px;
-
-    line-height: 1.8;
-
-    color: var(--text-secondary);
-
-    text-align: center;
-
-    overflow-wrap: anywhere;
-
-}
-
-/* ==========================================
-   21. MOBILE VERIFICATION SUCCESS BOX
-   ========================================== */
-
-.email-security-info {
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    width: 100%;
-
-    padding: 14px;
-
-    background: rgba(34, 197, 94, 0.07);
-
-    border: 1px solid rgba(34, 197, 94, 0.2);
-
-    border-radius: 12px;
-
-    color: #86efac;
-
-    font-size: 12px;
-
-    line-height: 1.7;
-
-}
-
-.email-security-info i {
-
-    flex-shrink: 0;
-
-    color: var(--success);
-
-    font-size: 22px;
-
-}
-
-/* ==========================================
-   22. EMAIL SESSION TIMER
-   ========================================== */
-
-#emailTimer {
-
-    color: var(--text-secondary);
-
-    font-size: 12px;
-
-    font-weight: 500;
-
-    text-align: center;
-
-    font-variant-numeric: tabular-nums;
-
-}
-
-/* ==========================================
-   23. RESTART LOGIN BUTTON
-   ========================================== */
-
-.restart-login-button,
-#restartLoginBtn,
-#restartOtpBtn {
-
-    width: 100%;
-
-    min-height: 40px;
-
-    padding: 10px;
-
+.resend-btn,
+.resend-otp,
+#resendOtpBtn {
+    border: none;
     background: transparent;
-
-    border: 1px solid transparent;
-
-    border-radius: 8px;
-
-    color: var(--text-secondary);
-
-    font-size: 12px;
-
-    font-weight: 500;
-
-    text-align: center;
-
-    transition: var(--transition);
-
-}
-
-.restart-login-button:not(:disabled):hover {
-
-    color: var(--primary-light);
-
-    background: rgba(124, 58, 237, 0.07);
-
-    border-color: rgba(167, 139, 250, 0.15);
-
-}
-
-/* ==========================================
-   24. SUCCESS, ERROR AND INFO MESSAGES
-   ========================================== */
-
-#message {
-
-    width: 100%;
-
-    padding: 13px 15px;
-
-    border-radius: var(--radius-small);
-
-    font-size: 13px;
-
-    line-height: 1.7;
-
-    overflow-wrap: anywhere;
-
-}
-
-#message:empty {
-
-    display: none;
-
-}
-
-#message.success {
-
-    color: #86efac;
-
-    background: rgba(34, 197, 94, 0.09);
-
-    border: 1px solid rgba(34, 197, 94, 0.25);
-
-    animation: fadeInUp 0.3s ease both;
-
-}
-
-#message.error {
-
-    color: #fca5a5;
-
-    background: rgba(239, 68, 68, 0.09);
-
-    border: 1px solid rgba(239, 68, 68, 0.25);
-
-    animation: errorShake 0.35s ease;
-
-}
-
-#message.info {
-
-    color: #93c5fd;
-
-    background: rgba(59, 130, 246, 0.09);
-
-    border: 1px solid rgba(59, 130, 246, 0.25);
-
-}
-
-/* ==========================================
-   25. LOADING STATE
-   ========================================== */
-
-#loginForm[aria-busy="true"] {
-
-    cursor: progress;
-
-}
-
-#loginForm[aria-busy="true"] button:disabled {
-
-    cursor: progress;
-
-}
-
-#loginForm[aria-busy="true"] #message.info::before {
-
-    content: "";
-
-    display: inline-block;
-
-    width: 13px;
-
-    height: 13px;
-
-    margin-right: 8px;
-
-    border: 2px solid rgba(147, 197, 253, 0.25);
-
-    border-top-color: #93c5fd;
-
-    border-radius: 50%;
-
-    vertical-align: -2px;
-
-    animation: spin 0.8s linear infinite;
-
-}
-
-.loading-spinner,
-.spinner {
-
-    display: inline-block;
-
-    width: 19px;
-
-    height: 19px;
-
-    border: 2px solid rgba(255, 255, 255, 0.25);
-
-    border-top-color: white;
-
-    border-radius: 50%;
-
-    animation: spin 0.8s linear infinite;
-
-}
-
-/* ==========================================
-   26. SECURITY BADGES
-   ========================================== */
-
-.security-badge,
-.secure-badge {
-
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 8px;
-
-    padding: 8px 13px;
-
-    border: 1px solid rgba(34, 197, 94, 0.18);
-
-    border-radius: 30px;
-
-    background: rgba(34, 197, 94, 0.06);
-
-    color: #86efac;
-
-    font-size: 11px;
-
+    color: #a78bfa;
+    font-size: 14px;
     font-weight: 600;
-
+    cursor: pointer;
+    padding: 8px;
 }
 
-.security-features,
-.security-info {
+/* EMAIL VERIFICATION */
 
-    display: flex;
-
-    flex-wrap: wrap;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 15px;
-
-    margin-top: 20px;
-
-    color: var(--text-muted);
-
-    font-size: 11px;
-
-}
-
-.security-features i,
-.security-info i {
-
-    color: var(--primary-light);
-
-    margin-right: 5px;
-
-}
-
-/* ==========================================
-   27. BACK TO HOME LINK
-   ========================================== */
-
-.back-home,
-.back-link,
-.home-link {
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 8px;
-
-    margin-top: 23px;
-
-    font-size: 13px;
-
-    color: var(--text-secondary);
-
-}
-
-.back-home:hover,
-.back-link:hover,
-.home-link:hover {
-
-    color: var(--primary-light);
-
-}
-
-/* ==========================================
-   28. FOOTER AND DISCLAIMER
-   ========================================== */
-
-.login-footer,
-.card-footer,
-.form-footer {
-
+.email-verification-section,
+#emailVerificationSection {
     margin-top: 24px;
-
-    padding-top: 20px;
-
-    border-top: 1px solid var(--border);
-
-    text-align: center;
-
-    color: var(--text-muted);
-
-    font-size: 11px;
-
-    line-height: 1.8;
-
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(59, 130, 246, 0.06);
 }
 
-footer {
+.email-verification-section p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 15px;
+}
 
-    padding: 18px;
+/* STATUS MESSAGES */
 
-    text-align: center;
+.message,
+.status-message,
+.error-message,
+.success-message,
+#message {
+    padding: 13px 16px;
+    margin-top: 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
 
+.message:empty,
+#message:empty {
+    display: none;
+}
+
+.error,
+.message.error,
+.error-message {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.success,
+.message.success,
+.success-message {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+/* SECURITY FOOTER */
+
+.security-info,
+.security-note,
+.security-footer,
+.secure-badge,
+.login-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+    color: var(--muted);
     font-size: 12px;
-
-    color: var(--text-muted);
-
+    text-align: center;
 }
 
-.disclaimer {
-
-    margin-top: 8px;
-
-    color: var(--text-muted);
-
-    font-size: 11px;
-
-    line-height: 1.7;
-
+.footer,
+.copyright,
+footer {
+    margin-top: 25px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
 }
 
-/* ==========================================
-   29. ANIMATIONS
-   ========================================== */
+/* UTILITY CLASSES */
 
-@keyframes fadeInUp {
-
-    from {
-
-        opacity: 0;
-
-        transform: translateY(16px);
-
-    }
-
-    to {
-
-        opacity: 1;
-
-        transform: translateY(0);
-
-    }
-
+.hidden,
+[hidden] {
+    display: none !important;
 }
 
-@keyframes floatGlow {
-
-    0%,
-    100% {
-
-        transform: translate(0, 0);
-
-    }
-
-    50% {
-
-        transform: translate(25px, -30px);
-
-    }
-
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #a78bfa;
+    outline-offset: 3px;
 }
 
-@keyframes emailPulse {
-
-    0%,
-    100% {
-
-        box-shadow:
-            0 0 0 0 rgba(124, 58, 237, 0.1);
-
-    }
-
-    50% {
-
-        box-shadow:
-            0 0 0 10px rgba(124, 58, 237, 0.04);
-
-    }
-
-}
-
-@keyframes spin {
-
-    to {
-
-        transform: rotate(360deg);
-
-    }
-
-}
-
-@keyframes errorShake {
-
-    0%,
-    100% {
-
-        transform: translateX(0);
-
-    }
-
-    25% {
-
-        transform: translateX(-4px);
-
-    }
-
-    75% {
-
-        transform: translateX(4px);
-
-    }
-
-}
-
-/* ==========================================
-   30. TABLET RESPONSIVE DESIGN
-   ========================================== */
+/* TABLET RESPONSIVE */
 
 @media (max-width: 1024px) {
 
-    .left-panel,
-    .login-left,
-    .brand-panel,
-    .brand-section {
-
-        padding: 35px;
-
+    .login-container,
+    .login-wrapper,
+    .auth-container,
+    .auth-wrapper,
+    .main-container,
+    .login-layout {
+        gap: 30px;
+        padding: 35px 4%;
     }
 
     .login-card,
     .auth-card,
     .form-card,
     .login-box {
-
         padding: 28px;
-
     }
-
-    .feature,
-    .feature-item,
-    .feature-card {
-
-        padding: 12px;
-
-    }
-
 }
 
-/* ==========================================
-   31. MOBILE RESPONSIVE DESIGN
-   ========================================== */
+/* MOBILE RESPONSIVE */
 
 @media (max-width: 768px) {
 
     .login-container,
     .login-wrapper,
-    .auth-container {
-
-        grid-template-columns: minmax(0, 1fr);
-
+    .auth-container,
+    .auth-wrapper,
+    .main-container,
+    .login-layout {
+        grid-template-columns: 1fr;
+        gap: 35px;
+        padding: 30px 20px;
     }
 
+    .left-section,
     .left-panel,
     .login-left,
+    .brand-section,
     .brand-panel,
-    .brand-section {
-
-        padding: 30px 20px;
-
-        text-align: center;
-
-        align-items: center;
-
-        border-right: none;
-
-        border-bottom: 1px solid var(--border);
-
+    .info-section,
+    .hero-section {
+        max-width: 100%;
     }
-
-    .brand,
-    .brand-header {
-
-        justify-content: center;
-
-        margin-bottom: 18px;
-
-    }
-
-    .left-panel h1,
-    .login-left h1,
-    .brand-panel h1,
-    .brand-section h1 {
-
-        font-size: 32px;
-
-        margin-bottom: 12px;
-
-    }
-
-    .brand-description,
-    .hero-description {
-
-        font-size: 13px;
-
-        margin-bottom: 12px;
-
-    }
-
-    .features,
-    .feature-list,
-    .brand-features {
-
-        display: none;
-
-    }
-
-    .right-panel,
-    .login-right,
-    .form-panel,
-    .form-section {
-
-        padding: 25px 18px;
-
-        align-items: flex-start;
-
-    }
-
-    .login-card,
-    .auth-card,
-    .form-card,
-    .login-box {
-
-        max-width: 500px;
-
-        padding: 26px;
-
-    }
-
-}
-
-/* ==========================================
-   32. SMALL MOBILE SCREENS
-   ========================================== */
-
-@media (max-width: 480px) {
 
     .logo,
-    .brand-logo,
-    .bank-logo {
-
-        width: 50px;
-
-        height: 50px;
-
-        font-size: 27px;
-
-        border-radius: 15px;
-
+    .bank-logo,
+    .brand-logo {
+        justify-content: center;
     }
 
-    .brand-name {
-
-        font-size: 21px;
-
-    }
-
-    .brand-tagline,
-    .tagline {
-
-        font-size: 9px;
-
-        letter-spacing: 1px;
-
+    .hero-title,
+    .main-heading,
+    .hero-content {
+        text-align: center;
     }
 
     .login-card,
     .auth-card,
     .form-card,
     .login-box {
+        max-width: 100%;
+        padding: 26px;
+    }
 
-        padding: 22px 17px;
+    .hero-title,
+    .main-heading {
+        font-size: 34px;
+    }
 
+    .feature,
+    .feature-item,
+    .feature-card {
+        padding: 15px;
+    }
+}
+
+@media (max-width: 400px) {
+
+    .login-card,
+    .auth-card,
+    .form-card,
+    .login-box {
+        padding: 20px;
         border-radius: 18px;
-
     }
 
-    .login-header h1,
     .login-header h2,
-    .form-header h2 {
-
-        font-size: 24px;
-
+    .login-card h2 {
+        font-size: 23px;
     }
 
-    #fullName,
-    #email,
-    #mobile {
-
-        font-size: 16px;
-
-    }
-
-    #otpSection {
-
-        padding: 18px 10px;
-
+    input.otp-input {
+        height: 45px;
+        font-size: 19px;
     }
 
     .otp-inputs,
-    .otp-container,
-    .otp-input-group,
-    .otp-boxes {
-
+    .otp-container {
         gap: 5px;
-
     }
-
-    .otp-input {
-
-        height: 46px;
-
-        font-size: 20px;
-
-        border-radius: 8px;
-
-    }
-
-    .email-verification-section {
-
-        padding: 20px 12px;
-
-    }
-
-    .email-verification-section h2 {
-
-        font-size: 21px;
-
-    }
-
-    .email-verification-icon {
-
-        width: 65px;
-
-        height: 65px;
-
-        font-size: 27px;
-
-    }
-
-    #completeLoginBtn,
-    #resendEmailBtn {
-
-        font-size: 12px;
-
-    }
-
 }
 
-/* ==========================================
-   33. ACCESSIBILITY - REDUCED MOTION
-   ========================================== */
-
 @media (prefers-reduced-motion: reduce) {
-
     *,
     *::before,
     *::after {
-
-        animation-duration: 0.01ms !important;
-
-        animation-iteration-count: 1 !important;
-
-        transition-duration: 0.01ms !important;
-
-        scroll-behavior: auto !important;
-
+        scroll-behavior: auto;
+        transition: none !important;
+        animation: none !important;
     }
-
 }
 
-/* ==========================================
-   END OF NEXA BANK LOGIN STYLESHEET
-   ========================================== */
+/* =========================================
+   END OF NEXA BANK LOGIN CSS
+   ========================================= */
