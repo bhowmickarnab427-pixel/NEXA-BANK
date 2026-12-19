@@ -8,12 +8,16 @@
 
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- Spring Boot Parent -->
+
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.5.8</version>
         <relativePath/>
     </parent>
+
+    <!-- Project Information -->
 
     <groupId>com.nexabank</groupId>
     <artifactId>nexa-bank</artifactId>
@@ -22,47 +26,84 @@
     <name>NEXA BANK</name>
 
     <description>
-        AI Powered Digital Banking System
+        Advanced Digital Banking Simulation
+        with Mobile OTP Authentication,
+        Email Verification and Secure Transactions
     </description>
 
+    <packaging>jar</packaging>
+
+    <!-- Project Properties -->
+
     <properties>
+
         <java.version>21</java.version>
+
+        <twilio.version>10.6.4</twilio.version>
+
+        <project.build.sourceEncoding>
+            UTF-8
+        </project.build.sourceEncoding>
+
     </properties>
+
+    <!-- Project Dependencies -->
 
     <dependencies>
 
-        <!-- Spring Boot Web -->
+        <!-- 1. Spring Boot Web -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- Spring Data JPA -->
+        <!-- 2. Spring Data JPA -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- MySQL Database -->
+        <!-- 3. MySQL Database Connector -->
+
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Email and OTP -->
+        <!-- 4. Spring Security -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- 5. Twilio Mobile SMS OTP -->
+
+        <dependency>
+            <groupId>com.twilio.sdk</groupId>
+            <artifactId>twilio</artifactId>
+            <version>${twilio.version}</version>
+        </dependency>
+
+        <!-- 6. Email Verification Service -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
-        <!-- Input Validation -->
+        <!-- 7. Input Validation -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Development Tools -->
+        <!-- 8. Development Tools -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -70,24 +111,52 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- Testing -->
+        <!-- 9. Spring Boot Testing -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- 10. Spring Security Testing -->
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
+    <!-- Maven Build Configuration -->
+
     <build>
+
         <plugins>
 
+            <!-- Spring Boot Maven Plugin -->
+
             <plugin>
+
                 <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
+
+                <artifactId>
+                    spring-boot-maven-plugin
+                </artifactId>
+
+                <configuration>
+
+                    <mainClass>
+                        com.nexabank.NexaBankApplication
+                    </mainClass>
+
+                </configuration>
+
             </plugin>
 
         </plugins>
+
     </build>
 
 </project>
