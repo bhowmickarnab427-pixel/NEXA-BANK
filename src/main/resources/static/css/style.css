@@ -1,0 +1,254 @@
+
+/* ==============================
+   NEXA BANK - GLOBAL DESIGN
+============================== */
+
+:root {
+    --background: #090e1a;
+    --primary: #8b5cf6;
+    --secondary: #4f46e5;
+    --text: #ffffff;
+    --muted: #94a3b8;
+    --success: #34d399;
+    --danger: #fb7185;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+/* Background Glow */
+
+.glow {
+    position: fixed;
+    width: 350px;
+    height: 350px;
+    background: #7c3aed;
+    filter: blur(180px);
+    opacity: 0.25;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+/* Main Container */
+
+.container {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    animation: fadeIn 0.8s ease;
+}
+
+/* Bank Logo */
+
+.logo {
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 25px;
+    border-radius: 22px;
+
+    background: linear-gradient(
+        135deg, #a855f7, #4338ca
+    );
+
+    display: grid;
+    place-items: center;
+    font-size: 45px;
+    font-weight: bold;
+    box-shadow: 0 0 40px #8b5cf655;
+
+    transition: 0.4s;
+}
+
+.logo:hover {
+    transform: rotate(-8deg) scale(1.1);
+}
+
+/* Bank Heading */
+
+.tag {
+    color: #a78bfa;
+    font-size: 11px;
+    letter-spacing: 4px;
+}
+
+h1 {
+    font-size: clamp(35px, 8vw, 48px);
+    margin: 15px 0;
+}
+
+h1 span {
+    color: var(--primary);
+}
+
+p {
+    color: var(--muted);
+}
+
+/* Glassmorphism Status Card */
+
+.status-card {
+    background: #141d30aa;
+    backdrop-filter: blur(20px);
+    border: 1px solid #ffffff15;
+    border-radius: 22px;
+    padding: 30px;
+    margin-top: 35px;
+    box-shadow: 0 20px 50px #0005;
+    transition: 0.3s;
+}
+
+.status-card:hover {
+    border-color: #8b5cf666;
+    box-shadow: 0 20px 50px #8b5cf615;
+}
+
+.status-card h2 {
+    margin-bottom: 25px;
+}
+
+/* Connection Status */
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 0;
+    border-bottom: 1px solid #ffffff10;
+    font-size: 14px;
+}
+
+.online {
+    color: var(--success);
+}
+
+.offline {
+    color: var(--danger);
+}
+
+/* Advanced Button */
+
+button {
+    width: 100%;
+    margin-top: 25px;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+
+    background: linear-gradient(
+        135deg, #8b5cf6, #4f46e5
+    );
+
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px #8b5cf655;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+button:focus-visible {
+    outline: 3px solid #c4b5fd;
+    outline-offset: 4px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+    transform: none;
+}
+
+/* Connection Message */
+
+#message {
+    margin-top: 15px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Footer */
+
+footer {
+    margin-top: 30px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* CSS Animation */
+
+@keyframes fadeIn {
+
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+/* Mobile Responsive Design */
+
+@media (max-width: 480px) {
+
+    body {
+        padding: 15px;
+    }
+
+    .status-card {
+        padding: 20px;
+    }
+
+    .status-row {
+        font-size: 12px;
+    }
+
+    .tag {
+        font-size: 9px;
+        letter-spacing: 2px;
+    }
+
+    .logo {
+        width: 65px;
+        height: 65px;
+        font-size: 35px;
+    }
+
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    * {
+        animation: none;
+        transition: none;
+    }
+
+}
