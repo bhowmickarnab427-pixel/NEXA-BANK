@@ -23,24 +23,16 @@
 
     <title>Dashboard | NEXA BANK</title>
 
-    <!-- Dashboard CSS -->
-
     <link rel="stylesheet"
           href="/css/dashboard.css">
 
-    <!-- Font Awesome Icons -->
-
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-
-    <!-- Chart.js -->
 
     <script
         src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
         defer>
     </script>
-
-    <!-- Dashboard JavaScript -->
 
     <script src="/js/dashboard.js" defer></script>
 
@@ -48,9 +40,7 @@
 
 <body>
 
-    <!-- =====================================
-         APPLICATION LOADING SCREEN
-         ===================================== -->
+    <!-- APPLICATION LOADING SCREEN -->
 
     <div id="appLoader"
          class="app-loader"
@@ -67,26 +57,23 @@
 
     </div>
 
-    <!-- =====================================
-         MOBILE SIDEBAR OVERLAY
-         ===================================== -->
+
+    <!-- MOBILE SIDEBAR OVERLAY -->
 
     <div id="sidebarOverlay"
          class="sidebar-overlay"
          hidden>
     </div>
 
-    <!-- =====================================
-         MAIN DASHBOARD APPLICATION
-         ===================================== -->
+
+    <!-- MAIN DASHBOARD APPLICATION -->
 
     <div class="dashboard-layout"
          id="dashboardApp"
          hidden>
 
-        <!-- =================================
-             SIDEBAR NAVIGATION
-             ================================= -->
+
+        <!-- SIDEBAR NAVIGATION -->
 
         <aside class="sidebar"
                id="sidebar">
@@ -115,6 +102,7 @@
 
             </div>
 
+
             <div class="sidebar-content">
 
                 <p class="navigation-label">
@@ -135,17 +123,20 @@
 
                     </a>
 
-                    <button type="button"
-                            class="nav-link"
-                            data-feature="accounts"
-                            disabled>
+
+                    <!-- ENABLED ACCOUNT MANAGEMENT -->
+
+                    <a href="/accounts.html"
+                       id="myAccountsLink"
+                       class="nav-link">
 
                         <i class="fa-solid fa-wallet"
                            aria-hidden="true"></i>
 
                         <span>My Accounts</span>
 
-                    </button>
+                    </a>
+
 
                     <button type="button"
                             class="nav-link"
@@ -159,6 +150,7 @@
 
                     </button>
 
+
                     <button type="button"
                             class="nav-link"
                             data-feature="transfer"
@@ -171,6 +163,7 @@
 
                     </button>
 
+
                     <button type="button"
                             class="nav-link"
                             data-feature="cards"
@@ -182,6 +175,7 @@
                         <span>My Cards</span>
 
                     </button>
+
 
                     <button type="button"
                             class="nav-link"
@@ -196,6 +190,9 @@
                     </button>
 
                 </nav>
+
+
+                <!-- ACCOUNT PREFERENCES -->
 
                 <p class="navigation-label">
                     PREFERENCES
@@ -216,6 +213,7 @@
 
                     </button>
 
+
                     <button type="button"
                             class="nav-link"
                             data-feature="settings"
@@ -228,6 +226,7 @@
 
                     </button>
 
+
                     <button type="button"
                             class="nav-link"
                             data-feature="support"
@@ -236,13 +235,14 @@
                         <i class="fa-solid fa-headset"
                            aria-hidden="true"></i>
 
-                        <span>Help & Support</span>
+                        <span>Help &amp; Support</span>
 
                     </button>
 
                 </nav>
 
-                <!-- Admin navigation -->
+
+                <!-- ADMIN NAVIGATION -->
 
                 <nav id="adminNavigation"
                      class="sidebar-navigation"
@@ -265,7 +265,8 @@
 
             </div>
 
-            <!-- Sidebar bottom -->
+
+            <!-- SIDEBAR BOTTOM -->
 
             <div class="sidebar-bottom">
 
@@ -286,6 +287,7 @@
 
                 </div>
 
+
                 <button type="button"
                         id="logoutBtn"
                         class="logout-button">
@@ -297,6 +299,7 @@
 
                 </button>
 
+
                 <p class="sidebar-version">
                     NEXA BANK v1.0
                 </p>
@@ -305,16 +308,14 @@
 
         </aside>
 
-        <!-- =================================
-             MAIN CONTENT AREA
-             ================================= -->
+
+        <!-- MAIN CONTENT AREA -->
 
         <main class="main-content"
               id="mainContent">
 
-            <!-- =============================
-                 TOP NAVIGATION BAR
-                 ============================= -->
+
+            <!-- TOP NAVIGATION BAR -->
 
             <header class="topbar">
 
@@ -332,6 +333,7 @@
 
                     </button>
 
+
                     <div class="page-heading">
 
                         <h1>Overview</h1>
@@ -341,6 +343,7 @@
                     </div>
 
                 </div>
+
 
                 <div class="topbar-right">
 
@@ -353,7 +356,8 @@
 
                     </div>
 
-                    <!-- Refresh -->
+
+                    <!-- REFRESH -->
 
                     <button type="button"
                             id="refreshDashboardBtn"
@@ -365,7 +369,8 @@
 
                     </button>
 
-                    <!-- Notifications -->
+
+                    <!-- NOTIFICATIONS -->
 
                     <div class="notification-wrapper">
 
@@ -387,6 +392,7 @@
 
                         </button>
 
+
                         <section id="notificationPanel"
                                  class="notification-panel"
                                  aria-label="Notifications"
@@ -407,6 +413,7 @@
 
                             </div>
 
+
                             <div id="notificationList"
                                  class="notification-list">
 
@@ -425,7 +432,8 @@
 
                     </div>
 
-                    <!-- User Profile -->
+
+                    <!-- USER PROFILE -->
 
                     <div class="profile-wrapper">
 
@@ -440,6 +448,7 @@
                                 U
                             </div>
 
+
                             <div class="profile-details">
 
                                 <strong id="profileName">
@@ -452,10 +461,12 @@
 
                             </div>
 
+
                             <i class="fa-solid fa-chevron-down"
                                aria-hidden="true"></i>
 
                         </button>
+
 
                         <section id="profilePanel"
                                  class="profile-panel"
@@ -479,6 +490,7 @@
 
                             </div>
 
+
                             <div class="profile-verification">
 
                                 <span id="mobileVerificationStatus">
@@ -491,6 +503,7 @@
 
                             </div>
 
+
                             <button type="button"
                                     id="profileSettingsBtn"
                                     class="profile-menu-item"
@@ -502,6 +515,7 @@
                                 Account Settings
 
                             </button>
+
 
                             <button type="button"
                                     id="profileLogoutBtn"
@@ -522,13 +536,13 @@
 
             </header>
 
-            <!-- =============================
-                 DASHBOARD BODY
-                 ============================= -->
+
+            <!-- DASHBOARD BODY -->
 
             <div class="dashboard-content">
 
-                <!-- Simulation Notice -->
+
+                <!-- SIMULATION NOTICE -->
 
                 <div class="simulation-banner">
 
@@ -543,7 +557,8 @@
 
                 </div>
 
-                <!-- Dashboard Messages -->
+
+                <!-- DASHBOARD MESSAGES -->
 
                 <div id="dashboardMessage"
                      class="dashboard-message"
@@ -552,9 +567,8 @@
                      hidden>
                 </div>
 
-                <!-- =========================
-                     WELCOME SECTION
-                     ========================= -->
+
+                <!-- WELCOME SECTION -->
 
                 <section class="welcome-section">
 
@@ -580,6 +594,7 @@
                             digital banking.
                         </p>
 
+
                         <div class="welcome-actions">
 
                             <button type="button"
@@ -594,18 +609,24 @@
 
                             </button>
 
-                            <button type="button"
-                                    id="welcomeAccountsBtn"
-                                    class="secondary-button"
-                                    disabled>
+
+                            <!-- ENABLED ACCOUNT NAVIGATION -->
+
+                            <a href="/accounts.html"
+                               id="welcomeAccountsLink"
+                               class="secondary-button">
+
+                                <i class="fa-solid fa-wallet"
+                                   aria-hidden="true"></i>
 
                                 View Accounts
 
-                            </button>
+                            </a>
 
                         </div>
 
                     </div>
+
 
                     <div class="welcome-decoration"
                          aria-hidden="true">
@@ -624,14 +645,14 @@
 
                 </section>
 
-                <!-- =========================
-                     FINANCIAL SUMMARY CARDS
-                     ========================= -->
+
+                <!-- FINANCIAL SUMMARY CARDS -->
 
                 <section class="summary-grid"
                          aria-label="Financial summary">
 
-                    <!-- Total Balance -->
+
+                    <!-- TOTAL BALANCE -->
 
                     <article class="summary-card balance-card">
 
@@ -643,6 +664,7 @@
                                    aria-hidden="true"></i>
 
                             </div>
+
 
                             <button type="button"
                                     id="toggleBalanceBtn"
@@ -657,6 +679,7 @@
                             </button>
 
                         </div>
+
 
                         <p class="summary-label">
                             Total Balance
@@ -673,7 +696,8 @@
 
                     </article>
 
-                    <!-- Total Income -->
+
+                    <!-- MONTHLY INCOME -->
 
                     <article class="summary-card">
 
@@ -704,7 +728,8 @@
 
                     </article>
 
-                    <!-- Total Expenses -->
+
+                    <!-- MONTHLY EXPENSES -->
 
                     <article class="summary-card">
 
@@ -735,7 +760,8 @@
 
                     </article>
 
-                    <!-- Total Savings -->
+
+                    <!-- TOTAL SAVINGS -->
 
                     <article class="summary-card">
 
@@ -767,9 +793,8 @@
 
                 </section>
 
-                <!-- =========================
-                     QUICK BANKING ACTIONS
-                     ========================= -->
+
+                <!-- QUICK BANKING ACTIONS -->
 
                 <section class="dashboard-card quick-actions-card">
 
@@ -784,6 +809,7 @@
                         </div>
 
                     </div>
+
 
                     <div class="quick-actions-grid">
 
@@ -803,6 +829,7 @@
 
                         </button>
 
+
                         <button type="button"
                                 id="quickDepositBtn"
                                 class="quick-action"
@@ -818,6 +845,7 @@
                             <span>Deposit</span>
 
                         </button>
+
 
                         <button type="button"
                                 id="quickWithdrawBtn"
@@ -835,6 +863,7 @@
 
                         </button>
 
+
                         <button type="button"
                                 id="quickStatementBtn"
                                 class="quick-action"
@@ -850,6 +879,7 @@
                             <span>Statement</span>
 
                         </button>
+
 
                         <button type="button"
                                 id="quickCardBtn"
@@ -871,13 +901,13 @@
 
                 </section>
 
-                <!-- =========================
-                     ANALYTICS AND DEBIT CARD
-                     ========================= -->
+
+                <!-- ANALYTICS AND DEBIT CARD -->
 
                 <div class="dashboard-grid">
 
-                    <!-- Cash Flow Analytics -->
+
+                    <!-- CASH FLOW ANALYTICS -->
 
                     <section class="dashboard-card analytics-card">
 
@@ -891,12 +921,14 @@
 
                             </div>
 
+
                             <label class="sr-only"
                                    for="analyticsPeriod">
 
                                 Analytics period
 
                             </label>
+
 
                             <select id="analyticsPeriod"
                                     class="period-select"
@@ -922,6 +954,7 @@
 
                         </div>
 
+
                         <div class="chart-legend">
 
                             <span>
@@ -942,6 +975,7 @@
 
                         </div>
 
+
                         <div class="chart-container">
 
                             <canvas id="cashFlowChart"
@@ -949,6 +983,7 @@
                                     aria-label="Income and expense chart"
                                     hidden>
                             </canvas>
+
 
                             <div id="cashFlowEmpty"
                                  class="empty-state chart-empty">
@@ -964,7 +999,8 @@
 
                     </section>
 
-                    <!-- Virtual Debit Card -->
+
+                    <!-- VIRTUAL DEBIT CARD -->
 
                     <section class="dashboard-card cards-section">
 
@@ -978,6 +1014,7 @@
 
                             </div>
 
+
                             <button type="button"
                                     id="cardOptionsBtn"
                                     class="icon-button"
@@ -990,6 +1027,7 @@
                             </button>
 
                         </div>
+
 
                         <div class="virtual-debit-card">
 
@@ -1005,10 +1043,12 @@
 
                                 </div>
 
+
                                 <i class="fa-solid fa-wifi contactless-icon"
                                    aria-hidden="true"></i>
 
                             </div>
+
 
                             <div class="card-chip"
                                  aria-hidden="true">
@@ -1021,12 +1061,14 @@
 
                             </div>
 
+
                             <p class="debit-card-number"
                                id="debitCardNumber">
 
                                 •••• •••• •••• ••••
 
                             </p>
+
 
                             <div class="debit-card-footer">
 
@@ -1040,6 +1082,7 @@
 
                                 </div>
 
+
                                 <div>
 
                                     <span>VALID THRU</span>
@@ -1050,17 +1093,20 @@
 
                                 </div>
 
+
                                 <div class="card-network">
                                     NEXA
                                 </div>
 
                             </div>
 
+
                             <span class="virtual-card-label">
                                 SIMULATED DEBIT CARD
                             </span>
 
                         </div>
+
 
                         <div class="card-status-row">
 
@@ -1075,6 +1121,7 @@
 
                         </div>
 
+
                         <div class="card-actions">
 
                             <button type="button"
@@ -1088,6 +1135,7 @@
                                 Freeze Card
 
                             </button>
+
 
                             <button type="button"
                                     id="cardDetailsBtn"
@@ -1104,13 +1152,13 @@
 
                 </div>
 
-                <!-- =========================
-                     TRANSACTIONS AND SPENDING
-                     ========================= -->
+
+                <!-- TRANSACTIONS AND SPENDING -->
 
                 <div class="dashboard-grid">
 
-                    <!-- Recent Transactions -->
+
+                    <!-- RECENT TRANSACTIONS -->
 
                     <section class="dashboard-card transactions-card">
 
@@ -1123,6 +1171,7 @@
                                 <p>Your latest banking activity</p>
 
                             </div>
+
 
                             <button type="button"
                                     id="viewTransactionsBtn"
@@ -1138,6 +1187,7 @@
 
                         </div>
 
+
                         <div class="table-container">
 
                             <table class="transaction-table">
@@ -1145,6 +1195,7 @@
                                 <caption class="sr-only">
                                     Recent account transactions
                                 </caption>
+
 
                                 <thead>
 
@@ -1169,6 +1220,7 @@
                                     </tr>
 
                                 </thead>
+
 
                                 <tbody id="transactionTableBody">
 
@@ -1199,7 +1251,8 @@
 
                     </section>
 
-                    <!-- Spending Breakdown -->
+
+                    <!-- SPENDING BREAKDOWN -->
 
                     <section class="dashboard-card spending-card">
 
@@ -1215,6 +1268,7 @@
 
                         </div>
 
+
                         <div class="spending-chart-container">
 
                             <canvas id="spendingChart"
@@ -1222,6 +1276,7 @@
                                     aria-label="Spending by category chart"
                                     hidden>
                             </canvas>
+
 
                             <div id="spendingChartEmpty"
                                  class="empty-state">
@@ -1235,6 +1290,7 @@
 
                         </div>
 
+
                         <div id="spendingLegend"
                              class="spending-legend">
                         </div>
@@ -1243,11 +1299,13 @@
 
                 </div>
 
-                <!-- =========================
-                     QUICK TRANSFER FORM
-                     ========================= -->
+
+                <!-- QUICK TRANSFER AND ACCOUNT SECURITY -->
 
                 <div class="dashboard-grid">
+
+
+                    <!-- QUICK TRANSFER FORM -->
 
                     <section class="dashboard-card quick-transfer-card"
                              id="quickTransferSection">
@@ -1265,6 +1323,7 @@
 
                             </div>
 
+
                             <div class="summary-icon purple">
 
                                 <i class="fa-solid fa-money-bill-transfer"
@@ -1274,7 +1333,9 @@
 
                         </div>
 
+
                         <form id="quickTransferForm"
+                              method="post"
                               autocomplete="off">
 
                             <fieldset id="transferFields"
@@ -1298,6 +1359,7 @@
 
                                 </div>
 
+
                                 <div class="form-group">
 
                                     <label for="recipientAccount">
@@ -1314,6 +1376,7 @@
                                            required>
 
                                 </div>
+
 
                                 <div class="form-group">
 
@@ -1337,6 +1400,7 @@
 
                                 </div>
 
+
                                 <div class="form-group">
 
                                     <label for="transferNote">
@@ -1350,6 +1414,7 @@
                                            placeholder="Payment description">
 
                                 </div>
+
 
                                 <button type="submit"
                                         id="transferSubmitBtn"
@@ -1365,14 +1430,16 @@
 
                             </fieldset>
 
+
                             <p id="transferAvailability"
                                class="form-help">
 
                                 Transfer service will become
-                                available after the banking
+                                available after the transaction
                                 backend is connected.
 
                             </p>
+
 
                             <div id="transferMessage"
                                  class="form-message"
@@ -1385,9 +1452,8 @@
 
                     </section>
 
-                    <!-- =====================
-                         ACCOUNT SECURITY
-                         ===================== -->
+
+                    <!-- ACCOUNT SECURITY -->
 
                     <section class="dashboard-card security-card">
 
@@ -1401,6 +1467,7 @@
 
                             </div>
 
+
                             <div class="summary-icon green">
 
                                 <i class="fa-solid fa-shield-halved"
@@ -1410,7 +1477,11 @@
 
                         </div>
 
+
                         <div class="security-list">
+
+
+                            <!-- MOBILE VERIFICATION -->
 
                             <div class="security-item">
 
@@ -1421,6 +1492,7 @@
 
                                 </div>
 
+
                                 <div class="security-item-details">
 
                                     <h3>Mobile Verification</h3>
@@ -1428,6 +1500,7 @@
                                     <p id="maskedMobile">--</p>
 
                                 </div>
+
 
                                 <span id="mobileStatus"
                                       class="status-neutral">
@@ -1438,6 +1511,9 @@
 
                             </div>
 
+
+                            <!-- EMAIL VERIFICATION -->
+
                             <div class="security-item">
 
                                 <div class="security-item-icon">
@@ -1447,6 +1523,7 @@
 
                                 </div>
 
+
                                 <div class="security-item-details">
 
                                     <h3>Email Verification</h3>
@@ -1454,6 +1531,7 @@
                                     <p id="maskedEmail">--</p>
 
                                 </div>
+
 
                                 <span id="emailStatus"
                                       class="status-neutral">
@@ -1464,6 +1542,9 @@
 
                             </div>
 
+
+                            <!-- LOGIN SESSION -->
+
                             <div class="security-item">
 
                                 <div class="security-item-icon">
@@ -1473,6 +1554,7 @@
 
                                 </div>
 
+
                                 <div class="security-item-details">
 
                                     <h3>Login Session</h3>
@@ -1480,6 +1562,7 @@
                                     <p>Session-based authentication</p>
 
                                 </div>
+
 
                                 <span id="sessionStatus"
                                       class="status-neutral">
@@ -1490,6 +1573,9 @@
 
                             </div>
 
+
+                            <!-- LAST LOGIN -->
+
                             <div class="security-item">
 
                                 <div class="security-item-icon">
@@ -1498,6 +1584,7 @@
                                        aria-hidden="true"></i>
 
                                 </div>
+
 
                                 <div class="security-item-details">
 
@@ -1513,14 +1600,16 @@
 
                         </div>
 
+
                         <div class="security-reminder">
 
                             <i class="fa-solid fa-circle-info"
                                aria-hidden="true"></i>
 
                             <p>
-                                Never share your OTP or
-                                verification link with anyone.
+                                Never share your email OTP
+                                or login credentials with anyone,
+                                including bank administrators.
                             </p>
 
                         </div>
@@ -1529,9 +1618,8 @@
 
                 </div>
 
-                <!-- =========================
-                     DASHBOARD FOOTER
-                     ========================= -->
+
+                <!-- DASHBOARD FOOTER -->
 
                 <footer class="dashboard-footer">
 
@@ -1553,9 +1641,8 @@
 
     </div>
 
-    <!-- =====================================
-         SECURE LOGOUT CONFIRMATION
-         ===================================== -->
+
+    <!-- SECURE LOGOUT CONFIRMATION -->
 
     <dialog id="logoutDialog"
             class="modal-dialog"
@@ -1570,14 +1657,17 @@
 
             </div>
 
+
             <h2 id="logoutDialogTitle">
                 Secure Logout
             </h2>
+
 
             <p>
                 Are you sure you want to end
                 your current banking session?
             </p>
+
 
             <div class="modal-actions">
 
@@ -1589,6 +1679,7 @@
 
                 </button>
 
+
                 <button type="button"
                         id="confirmLogoutBtn"
                         class="danger-button">
@@ -1599,6 +1690,7 @@
 
             </div>
 
+
             <p id="logoutMessage"
                role="status"
                aria-live="polite">
@@ -1608,9 +1700,8 @@
 
     </dialog>
 
-    <!-- =====================================
-         SESSION EXPIRED DIALOG
-         ===================================== -->
+
+    <!-- SESSION EXPIRED DIALOG -->
 
     <dialog id="sessionExpiredDialog"
             class="modal-dialog"
@@ -1625,14 +1716,17 @@
 
             </div>
 
+
             <h2 id="sessionExpiredTitle">
                 Session Expired
             </h2>
+
 
             <p>
                 Your banking session is no longer
                 active. Please log in again.
             </p>
+
 
             <a href="/login.html"
                class="primary-button">
@@ -1645,9 +1739,8 @@
 
     </dialog>
 
-    <!-- =====================================
-         TRANSFER CONFIRMATION DIALOG
-         ===================================== -->
+
+    <!-- TRANSFER CONFIRMATION DIALOG -->
 
     <dialog id="transferDialog"
             class="modal-dialog"
@@ -1662,14 +1755,17 @@
 
             </div>
 
+
             <h2 id="transferDialogTitle">
                 Review Transfer
             </h2>
+
 
             <p>
                 Review your simulated transaction
                 before confirming.
             </p>
+
 
             <div class="transfer-review">
 
@@ -1683,6 +1779,7 @@
 
                 </div>
 
+
                 <div class="review-row">
 
                     <span>Recipient</span>
@@ -1693,6 +1790,7 @@
 
                 </div>
 
+
                 <div class="review-row">
 
                     <span>Amount</span>
@@ -1702,6 +1800,7 @@
                     </strong>
 
                 </div>
+
 
                 <div class="review-row">
 
@@ -1715,6 +1814,7 @@
 
             </div>
 
+
             <div class="modal-actions">
 
                 <button type="button"
@@ -1724,6 +1824,7 @@
                     Cancel
 
                 </button>
+
 
                 <button type="button"
                         id="confirmTransferBtn"
@@ -1740,9 +1841,8 @@
 
     </dialog>
 
-    <!-- =====================================
-         GLOBAL TOAST NOTIFICATIONS
-         ===================================== -->
+
+    <!-- GLOBAL TOAST NOTIFICATIONS -->
 
     <div id="toastContainer"
          class="toast-container"
@@ -1751,9 +1851,8 @@
          aria-atomic="false">
     </div>
 
-    <!-- =====================================
-         JAVASCRIPT DISABLED FALLBACK
-         ===================================== -->
+
+    <!-- JAVASCRIPT DISABLED FALLBACK -->
 
     <noscript>
 
