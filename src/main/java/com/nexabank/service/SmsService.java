@@ -3,7 +3,6 @@ package com.nexabank.service;
 
 import com.twilio.Twilio;
 import com.twilio.exception.ApiException;
-
 import com.twilio.rest.verify.v2.service.Verification;
 import com.twilio.rest.verify.v2.service.VerificationCheck;
 
@@ -15,35 +14,35 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.annotation.PostConstruct;
 
-// ==========================================
-// NEXA BANK - MOBILE SMS OTP SERVICE
-// ==========================================
-
 @Service
 public class SmsService {
 
     private static final Logger logger =
             LoggerFactory.getLogger(SmsService.class);
 
-    // ======================================
     // TWILIO CONFIGURATION
-    // ======================================
 
-    @Value("${twilio.account-sid}")
+    @Value("${twilio.enabled:false}")
+    private boolean enabled;
+
+    @Value("${twilio.account-sid:}")
     private String accountSid;
 
-    @Value("${twilio.auth-token}")
+    @Value("${twilio.auth-token:}")
     private String authToken;
 
-    @Value("${twilio.verify-service-sid}")
+    @Value("${twilio.verify-service-sid:}")
     private String verifyServiceSid;
 
-    // ======================================
     // INITIALIZE TWILIO
-    // ======================================
 
     @PostConstruct
     public void initializeTwilio() {
+
+        if (!enabled) {
+            logger.info("NEXA BANK SMS service is disabled.");
+            return;
+        }
 
         if (accountSid == null || accountSid.isBlank()
                 || authToken == null || authToken.isBlank()
@@ -53,76 +52,71 @@ public class SmsService {
             throw new IllegalStateException(
                     "Twilio configuration is missing."
             );
-
         }
 
         Twilio.init(accountSid, authToken);
 
         logger.info("NEXA BANK SMS service initialized.");
-
     }
 
-    // ======================================
+    // CHECK SMS SERVICE STATUS
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    private void ensureSmsEnabled() {
+
+        if (!enabled) {
+            throw new IllegalStateException(
+                    "SMS OTP service is currently unavailable."
+            );
+        }
+    }
+
     // NORMALIZE MOBILE NUMBER
-    // ======================================
 
     public String normalizeMobile(String mobile) {
 
         if (mobile == null || mobile.isBlank()) {
-
             throw new IllegalArgumentException(
                     "Mobile number is required."
             );
-
         }
 
         mobile = mobile.trim();
 
-        // Convert Indian number to E.164 format
-
         if (mobile.matches("^[6-9][0-9]{9}$")) {
-
             mobile = "+91" + mobile;
-
         }
 
         if (!mobile.matches("^\\+91[6-9][0-9]{9}$")) {
-
             throw new IllegalArgumentException(
                     "Enter a valid Indian mobile number."
             );
-
         }
 
         return mobile;
-
     }
 
-    // ======================================
-    // VALIDATE MOBILE NUMBER FORMAT
-    // ======================================
+    // VALIDATE MOBILE NUMBER
 
     public boolean isValidMobile(String mobile) {
 
         try {
-
             normalizeMobile(mobile);
-
             return true;
 
         } catch (IllegalArgumentException exception) {
-
             return false;
-
         }
-
     }
 
-    // ======================================
-    // SEND REAL SMS OTP
-    // ======================================
+    // SEND SMS OTP
 
     public boolean sendOtp(String mobile) {
+
+        ensureSmsEnabled();
 
         String validMobile = normalizeMobile(mobile);
 
@@ -140,12 +134,10 @@ public class SmsService {
             );
 
             if (accepted) {
-
                 logger.info(
                         "SMS verification requested for {}",
                         maskMobile(validMobile)
                 );
-
             }
 
             return accepted;
@@ -160,46 +152,35 @@ public class SmsService {
             throw new IllegalStateException(
                     "Unable to send SMS OTP. Please try again later."
             );
-
         }
-
     }
 
-    // ======================================
     // RESEND SMS OTP
-    // ======================================
 
     public boolean resendOtp(String mobile) {
-
         return sendOtp(mobile);
-
     }
 
-    // ======================================
     // VALIDATE OTP FORMAT
-    // ======================================
 
     public boolean isValidOtp(String otp) {
 
         return otp != null
                 && otp.matches("^[0-9]{6}$");
-
     }
 
-    // ======================================
-    // VERIFY REAL SMS OTP
-    // ======================================
+    // VERIFY SMS OTP
 
     public boolean verifyOtp(String mobile, String otp) {
+
+        ensureSmsEnabled();
 
         String validMobile = normalizeMobile(mobile);
 
         if (!isValidOtp(otp)) {
-
             throw new IllegalArgumentException(
                     "Enter a valid 6-digit OTP."
             );
-
         }
 
         try {
@@ -228,20 +209,16 @@ public class SmsService {
                 logger.warn(
                         "Mobile verification unsuccessful."
                 );
-
             }
 
             return verified;
 
         } catch (ApiException exception) {
 
-            // Expired or unavailable verification
-
             if (Integer.valueOf(404)
                     .equals(exception.getStatusCode())) {
 
                 return false;
-
             }
 
             logger.warn(
@@ -252,14 +229,10 @@ public class SmsService {
             throw new IllegalStateException(
                     "Unable to verify OTP. Please try again later."
             );
-
         }
-
     }
 
-    // ======================================
-    // MASK MOBILE NUMBER FOR PRIVACY
-    // ======================================
+    // MASK MOBILE NUMBER
 
     public String maskMobile(String mobile) {
 
@@ -269,11 +242,5 @@ public class SmsService {
                 + validMobile.substring(
                         validMobile.length() - 4
                 );
-
     }
-
 }
-
-// ==========================================
-// END OF NEXA BANK SMS SERVICE
-// ==========================================
