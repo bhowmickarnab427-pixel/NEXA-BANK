@@ -30,13 +30,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 /* ==========================================
    NEXA BANK - FINANCIAL DASHBOARD CONTROLLER
-   Version: 1.0
+   Version: 2.0
+   Email OTP Authentication
    ========================================== */
 
 @RestController
@@ -67,7 +68,6 @@ public class DashboardController {
     ) {
 
         this.userRepository = userRepository;
-
     }
 
     /* ==========================================
@@ -91,12 +91,11 @@ public class DashboardController {
 
     ) {
 
-        // Validate authenticated session.
+        // Step 1: Validate authenticated session.
 
         if (!isAuthenticated(authentication)) {
 
             return unauthorizedResponse();
-
         }
 
         HttpSession session =
@@ -105,68 +104,76 @@ public class DashboardController {
         if (session == null) {
 
             return unauthorizedResponse();
-
         }
 
-        // Extract the authenticated mobile number.
-        // Never trust a user ID supplied by the browser.
+        // Step 2: Extract authenticated email.
+        // Never trust a user ID or email supplied
+        // by the browser.
 
-        String mobile = authentication.getName();
+        String email = authentication.getName();
 
-        if (!isValidPrincipal(mobile)) {
+        if (!isValidPrincipal(email)) {
 
             invalidateSession(request);
 
             return unauthorizedResponse();
-
         }
 
-        // Retrieve actual user from MySQL.
+        email = email.trim()
+                .toLowerCase(Locale.ROOT);
 
-        Optional<User> optionalUser =
-                userRepository.findByMobile(mobile);
+        // Step 3: Retrieve actual user from MySQL
+        // using the authenticated email address.
 
-        if (optionalUser.isEmpty()) {
+        List<User> matchingUsers =
+                userRepository.findByEmailIgnoreCase(
+                        email
+                );
+
+        // Reject missing or duplicate accounts.
+
+        if (matchingUsers.size() != 1) {
 
             invalidateSession(request);
 
             return unauthorizedResponse();
-
         }
 
-        User user = optionalUser.get();
+        User user = matchingUsers.get(0);
 
-        // Validate account status.
+        // Step 4: Validate account status.
 
         if (!user.isAccountActive()) {
 
             invalidateSession(request);
 
             return unauthorizedResponse();
-
         }
 
-        // Validate mobile, email and terms acceptance.
+        // Step 5: Validate email verification,
+        // terms acceptance and login eligibility.
+        //
+        // Mobile verification is not required
+        // for Email OTP authentication.
 
-        if (!user.canLogin()) {
+        if (!user.isEmailVerified()
+                || !user.canLogin()) {
 
             invalidateSession(request);
 
             return unauthorizedResponse();
-
         }
 
-        // Validate authenticated role.
+        // Step 6: Validate authenticated role.
 
         if (!hasValidRole(authentication, user)) {
 
             invalidateSession(request);
 
             return unauthorizedResponse();
-
         }
 
-        // Validate requested analytics period.
+        // Step 7: Validate analytics period.
 
         if (!isValidPeriod(period)) {
 
@@ -181,18 +188,17 @@ public class DashboardController {
                     "Supported periods are 7d, 30d, 90d and 1y.",
 
                     null
-
             );
-
         }
 
         /*
          * Banking database is not implemented yet.
          *
-         * Do not generate fake account balances,
+         * Never generate fake account balances,
          * transaction records, card details or charts.
          *
-         * Return an explicit unavailable response.
+         * Return an explicit unavailable response
+         * until financial services are implemented.
          */
 
         DashboardData dashboard =
@@ -212,7 +218,6 @@ public class DashboardController {
                         "Financial services are not available yet.",
 
                         dashboard
-
                 );
 
         return secureResponse(
@@ -220,9 +225,7 @@ public class DashboardController {
                 HttpStatus.SERVICE_UNAVAILABLE,
 
                 response
-
         );
-
     }
 
     /* ==========================================
@@ -239,21 +242,27 @@ public class DashboardController {
 
                 && !(authentication
                     instanceof AnonymousAuthenticationToken);
-
     }
 
     /* ==========================================
-       4. PRINCIPAL VALIDATION
+       4. EMAIL PRINCIPAL VALIDATION
        ========================================== */
 
-    private boolean isValidPrincipal(String mobile) {
+    private boolean isValidPrincipal(String email) {
 
-        return mobile != null
+        if (email == null || email.isBlank()) {
 
-                && mobile.matches(
-                        "^\\+91[6-9][0-9]{9}$"
-                );
+            return false;
+        }
 
+        if (email.length() > 254) {
+
+            return false;
+        }
+
+        return email.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        );
     }
 
     /* ==========================================
@@ -271,7 +280,6 @@ public class DashboardController {
         if (user.getRole() == null) {
 
             return false;
-
         }
 
         if (user.getRole() != User.Role.USER
@@ -279,7 +287,6 @@ public class DashboardController {
                 && user.getRole() != User.Role.ADMIN) {
 
             return false;
-
         }
 
         String expectedAuthority =
@@ -299,9 +306,7 @@ public class DashboardController {
                         expectedAuthority.equals(
                                 authority.getAuthority()
                         )
-
                     );
-
     }
 
     /* ==========================================
@@ -313,7 +318,6 @@ public class DashboardController {
         return period != null
 
                 && ALLOWED_PERIODS.contains(period);
-
     }
 
     /* ==========================================
@@ -338,7 +342,6 @@ public class DashboardController {
                         "Financial data unavailable",
 
                         "Financial data unavailable"
-
                 );
 
         ServiceAvailability availability =
@@ -357,7 +360,6 @@ public class DashboardController {
                         false,
 
                         false
-
                 );
 
         return new DashboardData(
@@ -379,9 +381,7 @@ public class DashboardController {
                 List.of(),
 
                 List.of()
-
         );
-
     }
 
     /* ==========================================
@@ -406,11 +406,8 @@ public class DashboardController {
             } catch (IllegalStateException ignored) {
 
                 // Session may already be invalidated.
-
             }
-
         }
-
     }
 
     /* ==========================================
@@ -418,7 +415,7 @@ public class DashboardController {
        ========================================== */
 
     private ResponseEntity<ErrorResponse>
-    unauthorizedResponse() {
+            unauthorizedResponse() {
 
         return errorResponse(
 
@@ -431,9 +428,7 @@ public class DashboardController {
                 "Your session is no longer valid. Please login again.",
 
                 null
-
         );
-
     }
 
     /* ==========================================
@@ -466,11 +461,12 @@ public class DashboardController {
                         message,
 
                         requestId
-
                 );
 
-        return secureResponse(status, response);
-
+        return secureResponse(
+                status,
+                response
+        );
     }
 
     /* ==========================================
@@ -497,9 +493,15 @@ public class DashboardController {
                         CacheControl.noStore()
                 )
 
-                .header("Pragma", "no-cache")
+                .header(
+                        "Pragma",
+                        "no-cache"
+                )
 
-                .header("Expires", "0")
+                .header(
+                        "Expires",
+                        "0"
+                )
 
                 .header(
                         "X-Content-Type-Options",
@@ -512,7 +514,6 @@ public class DashboardController {
                 )
 
                 .body(body);
-
     }
 
     /* ==========================================
@@ -521,12 +522,14 @@ public class DashboardController {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse>
-    handleDatabaseException(
-            DataAccessException exception
-    ) {
+            handleDatabaseException(
+                    DataAccessException exception
+            ) {
 
         String requestId =
                 UUID.randomUUID().toString();
+
+        // Never log sensitive account details.
 
         logger.error(
 
@@ -535,7 +538,6 @@ public class DashboardController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         return errorResponse(
@@ -549,9 +551,7 @@ public class DashboardController {
                 "Dashboard service is temporarily unavailable.",
 
                 requestId
-
         );
-
     }
 
     /* ==========================================
@@ -560,7 +560,9 @@ public class DashboardController {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse>
-    handleUnexpectedException(Exception exception) {
+            handleUnexpectedException(
+                    Exception exception
+            ) {
 
         String requestId =
                 UUID.randomUUID().toString();
@@ -572,7 +574,6 @@ public class DashboardController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         return errorResponse(
@@ -586,9 +587,7 @@ public class DashboardController {
                 "Unable to retrieve dashboard information.",
 
                 requestId
-
         );
-
     }
 
     /* ==========================================
@@ -768,7 +767,6 @@ public class DashboardController {
             String requestId
 
     ) {}
-
 }
 
 /* ==========================================
