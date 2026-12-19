@@ -1,25 +1,41 @@
 
-// ==========================================
-// NEXA BANK - EMAIL VERIFICATION SYSTEM
-// ==========================================
-
 "use strict";
+
+// ==========================================
+// NEXA BANK - SECURE EMAIL VERIFICATION
+// ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
     // ======================================
-    // API CONFIGURATION
+    // 1. APPLICATION CONFIGURATION
     // ======================================
 
-    const API_BASE = "/api/auth";
-
-    const REQUEST_TIMEOUT = 15000;
-
-    const MAX_RETRIES = 3;
+    const CONFIG = Object.freeze({
+        API_BASE: "/api/auth",
+        TOKEN_LENGTH: 43,
+        REQUEST_TIMEOUT: 30000,
+        MAX_RETRIES: 3,
+        RETRY_COOLDOWN: 5
+    });
 
     // ======================================
-    // DOM ELEMENTS
+    // 2. VERIFICATION STATES
     // ======================================
+
+    const STATES = Object.freeze({
+        CONFIRMATION: "CONFIRMATION",
+        LOADING: "LOADING",
+        SUCCESS: "SUCCESS",
+        ERROR: "ERROR"
+    });
+
+    // ======================================
+    // 3. DOM ELEMENTS
+    // ======================================
+
+    const verificationCard =
+        document.getElementById("verificationCard");
 
     const confirmationState =
         document.getElementById("confirmationState");
@@ -39,17 +55,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const retryVerificationBtn =
         document.getElementById("retryVerificationBtn");
 
-    const verificationMessage =
-        document.getElementById("verificationMessage");
-
     const errorTitle =
         document.getElementById("errorTitle");
 
     const errorMessage =
         document.getElementById("errorMessage");
 
+    const verificationMessage =
+        document.getElementById("verificationMessage");
+
     // ======================================
-    // APPLICATION STATE
+    // 4. APPLICATION STATE
     // ======================================
 
     let userId = null;
@@ -62,15 +78,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let retryCount = 0;
 
-    let currentState = "confirmation";
+    let retryAllowed = false;
+
+    let retryDeadline = 0;
+
+    let retryInterval = null;
+
+    let activeController = null;
+
+    let pageLeaving = false;
+
+    let currentState = STATES.CONFIRMATION;
 
     // ======================================
-    // CUSTOM API ERROR
+    // 5. CUSTOM API ERROR
     // ======================================
 
     class ApiError extends Error {
 
-        constructor(message, status = 0) {
+        constructor(
+            message,
+            status = 0,
+            data = {},
+            stage = "UNKNOWN"
+        ) {
 
             super(message);
 
@@ -78,103 +109,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
             this.status = status;
 
-        }
+            this.data = data;
 
-    }
-
-    // ======================================
-    // DISPLAY VERIFICATION STATE
-    // ======================================
-
-    function showState(state) {
-
-        currentState = state;
-
-        confirmationState.hidden =
-            state !== "confirmation";
-
-        loadingState.hidden =
-            state !== "loading";
-
-        successState.hidden =
-            state !== "success";
-
-        errorState.hidden =
-            state !== "error";
-
-        updateButtons();
-
-    }
-
-    // ======================================
-    // DISPLAY STATUS MESSAGE
-    // ======================================
-
-    function showMessage(text = "", type = "") {
-
-        verificationMessage.textContent = text;
-
-        verificationMessage.className =
-            "verification-message";
-
-        if (type) {
-
-            verificationMessage.classList.add(type);
+            this.stage = stage;
 
         }
 
     }
 
     // ======================================
-    // UPDATE BUTTON STATES
-    // ======================================
-
-    function updateButtons() {
-
-        verifyEmailBtn.disabled =
-
-            busy ||
-
-            verified ||
-
-            !userId ||
-
-            !verificationToken ||
-
-            currentState !== "confirmation";
-
-        retryVerificationBtn.disabled =
-
-            busy ||
-
-            verified ||
-
-            !verificationToken ||
-
-            retryCount >= MAX_RETRIES;
-
-    }
-
-    // ======================================
-    // SECURE TOKEN EXTRACTION
+    // 6. SECURE URL FRAGMENT EXTRACTION
     // ======================================
 
     function extractVerificationData() {
 
-        // Expected email link:
-        // verify-email.html#userId=1&token=TOKEN
-
         const fragment =
             window.location.hash.substring(1);
 
-        const parameters =
+        if (!fragment || fragment.length > 512) {
+
+            return null;
+
+        }
+
+        const params =
             new URLSearchParams(fragment);
 
         const userIds =
-            parameters.getAll("userId");
+            params.getAll("userId");
 
         const tokens =
-            parameters.getAll("token");
+            params.getAll("token");
 
         // Reject missing or duplicate parameters.
 
@@ -183,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
             tokens.length !== 1
         ) {
 
-            return false;
+            return null;
 
         }
 
@@ -191,74 +156,72 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const rawToken = tokens[0];
 
-        // Validate positive numeric user ID.
+        if (!/^[1-9][0-9]{0,15}$/.test(rawUserId)) {
 
-        if (!/^[1-9][0-9]*$/.test(rawUserId)) {
-
-            return false;
+            return null;
 
         }
 
-        const parsedUserId = Number(rawUserId);
+        const parsedUserId =
+            Number(rawUserId);
 
         if (
             !Number.isSafeInteger(parsedUserId) ||
             parsedUserId <= 0
         ) {
 
-            return false;
+            return null;
 
         }
 
-        // Validate 32-byte Base64 URL-safe token.
-        // Expected length: 43 characters.
+        if (
+            rawToken.length !== CONFIG.TOKEN_LENGTH ||
+            !/^[A-Za-z0-9_-]{43}$/.test(rawToken)
+        ) {
 
-        if (!/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
-
-            return false;
+            return null;
 
         }
 
-        userId = parsedUserId;
-
-        verificationToken = rawToken;
-
-        return true;
+        return {
+            userId: parsedUserId,
+            token: rawToken
+        };
 
     }
 
     // ======================================
-    // REMOVE TOKEN FROM BROWSER URL
+    // 7. REMOVE SENSITIVE URL INFORMATION
     // ======================================
 
     function removeSensitiveUrlData() {
 
         try {
 
+            // Remove both fragment and query string
+            // without reloading the current page.
+
             window.history.replaceState(
-
                 null,
-
                 document.title,
-
                 window.location.pathname
-
             );
 
-        } catch (error) {
+            return (
+                window.location.hash === "" &&
+                window.location.search === ""
+            );
 
-            // Do not log verification tokens.
+        } catch {
 
             return false;
 
         }
 
-        return true;
-
     }
 
     // ======================================
-    // CLEAR SENSITIVE DATA FROM MEMORY
+    // 8. CLEAR SENSITIVE APPLICATION DATA
     // ======================================
 
     function clearSensitiveData() {
@@ -267,23 +230,247 @@ document.addEventListener("DOMContentLoaded", () => {
 
         verificationToken = null;
 
+    }
+
+    function hasValidVerificationData() {
+
+        return (
+            Number.isSafeInteger(userId) &&
+            userId > 0 &&
+            typeof verificationToken === "string" &&
+            /^[A-Za-z0-9_-]{43}$/
+                .test(verificationToken)
+        );
+
+    }
+
+    // ======================================
+    // 9. EXTRACT AND CLEAN URL IMMEDIATELY
+    // ======================================
+
+    let initialData =
+        extractVerificationData();
+
+    const urlCleaned =
+        removeSensitiveUrlData();
+
+    // ======================================
+    // 10. VALIDATE REQUIRED HTML ELEMENTS
+    // ======================================
+
+    if (
+        !verificationCard ||
+        !confirmationState ||
+        !loadingState ||
+        !successState ||
+        !errorState ||
+        !verifyEmailBtn ||
+        !retryVerificationBtn ||
+        !errorTitle ||
+        !errorMessage ||
+        !verificationMessage
+    ) {
+
+        initialData = null;
+
+        clearSensitiveData();
+
+        console.error(
+            "NEXA BANK verification interface is incomplete."
+        );
+
+        return;
+
+    }
+
+    // ======================================
+    // 11. MESSAGE MANAGEMENT
+    // ======================================
+
+    function showMessage(
+        text,
+        type = "info"
+    ) {
+
+        verificationMessage.textContent = text;
+
+        verificationMessage.classList.remove(
+            "success",
+            "error",
+            "info"
+        );
+
+        verificationMessage.classList.add(type);
+
+    }
+
+    function clearMessage() {
+
+        verificationMessage.textContent = "";
+
+        verificationMessage.classList.remove(
+            "success",
+            "error",
+            "info"
+        );
+
+    }
+
+    // ======================================
+    // 12. RETRY COUNTDOWN
+    // ======================================
+
+    function remainingRetrySeconds() {
+
+        return Math.max(
+            0,
+            Math.ceil(
+                (retryDeadline - Date.now()) / 1000
+            )
+        );
+
+    }
+
+    function stopRetryCountdown() {
+
+        if (retryInterval !== null) {
+
+            clearInterval(retryInterval);
+
+            retryInterval = null;
+
+        }
+
+    }
+
+    function updateRetryCountdown() {
+
+        const remaining =
+            remainingRetrySeconds();
+
+        retryVerificationBtn.textContent =
+            remaining > 0
+                ? `Try Again (${remaining}s)`
+                : "Try Again";
+
+        updateButtons();
+
+        if (remaining === 0) {
+
+            stopRetryCountdown();
+
+        }
+
+    }
+
+    function startRetryCountdown() {
+
+        stopRetryCountdown();
+
+        retryDeadline =
+            Date.now() +
+            CONFIG.RETRY_COOLDOWN * 1000;
+
+        retryInterval = setInterval(
+            updateRetryCountdown,
+            1000
+        );
+
+        updateRetryCountdown();
+
+    }
+
+    // ======================================
+    // 13. UPDATE BUTTON STATES
+    // ======================================
+
+    function updateButtons() {
+
+        verifyEmailBtn.disabled =
+            busy ||
+            verified ||
+            pageLeaving ||
+            currentState !== STATES.CONFIRMATION ||
+            !hasValidVerificationData();
+
+        const canRetry =
+            retryAllowed &&
+            retryCount < CONFIG.MAX_RETRIES &&
+            hasValidVerificationData() &&
+            !verified &&
+            !pageLeaving;
+
+        retryVerificationBtn.hidden =
+            currentState !== STATES.ERROR ||
+            !canRetry;
+
+        retryVerificationBtn.disabled =
+            busy ||
+            !canRetry ||
+            remainingRetrySeconds() > 0;
+
+        verificationCard.setAttribute(
+            "aria-busy",
+            String(busy)
+        );
+
+    }
+
+    // ======================================
+    // 14. CHANGE VERIFICATION STATE
+    // ======================================
+
+    function showState(state) {
+
+        currentState = state;
+
+        confirmationState.hidden =
+            state !== STATES.CONFIRMATION;
+
+        loadingState.hidden =
+            state !== STATES.LOADING;
+
+        successState.hidden =
+            state !== STATES.SUCCESS;
+
+        errorState.hidden =
+            state !== STATES.ERROR;
+
         updateButtons();
 
     }
 
     // ======================================
-    // FETCH WITH REQUEST TIMEOUT
+    // 15. LOADING STATE MANAGEMENT
     // ======================================
 
-    async function fetchWithTimeout(url, options = {}) {
+    function setBusy(value) {
 
-        const controller = new AbortController();
+        busy = value;
 
-        const timeout = setTimeout(() => {
+        updateButtons();
 
-            controller.abort();
+    }
 
-        }, REQUEST_TIMEOUT);
+    // ======================================
+    // 16. SECURE FETCH WITH TIMEOUT
+    // ======================================
+
+    async function requestJson(
+        url,
+        options = {},
+        stage = "UNKNOWN"
+    ) {
+
+        const controller =
+            new AbortController();
+
+        activeController = controller;
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            CONFIG.REQUEST_TIMEOUT
+        );
 
         try {
 
@@ -291,307 +478,344 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 ...options,
 
-                signal: controller.signal,
-
                 credentials: "same-origin",
 
                 cache: "no-store",
 
                 redirect: "error",
 
-                referrerPolicy: "no-referrer"
+                referrerPolicy: "no-referrer",
+
+                signal: controller.signal
 
             });
 
-            return response;
+            const contentType =
+                response.headers.get(
+                    "Content-Type"
+                ) || "";
+
+            if (
+                !contentType.toLowerCase()
+                    .includes("application/json")
+            ) {
+
+                throw new ApiError(
+                    "Unexpected server response.",
+                    response.status,
+                    {},
+                    stage
+                );
+
+            }
+
+            // Timeout remains active while reading
+            // the complete response body.
+
+            const data = await response.json();
+
+            if (
+                !data ||
+                typeof data !== "object" ||
+                Array.isArray(data)
+            ) {
+
+                throw new ApiError(
+                    "Invalid server response.",
+                    response.status,
+                    {},
+                    stage
+                );
+
+            }
+
+            if (
+                !response.ok ||
+                data.success !== true
+            ) {
+
+                throw new ApiError(
+                    typeof data.message === "string"
+                        ? data.message
+                        : "Verification request failed.",
+                    response.status,
+                    data,
+                    stage
+                );
+
+            }
+
+            return data;
 
         } catch (error) {
+
+            if (error instanceof ApiError) {
+
+                throw error;
+
+            }
 
             if (error.name === "AbortError") {
 
                 throw new ApiError(
-
-                    "The server took too long to respond.",
-
-                    408
-
+                    "The request timed out.",
+                    408,
+                    {},
+                    stage
                 );
 
             }
 
             throw new ApiError(
-
-                "Unable to connect to the server. Check your internet connection.",
-
-                0
-
+                "Unable to communicate with NEXA BANK.",
+                0,
+                {},
+                stage
             );
 
         } finally {
 
             clearTimeout(timeout);
 
-        }
+            if (activeController === controller) {
 
-    }
+                activeController = null;
 
-    // ======================================
-    // PARSE SERVER RESPONSE
-    // ======================================
-
-    async function parseResponse(response) {
-
-        const contentType =
-            response.headers.get("Content-Type") || "";
-
-        if (!contentType.includes("application/json")) {
-
-            throw new ApiError(
-
-                "Unexpected server response.",
-
-                response.ok ? 502 : response.status
-
-            );
-
-        }
-
-        try {
-
-            return await response.json();
-
-        } catch (error) {
-
-            throw new ApiError(
-
-                "Invalid server response.",
-
-                response.ok ? 502 : response.status
-
-            );
+            }
 
         }
 
     }
 
     // ======================================
-    // FETCH CSRF TOKEN
+    // 17. FETCH FRESH CSRF TOKEN
     // ======================================
 
     async function loadCsrfToken() {
 
-        const response = await fetchWithTimeout(
+        const data = await requestJson(
 
-            `${API_BASE}/csrf`,
+            `${CONFIG.API_BASE}/csrf`,
 
             {
-
                 method: "GET",
-
                 headers: {
-
                     "Accept": "application/json"
-
                 }
+            },
 
-            }
+            "CSRF"
 
         );
 
-        if (!response.ok) {
-
-            throw new ApiError(
-
-                "Unable to initialize the security token.",
-
-                response.status
-
-            );
-
-        }
-
-        const data = await parseResponse(response);
-
         if (
-
             typeof data.token !== "string" ||
-
-            !data.token ||
-
-            typeof data.headerName !== "string" ||
-
-            !data.headerName
-
+            data.token.length === 0 ||
+            data.headerName !== "X-CSRF-TOKEN"
         ) {
 
             throw new ApiError(
-
-                "Invalid security configuration.",
-
-                502
-
+                "Unable to initialize security token.",
+                0,
+                {},
+                "CSRF"
             );
 
         }
 
         return {
-
             token: data.token,
-
             headerName: data.headerName
-
         };
 
     }
 
     // ======================================
-    // EMAIL VERIFICATION API
+    // 18. EMAIL VERIFICATION REST API
     // ======================================
 
     async function verifyEmailRequest() {
 
-        // Fetch a fresh CSRF token before POST.
+        if (!hasValidVerificationData()) {
 
-        const csrf = await loadCsrfToken();
+            throw new ApiError(
+                "Invalid verification information.",
+                400,
+                {},
+                "LOCAL"
+            );
 
-        const response = await fetchWithTimeout(
+        }
 
-            `${API_BASE}/verify-email`,
+        const csrf =
+            await loadCsrfToken();
+
+        if (
+            pageLeaving ||
+            !hasValidVerificationData()
+        ) {
+
+            throw new ApiError(
+                "Verification request cancelled.",
+                400,
+                {},
+                "LOCAL"
+            );
+
+        }
+
+        // Send the original token only to the
+        // same-origin verification API.
+
+        return requestJson(
+
+            `${CONFIG.API_BASE}/verify-email`,
 
             {
-
                 method: "POST",
 
                 headers: {
-
                     "Accept": "application/json",
-
                     "Content-Type": "application/json",
-
                     [csrf.headerName]: csrf.token
-
                 },
 
                 body: JSON.stringify({
-
-                    userId: userId,
-
+                    userId,
                     token: verificationToken
-
                 })
+            },
 
-            }
+            "VERIFY"
 
         );
-
-        if (!response.ok) {
-
-            throw new ApiError(
-
-                "Email verification request failed.",
-
-                response.status
-
-            );
-
-        }
-
-        const data = await parseResponse(response);
-
-        if (data.success !== true) {
-
-            throw new ApiError(
-
-                "The verification link is invalid, expired or already used.",
-
-                400
-
-            );
-
-        }
-
-        return data;
 
     }
 
     // ======================================
-    // DISPLAY SUCCESS STATE
+    // 19. SUCCESSFUL EMAIL VERIFICATION
     // ======================================
 
     function handleSuccess() {
 
         verified = true;
 
-        busy = false;
+        retryAllowed = false;
+
+        stopRetryCountdown();
 
         clearSensitiveData();
 
-        retryVerificationBtn.hidden = true;
+        clearMessage();
 
-        showState("success");
+        showState(STATES.SUCCESS);
 
         showMessage(
-
-            "Email verification completed successfully.",
-
+            "Email verified successfully. Return to your original login tab and complete your login.",
             "success"
-
         );
 
-        document.title =
-            "Email Verified | NEXA BANK";
-
-        // Do not automatically authenticate.
-        // The original login session must complete login.
+        // IMPORTANT:
+        // Email verification alone must never
+        // create an authenticated session.
+        //
+        // Do not automatically redirect
+        // to the protected dashboard.
 
     }
 
     // ======================================
-    // DISPLAY ERROR STATE
+    // 20. DISPLAY VERIFICATION ERROR
     // ======================================
 
-    function displayError(title, message, retryAllowed) {
+    function displayError(
+        title,
+        description,
+        allowRetry = false
+    ) {
+
+        stopRetryCountdown();
+
+        retryAllowed =
+            allowRetry &&
+            retryCount < CONFIG.MAX_RETRIES &&
+            hasValidVerificationData();
 
         errorTitle.textContent = title;
 
-        errorMessage.textContent = message;
+        errorMessage.textContent = description;
 
-        busy = false;
+        clearMessage();
 
-        const canRetry =
-
-            retryAllowed &&
-
-            retryCount < MAX_RETRIES &&
-
-            verificationToken !== null;
-
-        retryVerificationBtn.hidden = !canRetry;
-
-        if (!canRetry) {
+        if (!retryAllowed) {
 
             clearSensitiveData();
 
         }
 
-        showState("error");
+        showState(STATES.ERROR);
 
-        showMessage("", "");
+        if (retryAllowed) {
 
-        document.title =
-            "Verification Failed | NEXA BANK";
+            startRetryCountdown();
+
+        }
 
     }
 
     // ======================================
-    // ADVANCED ERROR HANDLING
+    // 21. CENTRALIZED ERROR HANDLING
     // ======================================
 
-    function handleVerificationError(error) {
+    function handleApiError(error) {
 
-        const status = error.status || 0;
+        if (pageLeaving) {
 
-        // Invalid, expired or already used token.
+            return;
+
+        }
+
+        const status =
+            error.status || 0;
+
+        const stage =
+            error.stage || "UNKNOWN";
+
+        // ----------------------------------
+        // Rate limit protection
+        // ----------------------------------
+
+        if (status === 429) {
+
+            displayError(
+                "Too Many Requests",
+                "Please wait before trying again. Return to your original login tab if you need another verification email.",
+                false
+            );
+
+            return;
+
+        }
+
+        // ----------------------------------
+        // CSRF initialization failure
+        // ----------------------------------
+
+        if (stage === "CSRF") {
+
+            displayError(
+                "Security Initialization Failed",
+                "The verification request has not been submitted. Check your connection and try again.",
+                true
+            );
+
+            return;
+
+        }
+
+        // ----------------------------------
+        // Invalid or consumed token
+        // ----------------------------------
 
         if (
             status === 400 ||
@@ -602,202 +826,146 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             displayError(
-
-                "Invalid Verification Link",
-
-                "This link may be invalid, expired or already used. Return to your original login tab to check verification or request a new email.",
-
+                "Verification Link Unavailable",
+                "This link may be invalid, expired, revoked or already used. If you previously verified your email, try completing login in your original login tab.",
                 false
-
             );
 
             return;
 
         }
 
-        // Authentication or security error.
+        // ----------------------------------
+        // Authentication or CSRF failure
+        // ----------------------------------
 
-        if (status === 401 || status === 403) {
+        if (
+            status === 401 ||
+            status === 403
+        ) {
 
             displayError(
-
-                "Security Verification Failed",
-
-                "Your security session could not be validated. Please try again.",
-
+                "Security Validation Failed",
+                "The request was rejected. Try again to obtain a fresh security token.",
                 true
-
             );
 
             return;
 
         }
 
-        // Backend rate limit.
+        // ----------------------------------
+        // Uncertain verification result
+        // ----------------------------------
 
-        if (status === 429) {
-
-            displayError(
-
-                "Too Many Requests",
-
-                "Too many verification requests. Wait before requesting a new verification link.",
-
-                false
-
-            );
-
-            return;
-
-        }
-
-        // Network error or timeout.
-
-        if (status === 0 || status === 408) {
+        if (
+            status === 0 ||
+            status === 408 ||
+            status >= 500 ||
+            (status >= 200 && status < 300)
+        ) {
 
             displayError(
-
-                "Connection Interrupted",
-
-                "The verification result could not be confirmed. Try again or check your original login session.",
-
+                "Verification Status Uncertain",
+                "The server may have completed your verification. First return to your original login tab and select I Have Verified My Email. If verification is still required, you may retry here.",
                 true
-
             );
 
             return;
 
         }
 
-        // Server error.
-
-        if (status >= 500) {
-
-            displayError(
-
-                "Server Temporarily Unavailable",
-
-                "We could not confirm your verification result. Please try again later.",
-
-                true
-
-            );
-
-            return;
-
-        }
-
-        // Unknown error.
+        // ----------------------------------
+        // Unexpected failure
+        // ----------------------------------
 
         displayError(
-
             "Verification Failed",
-
-            "Email verification could not be completed. Please request a new verification link.",
-
+            "Unable to complete email verification. Return to your original login tab and request a new verification email.",
             false
-
         );
 
     }
 
     // ======================================
-    // MAIN EMAIL VERIFICATION PROCESS
+    // 22. VERIFY EMAIL ADDRESS
     // ======================================
 
     async function verifyEmail() {
 
-        // Prevent duplicate verification requests.
-
-        if (busy || verified) {
-
-            return;
-
-        }
-
-        if (!userId || !verificationToken) {
-
-            displayError(
-
-                "Missing Verification Data",
-
-                "The verification link is incomplete. Please request a new email.",
-
-                false
-
-            );
+        if (
+            busy ||
+            verified ||
+            pageLeaving ||
+            !hasValidVerificationData()
+        ) {
 
             return;
 
         }
 
-        busy = true;
+        setBusy(true);
 
-        retryVerificationBtn.hidden = true;
+        stopRetryCountdown();
 
-        showMessage("", "");
+        clearMessage();
 
-        showState("loading");
+        showState(STATES.LOADING);
 
         try {
 
-            await verifyEmailRequest();
+            const data =
+                await verifyEmailRequest();
 
-            handleSuccess();
+            if (pageLeaving) {
+
+                return;
+
+            }
+
+            if (data.success === true) {
+
+                handleSuccess();
+
+                return;
+
+            }
+
+            throw new ApiError(
+                "Unexpected verification result.",
+                200,
+                {},
+                "VERIFY"
+            );
 
         } catch (error) {
 
-            handleVerificationError(error);
+            handleApiError(error);
 
         } finally {
 
-            busy = false;
-
-            updateButtons();
+            setBusy(false);
 
         }
 
     }
 
     // ======================================
-    // RETRY VERIFICATION
+    // 23. MANUAL RETRY PROTECTION
     // ======================================
 
     async function retryVerification() {
 
-        if (busy || verified) {
-
-            return;
-
-        }
-
-        if (retryCount >= MAX_RETRIES) {
-
-            displayError(
-
-                "Retry Limit Reached",
-
-                "Please return to your login page and request a new verification email.",
-
-                false
-
-            );
-
-            return;
-
-        }
-
-        if (!verificationToken || !userId) {
-
-            displayError(
-
-                "Verification Link Unavailable",
-
-                "Please reopen the original email link or request a new one.",
-
-                false
-
-            );
+        if (
+            busy ||
+            verified ||
+            pageLeaving ||
+            !retryAllowed ||
+            currentState !== STATES.ERROR ||
+            retryCount >= CONFIG.MAX_RETRIES ||
+            remainingRetrySeconds() > 0 ||
+            !hasValidVerificationData()
+        ) {
 
             return;
 
@@ -805,133 +973,191 @@ document.addEventListener("DOMContentLoaded", () => {
 
         retryCount++;
 
+        retryAllowed = false;
+
+        updateButtons();
+
+        // Never retry automatically.
+        // User confirmation is required.
+
         await verifyEmail();
 
     }
 
     // ======================================
-    // BUTTON EVENT LISTENERS
+    // 24. BUTTON EVENT LISTENERS
     // ======================================
 
     verifyEmailBtn.addEventListener(
-
         "click",
+        () => {
 
-        verifyEmail
+            if (
+                currentState === STATES.CONFIRMATION
+            ) {
 
+                verifyEmail();
+
+            }
+
+        }
     );
 
     retryVerificationBtn.addEventListener(
-
         "click",
-
         retryVerification
-
     );
 
     // ======================================
-    // CLEAR DATA WHEN LEAVING PAGE
+    // 25. PAGE VISIBILITY MANAGEMENT
     // ======================================
 
-    window.addEventListener("pagehide", () => {
+    document.addEventListener(
+        "visibilitychange",
+        () => {
 
-        clearSensitiveData();
+            if (
+                !document.hidden &&
+                currentState === STATES.ERROR &&
+                retryAllowed
+            ) {
 
-    });
+                updateRetryCountdown();
 
-    // ======================================
-    // HANDLE RESTORED BROWSER PAGE
-    // ======================================
-
-    window.addEventListener("pageshow", event => {
-
-        if (event.persisted && !verified) {
-
-            displayError(
-
-                "Verification Session Ended",
-
-                "Please reopen your original email verification link.",
-
-                false
-
-            );
+            }
 
         }
-
-    });
+    );
 
     // ======================================
-    // INITIALIZE EMAIL VERIFICATION
+    // 26. PAGE EXIT SECURITY
     // ======================================
 
-    function initializeVerification() {
+    window.addEventListener(
+        "pagehide",
+        () => {
 
-        showMessage("", "");
+            pageLeaving = true;
 
-        retryVerificationBtn.hidden = true;
+            stopRetryCountdown();
 
-        verifyEmailBtn.disabled = true;
+            if (activeController !== null) {
 
-        // Extract token before removing URL fragment.
+                activeController.abort();
 
-        const validData = extractVerificationData();
+                activeController = null;
 
-        const urlCleaned = removeSensitiveUrlData();
+            }
+
+            clearSensitiveData();
+
+        }
+    );
+
+    // ======================================
+    // 27. BROWSER CACHE RESTORATION
+    // ======================================
+
+    window.addEventListener(
+        "pageshow",
+        event => {
+
+            if (event.persisted) {
+
+                pageLeaving = false;
+
+                clearSensitiveData();
+
+                setBusy(false);
+
+                if (verified) {
+
+                    showState(STATES.SUCCESS);
+
+                    return;
+
+                }
+
+                displayError(
+                    "Verification Session Ended",
+                    "Please reopen the latest verification email or return to your original login tab.",
+                    false
+                );
+
+            }
+
+        }
+    );
+
+    // ======================================
+    // 28. INITIALIZE VERIFICATION PAGE
+    // ======================================
+
+    function initialize() {
+
+        clearMessage();
 
         if (!urlCleaned) {
 
-            displayError(
+            initialData = null;
 
+            clearSensitiveData();
+
+            displayError(
                 "Security Initialization Failed",
-
-                "Please reopen the verification link in a supported browser.",
-
+                "The verification link could not be secured. Close this page and reopen your verification email.",
                 false
-
             );
 
             return;
 
         }
 
-        if (!validData) {
+        if (initialData === null) {
 
             displayError(
-
                 "Invalid Verification Link",
-
-                "The verification link is missing or malformed. Please request a new verification email.",
-
+                "Please open the latest verification link sent to your registered email address.",
                 false
-
             );
 
             return;
 
         }
 
-        showState("confirmation");
+        userId =
+            initialData.userId;
 
-        showMessage(
+        verificationToken =
+            initialData.token;
 
-            "Verification link loaded. Confirm your email address to continue.",
+        initialData = null;
 
-            "info"
+        if (!hasValidVerificationData()) {
 
-        );
+            displayError(
+                "Invalid Verification Information",
+                "Please request a new verification email.",
+                false
+            );
+
+            return;
+
+        }
+
+        showState(STATES.CONFIRMATION);
+
+        // Do not verify automatically when
+        // the email link is opened.
+        //
+        // Explicit confirmation prevents ordinary
+        // email link scanners from consuming tokens.
 
         updateButtons();
 
-        // Verification only begins after user confirmation.
-
     }
 
-    // ======================================
-    // START APPLICATION
-    // ======================================
-
-    initializeVerification();
+    initialize();
 
 });
 
