@@ -1,14 +1,52 @@
 
-// ==========================================
-// NEXA BANK - AUTHENTICATION SYSTEM
-// ==========================================
-
 "use strict";
+
+// ==========================================
+// NEXA BANK - SECURE LOGIN SYSTEM
+// ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
     // ======================================
-    // DOM ELEMENTS
+    // 1. APPLICATION CONFIGURATION
+    // ======================================
+
+    const CONFIG = Object.freeze({
+
+        API_BASE: "/api/auth",
+
+        OTP_LENGTH: 6,
+
+        OTP_EXPIRY: 300,
+
+        RESEND_COOLDOWN: 60,
+
+        EMAIL_SESSION_EXPIRY: 900,
+
+        REQUEST_TIMEOUT: 45000,
+
+        DASHBOARD_URL: "/dashboard.html"
+
+    });
+
+    // ======================================
+    // 2. AUTHENTICATION STATES
+    // ======================================
+
+    const STATES = Object.freeze({
+
+        DETAILS: "DETAILS",
+
+        OTP: "OTP",
+
+        EMAIL: "EMAIL",
+
+        AUTHENTICATED: "AUTHENTICATED"
+
+    });
+
+    // ======================================
+    // 3. DOM ELEMENTS
     // ======================================
 
     const loginForm =
@@ -23,23 +61,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const mobile =
         document.getElementById("mobile");
 
-    const terms =
-        loginForm.querySelector('input[type="checkbox"]');
+    const terms = loginForm?.querySelector(
+        'input[type="checkbox"]'
+    );
 
     const sendOtpBtn =
         document.getElementById("sendOtpBtn");
 
-    const resendOtpBtn =
-        document.getElementById("resendOtpBtn");
+    const otpSection =
+        document.getElementById("otpSection");
+
+    const otpInputs = Array.from(
+
+        document.querySelectorAll(".otp-input")
+
+    );
 
     const verifyOtpBtn =
         document.getElementById("verifyOtpBtn");
 
-    const otpSection =
-        document.getElementById("otpSection");
-
-    const otpInputs =
-        document.querySelectorAll(".otp-input");
+    const resendOtpBtn =
+        document.getElementById("resendOtpBtn");
 
     const timer =
         document.getElementById("timer");
@@ -48,219 +90,314 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("message");
 
     // ======================================
-    // APPLICATION STATE
+    // 4. CHECK REQUIRED HTML ELEMENTS
     // ======================================
 
-    const API_BASE = "/api/auth";
+    if (
+
+        !loginForm ||
+        !fullName ||
+        !email ||
+        !mobile ||
+        !terms ||
+        !sendOtpBtn ||
+        !otpSection ||
+        !verifyOtpBtn ||
+        !resendOtpBtn ||
+        !timer ||
+        !message ||
+        otpInputs.length !== CONFIG.OTP_LENGTH
+
+    ) {
+
+        console.error(
+            "NEXA BANK login interface is incomplete."
+        );
+
+        return;
+
+    }
+
+    // ======================================
+    // 5. APPLICATION STATE
+    // ======================================
+
+    let currentState = STATES.DETAILS;
+
+    let busy = false;
 
     let challengeId = null;
 
     let registeredMobile = null;
 
-    let csrfToken = null;
-
-    let csrfHeader = "X-CSRF-TOKEN";
-
-    let countdownInterval = null;
-
     let otpDeadline = 0;
 
     let resendDeadline = 0;
 
+    let emailDeadline = 0;
+
     let emailResendDeadline = 0;
 
-    let emailTimer = null;
-
-    let busy = false;
-
-    let currentStage = "DETAILS";
+    let countdownInterval = null;
 
     // ======================================
-    // DISPLAY STATUS MESSAGE
+    // 6. CUSTOM API ERROR
     // ======================================
 
-    function showMessage(text, type = "info") {
+    class ApiError extends Error {
+
+        constructor(
+            message,
+            status = 0,
+            data = {}
+        ) {
+
+            super(message);
+
+            this.name = "ApiError";
+
+            this.status = status;
+
+            this.data = data;
+
+        }
+
+    }
+
+    // ======================================
+    // 7. CREATE EMAIL VERIFICATION INTERFACE
+    // ======================================
+
+    const emailSection =
+        document.createElement("section");
+
+    emailSection.id =
+        "emailVerificationSection";
+
+    emailSection.className =
+        "email-verification-section";
+
+    emailSection.hidden = true;
+
+    emailSection.innerHTML = `
+
+        <div class="email-verification-icon">
+            <i class="fa-solid fa-envelope-circle-check"
+               aria-hidden="true"></i>
+        </div>
+
+        <h2>Verify Your Email</h2>
+
+        <p id="emailVerificationDescription">
+            Please check your registered email address.
+        </p>
+
+        <div class="email-security-info">
+
+            <i class="fa-solid fa-shield-halved"
+               aria-hidden="true"></i>
+
+            <span>
+                Your mobile number has been verified.
+                Complete email verification to continue.
+            </span>
+
+        </div>
+
+        <button
+            type="button"
+            id="completeLoginBtn"
+            class="primary-button">
+
+            <i class="fa-solid fa-circle-check"
+               aria-hidden="true"></i>
+
+            I Have Verified My Email
+
+        </button>
+
+        <button
+            type="button"
+            id="resendEmailBtn"
+            class="secondary-button">
+
+            <i class="fa-solid fa-paper-plane"
+               aria-hidden="true"></i>
+
+            Resend Verification Email
+
+        </button>
+
+        <p id="emailTimer"
+           role="status"
+           aria-live="polite"></p>
+
+        <button
+            type="button"
+            id="restartLoginBtn"
+            class="restart-login-button">
+
+            Start a New Login
+
+        </button>
+
+    `;
+
+    otpSection.insertAdjacentElement(
+
+        "afterend",
+
+        emailSection
+
+    );
+
+    const emailDescription =
+        document.getElementById(
+            "emailVerificationDescription"
+        );
+
+    const completeLoginBtn =
+        document.getElementById(
+            "completeLoginBtn"
+        );
+
+    const resendEmailBtn =
+        document.getElementById(
+            "resendEmailBtn"
+        );
+
+    const emailTimer =
+        document.getElementById("emailTimer");
+
+    const restartLoginBtn =
+        document.getElementById(
+            "restartLoginBtn"
+        );
+
+    // ======================================
+    // 8. CREATE OTP RESTART BUTTON
+    // ======================================
+
+    const restartOtpBtn =
+        document.createElement("button");
+
+    restartOtpBtn.type = "button";
+
+    restartOtpBtn.id = "restartOtpBtn";
+
+    restartOtpBtn.className =
+        "restart-login-button";
+
+    restartOtpBtn.textContent =
+        "Change Details / Start Again";
+
+    otpSection.appendChild(restartOtpBtn);
+
+    // ======================================
+    // 9. MESSAGE MANAGEMENT
+    // ======================================
+
+    function showMessage(
+        text,
+        type = "info"
+    ) {
 
         message.textContent = text;
 
-        message.className = type;
+        message.classList.remove(
 
-    }
+            "success",
 
-    // ======================================
-    // GET CSRF TOKEN FROM BACKEND
-    // ======================================
+            "error",
 
-    async function loadCsrfToken() {
+            "info"
 
-        const response = await fetch(
-            `${API_BASE}/csrf`,
-            {
-                method: "GET",
-                credentials: "same-origin",
-                cache: "no-store",
-                headers: {
-                    "Accept": "application/json"
-                }
-            }
         );
 
-        if (!response.ok) {
+        message.classList.add(type);
 
-            throw new Error(
-                "Unable to initialize security token."
-            );
+    }
 
-        }
+    function clearMessage() {
 
-        const data = await response.json();
+        message.textContent = "";
 
-        if (!data.token || !data.headerName) {
+        message.classList.remove(
 
-            throw new Error(
-                "Invalid security token response."
-            );
+            "success",
 
-        }
+            "error",
 
-        csrfToken = data.token;
+            "info"
 
-        csrfHeader = data.headerName;
+        );
 
     }
 
     // ======================================
-    // SECURE REST API REQUEST
-    // ======================================
-
-    async function apiRequest(endpoint, body = null) {
-
-        // Fetch a fresh CSRF token before each POST.
-
-        await loadCsrfToken();
-
-        const headers = {
-
-            "Accept": "application/json",
-
-            [csrfHeader]: csrfToken
-
-        };
-
-        const options = {
-
-            method: "POST",
-
-            credentials: "same-origin",
-
-            cache: "no-store",
-
-            headers: headers
-
-        };
-
-        if (body !== null) {
-
-            headers["Content-Type"] =
-                "application/json";
-
-            options.body = JSON.stringify(body);
-
-        }
-
-        let response;
-
-        try {
-
-            response = await fetch(
-                `${API_BASE}${endpoint}`,
-                options
-            );
-
-        } catch (error) {
-
-            throw new Error(
-                "Network connection failed. Please try again."
-            );
-
-        }
-
-        let data;
-
-        try {
-
-            data = await response.json();
-
-        } catch (error) {
-
-            throw new Error(
-                "Invalid server response."
-            );
-
-        }
-
-        if (!response.ok || data.success !== true) {
-
-            const error = new Error(
-
-                data.message ||
-                "Request could not be completed."
-
-            );
-
-            error.status = response.status;
-
-            error.data = data;
-
-            throw error;
-
-        }
-
-        return data;
-
-    }
-
-    // ======================================
-    // VALIDATE USER DETAILS
+    // 10. VALIDATE LOGIN DETAILS
     // ======================================
 
     function validateDetails() {
 
-        const nameValue = fullName.value.trim();
+        const nameValue =
+            fullName.value.trim();
 
-        const emailValue = email.value.trim();
+        const emailValue =
+            email.value.trim();
 
-        const mobileValue = mobile.value.trim();
+        const mobileValue =
+            mobile.value.trim();
 
-        return (
+        if (
 
-            nameValue.length >= 2 &&
+            nameValue.length < 2 ||
 
-            nameValue.length <= 100 &&
+            nameValue.length > 100
 
-            emailValue.length <= 254 &&
+        ) {
 
-            email.validity.valid &&
+            return false;
 
-            /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-                .test(emailValue) &&
+        }
 
-            /^[6-9][0-9]{9}$/
-                .test(mobileValue) &&
+        if (
 
-            terms.checked
+            emailValue.length > 254 ||
 
-        );
+            !email.validity.valid ||
+
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+                .test(emailValue)
+
+        ) {
+
+            return false;
+
+        }
+
+        if (
+
+            !/^[6-9][0-9]{9}$/
+                .test(mobileValue)
+
+        ) {
+
+            return false;
+
+        }
+
+        return terms.checked;
 
     }
 
     // ======================================
-    // GET ENTERED OTP
+    // 11. GET OTP VALUE
     // ======================================
 
     function getOtp() {
 
-        return Array.from(otpInputs)
+        return otpInputs
 
             .map(input => input.value)
 
@@ -268,68 +405,83 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-    // ======================================
-    // UPDATE BUTTON STATES
-    // ======================================
+    function isOtpValid() {
 
-    function updateButtons() {
+        return /^[0-9]{6}$/.test(getOtp());
 
-        sendOtpBtn.disabled =
+    }
 
-            busy ||
-
-            currentStage !== "DETAILS" ||
-
-            !validateDetails();
-
-        verifyOtpBtn.disabled =
-
-            busy ||
-
-            currentStage !== "OTP" ||
-
-            Date.now() >= otpDeadline ||
-
-            !/^[0-9]{6}$/.test(getOtp());
-
-        resendOtpBtn.disabled =
-
-            busy ||
-
-            currentStage !== "OTP" ||
-
-            Date.now() < resendDeadline ||
-
-            Date.now() >= otpDeadline;
+    function clearOtp() {
 
         otpInputs.forEach(input => {
 
-            input.disabled =
-
-                busy ||
-
-                currentStage !== "OTP";
+            input.value = "";
 
         });
 
     }
 
     // ======================================
-    // SET LOADING STATE
+    // 12. TIME UTILITIES
     // ======================================
 
-    function setBusy(value) {
+    function remainingSeconds(deadline) {
 
-        busy = value;
+        return Math.max(
 
-        updateButtons();
+            0,
 
-        updateEmailButtons();
+            Math.ceil(
+
+                (deadline - Date.now()) / 1000
+
+            )
+
+        );
+
+    }
+
+    function formatTime(seconds) {
+
+        const minutes =
+            Math.floor(seconds / 60);
+
+        const remaining =
+            seconds % 60;
+
+        return (
+
+            String(minutes).padStart(2, "0")
+
+            + ":"
+
+            + String(remaining).padStart(2, "0")
+
+        );
+
+    }
+
+    function safeSeconds(
+        value,
+        fallback
+    ) {
+
+        const number = Number(value);
+
+        return (
+
+            Number.isFinite(number) &&
+
+            number > 0 &&
+
+            number <= 3600
+
+        ) ? number : fallback;
 
     }
 
     // ======================================
-    // LOCK USER DETAILS
+    // 13. LOCK LOGIN DETAILS
     // ======================================
 
     function lockDetails(locked) {
@@ -345,23 +497,624 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ======================================
-    // CLEAR OTP INPUTS
+    // 14. UPDATE BUTTON STATES
     // ======================================
 
-    function clearOtp() {
+    function updateButtons() {
+
+        sendOtpBtn.disabled =
+
+            busy ||
+
+            currentState !== STATES.DETAILS ||
+
+            !validateDetails();
+
+        verifyOtpBtn.disabled =
+
+            busy ||
+
+            currentState !== STATES.OTP ||
+
+            remainingSeconds(otpDeadline) === 0 ||
+
+            !isOtpValid();
+
+        resendOtpBtn.disabled =
+
+            busy ||
+
+            currentState !== STATES.OTP ||
+
+            remainingSeconds(otpDeadline) === 0 ||
+
+            remainingSeconds(resendDeadline) > 0;
+
+        completeLoginBtn.disabled =
+
+            busy ||
+
+            currentState !== STATES.EMAIL ||
+
+            remainingSeconds(emailDeadline) === 0;
+
+        resendEmailBtn.disabled =
+
+            busy ||
+
+            currentState !== STATES.EMAIL ||
+
+            remainingSeconds(emailDeadline) === 0 ||
+
+            remainingSeconds(emailResendDeadline) > 0;
+
+        restartLoginBtn.disabled = busy;
+
+        restartOtpBtn.disabled = busy;
 
         otpInputs.forEach(input => {
 
-            input.value = "";
+            input.disabled =
+
+                busy ||
+
+                currentState !== STATES.OTP ||
+
+                remainingSeconds(otpDeadline) === 0;
 
         });
+
+        loginForm.setAttribute(
+
+            "aria-busy",
+
+            String(busy)
+
+        );
+
+    }
+
+    // ======================================
+    // 15. CHANGE AUTHENTICATION STATE
+    // ======================================
+
+    function setState(state) {
+
+        currentState = state;
+
+        otpSection.hidden =
+            state !== STATES.OTP;
+
+        emailSection.hidden =
+            state !== STATES.EMAIL;
+
+        sendOtpBtn.hidden =
+            state !== STATES.DETAILS;
+
+        lockDetails(
+
+            state !== STATES.DETAILS || busy
+
+        );
 
         updateButtons();
 
     }
 
     // ======================================
-    // STOP OTP COUNTDOWN
+    // 16. LOADING STATE
+    // ======================================
+
+    function setBusy(value) {
+
+        busy = value;
+
+        lockDetails(
+
+            busy ||
+
+            currentState !== STATES.DETAILS
+
+        );
+
+        updateButtons();
+
+    }
+
+    // ======================================
+    // 17. FETCH WITH REQUEST TIMEOUT
+    // ======================================
+
+    async function requestJson(
+        url,
+        options = {}
+    ) {
+
+        const controller =
+            new AbortController();
+
+        const timeout = setTimeout(
+
+            () => controller.abort(),
+
+            CONFIG.REQUEST_TIMEOUT
+
+        );
+
+        try {
+
+            const response = await fetch(url, {
+
+                ...options,
+
+                credentials: "same-origin",
+
+                cache: "no-store",
+
+                redirect: "error",
+
+                referrerPolicy: "no-referrer",
+
+                signal: controller.signal
+
+            });
+
+            const contentType =
+
+                response.headers.get(
+                    "Content-Type"
+                ) || "";
+
+            if (
+
+                !contentType.includes(
+                    "application/json"
+                )
+
+            ) {
+
+                throw new ApiError(
+
+                    "Unexpected server response.",
+
+                    response.status
+
+                );
+
+            }
+
+            const data = await response.json();
+
+            if (
+
+                !data ||
+
+                typeof data !== "object" ||
+
+                Array.isArray(data)
+
+            ) {
+
+                throw new ApiError(
+
+                    "Invalid server response.",
+
+                    response.status
+
+                );
+
+            }
+
+            if (
+
+                !response.ok ||
+
+                data.success !== true
+
+            ) {
+
+                throw new ApiError(
+
+                    typeof data.message === "string"
+
+                        ? data.message
+
+                        : "Request could not be completed.",
+
+                    response.status,
+
+                    data
+
+                );
+
+            }
+
+            return data;
+
+        } catch (error) {
+
+            if (error instanceof ApiError) {
+
+                throw error;
+
+            }
+
+            if (error.name === "AbortError") {
+
+                throw new ApiError(
+
+                    "Request timed out. The server may still have processed it. Check before retrying.",
+
+                    408
+
+                );
+
+            }
+
+            throw new ApiError(
+
+                "Unable to communicate with NEXA BANK. Check your connection.",
+
+                0
+
+            );
+
+        } finally {
+
+            clearTimeout(timeout);
+
+        }
+
+    }
+
+    // ======================================
+    // 18. FETCH FRESH CSRF TOKEN
+    // ======================================
+
+    async function loadCsrfToken() {
+
+        const data = await requestJson(
+
+            `${CONFIG.API_BASE}/csrf`,
+
+            {
+
+                method: "GET",
+
+                headers: {
+
+                    "Accept": "application/json"
+
+                }
+
+            }
+
+        );
+
+        if (
+
+            typeof data.token !== "string" ||
+
+            data.token.length === 0 ||
+
+            data.headerName !== "X-CSRF-TOKEN"
+
+        ) {
+
+            throw new ApiError(
+
+                "Unable to initialize secure authentication."
+
+            );
+
+        }
+
+        return {
+
+            token: data.token,
+
+            headerName: data.headerName
+
+        };
+
+    }
+
+    // ======================================
+    // 19. SECURE REST API REQUEST
+    // ======================================
+
+    async function apiRequest(
+        endpoint,
+        body = null
+    ) {
+
+        // Always fetch a fresh CSRF token.
+        // AuthService rotates it after verification.
+
+        const csrf = await loadCsrfToken();
+
+        const headers = {
+
+            "Accept": "application/json",
+
+            [csrf.headerName]: csrf.token
+
+        };
+
+        const options = {
+
+            method: "POST",
+
+            headers
+
+        };
+
+        if (body !== null) {
+
+            headers["Content-Type"] =
+                "application/json";
+
+            options.body =
+                JSON.stringify(body);
+
+        }
+
+        // Do not automatically retry POST requests.
+        // OTP or email requests may already be processed.
+
+        return requestJson(
+
+            `${CONFIG.API_BASE}${endpoint}`,
+
+            options
+
+        );
+
+    }
+
+    // ======================================
+    // 20. RESET AUTHENTICATION FLOW
+    // ======================================
+
+    function resetLogin(
+        notification = ""
+    ) {
+
+        stopCountdown();
+
+        challengeId = null;
+
+        registeredMobile = null;
+
+        otpDeadline = 0;
+
+        resendDeadline = 0;
+
+        emailDeadline = 0;
+
+        emailResendDeadline = 0;
+
+        clearOtp();
+
+        setState(STATES.DETAILS);
+
+        timer.textContent = "";
+
+        emailTimer.textContent = "";
+
+        clearMessage();
+
+        if (notification) {
+
+            showMessage(
+                notification,
+                "info"
+            );
+
+        }
+
+    }
+
+    // ======================================
+    // 21. CENTRALIZED ERROR HANDLING
+    // ======================================
+
+    function handleApiError(error) {
+
+        const code =
+            error.data?.errorCode;
+
+        if (
+
+            code === "OTP_SESSION_EXPIRED" ||
+
+            code === "LOGIN_SESSION_EXPIRED" ||
+
+            error.status === 401
+
+        ) {
+
+            resetLogin(
+
+                "Your login session expired. Please request a new OTP."
+
+            );
+
+            return;
+
+        }
+
+        if (code === "ALREADY_AUTHENTICATED") {
+
+            // The protected dashboard will verify
+            // the session on the server.
+
+            redirectToDashboard();
+
+            return;
+
+        }
+
+        if (code === "ACCOUNT_UNAVAILABLE") {
+
+            resetLogin();
+
+            showMessage(
+
+                "Your account is currently unavailable.",
+
+                "error"
+
+            );
+
+            return;
+
+        }
+
+        if (
+
+            code === "EMAIL_ALREADY_VERIFIED" &&
+
+            currentState === STATES.EMAIL
+
+        ) {
+
+            showMessage(
+
+                "Your email is already verified. Select I Have Verified My Email.",
+
+                "success"
+
+            );
+
+            return;
+
+        }
+
+        if (
+
+            code === "RESEND_COOLDOWN"
+
+        ) {
+
+            const deadline =
+
+                Date.now() +
+
+                CONFIG.RESEND_COOLDOWN * 1000;
+
+            if (currentState === STATES.OTP) {
+
+                resendDeadline = deadline;
+
+            }
+
+            if (currentState === STATES.EMAIL) {
+
+                emailResendDeadline = deadline;
+
+            }
+
+            startCountdown();
+
+        }
+
+        if (
+
+            code === "RATE_LIMIT_EXCEEDED" ||
+
+            error.status === 429
+
+        ) {
+
+            showMessage(
+
+                error.message ||
+
+                "Too many requests. Please try again later.",
+
+                "error"
+
+            );
+
+            return;
+
+        }
+
+        if (
+
+            error.status === 403 &&
+
+            currentState === STATES.EMAIL &&
+
+            error.data?.emailVerificationRequired
+
+        ) {
+
+            showMessage(
+
+                "Please verify your email before completing login.",
+
+                "info"
+
+            );
+
+            return;
+
+        }
+
+        if (error.status === 403) {
+
+            showMessage(
+
+                "Security validation failed or access was denied. Please try again or restart login.",
+
+                "error"
+
+            );
+
+            return;
+
+        }
+
+        if (
+
+            error.status === 0 ||
+
+            error.status === 408 ||
+
+            error.status >= 500
+
+        ) {
+
+            showMessage(
+
+                error.message +
+
+                " If verification already completed, you may need to start a new login.",
+
+                "error"
+
+            );
+
+            return;
+
+        }
+
+        showMessage(
+
+            error.message ||
+
+            "Something went wrong. Please try again.",
+
+            "error"
+
+        );
+
+    }
+
+    // ======================================
+    // 22. COUNTDOWN MANAGEMENT
     // ======================================
 
     function stopCountdown() {
@@ -376,146 +1129,145 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
-    // ======================================
-    // FORMAT COUNTDOWN TIME
-    // ======================================
+    function updateCountdown() {
 
-    function formatTime(seconds) {
+        if (currentState === STATES.OTP) {
 
-        const minutes = Math.floor(seconds / 60);
+            const otpRemaining =
+                remainingSeconds(otpDeadline);
 
-        const remaining = seconds % 60;
+            const resendRemaining =
+                remainingSeconds(resendDeadline);
 
-        return (
+            if (otpRemaining === 0) {
 
-            String(minutes).padStart(2, "0") +
+                timer.textContent =
+                    "OTP expired.";
 
-            ":" +
+                resendOtpBtn.textContent =
+                    "Resend OTP";
 
-            String(remaining).padStart(2, "0")
+                if (!busy) {
 
-        );
+                    clearOtp();
 
-    }
+                    showMessage(
 
-    // ======================================
-    // RESET LOGIN PROCESS
-    // ======================================
+                        "OTP expired. Select Start Again to request a new OTP.",
 
-    function resetLogin() {
+                        "error"
 
-        stopCountdown();
+                    );
 
-        stopEmailTimer();
+                    stopCountdown();
 
-        challengeId = null;
+                }
 
-        registeredMobile = null;
+            } else {
 
-        otpDeadline = 0;
+                timer.textContent =
 
-        resendDeadline = 0;
+                    "OTP expires in " +
 
-        currentStage = "DETAILS";
+                    formatTime(otpRemaining);
 
-        otpSection.hidden = true;
+                resendOtpBtn.textContent =
 
-        emailVerificationSection.hidden = true;
+                    resendRemaining > 0
 
-        sendOtpBtn.hidden = false;
+                        ? `Resend OTP (${resendRemaining}s)`
 
-        sendOtpBtn.textContent = "Send OTP";
+                        : "Resend OTP";
 
-        lockDetails(false);
+            }
 
-        clearOtp();
+        } else if (
+
+            currentState === STATES.EMAIL
+
+        ) {
+
+            const sessionRemaining =
+                remainingSeconds(emailDeadline);
+
+            const resendRemaining =
+                remainingSeconds(
+                    emailResendDeadline
+                );
+
+            emailTimer.textContent =
+
+                "Login session: " +
+
+                formatTime(sessionRemaining);
+
+            resendEmailBtn.textContent =
+
+                resendRemaining > 0
+
+                    ? `Resend Email (${resendRemaining}s)`
+
+                    : "Resend Verification Email";
+
+            if (
+
+                sessionRemaining === 0 &&
+
+                !busy
+
+            ) {
+
+                showMessage(
+
+                    "Login session expired. Please start a new login.",
+
+                    "error"
+
+                );
+
+                stopCountdown();
+
+            }
+
+        } else {
+
+            stopCountdown();
+
+        }
 
         updateButtons();
 
     }
 
-    // ======================================
-    // OTP COUNTDOWN TIMER
-    // ======================================
-
-    function startCountdown(seconds = 60) {
+    function startCountdown() {
 
         stopCountdown();
 
-        resendDeadline = Date.now() + seconds * 1000;
+        countdownInterval = setInterval(
 
-        function tick() {
+            updateCountdown,
 
-            if (currentStage !== "OTP") {
+            1000
 
-                stopCountdown();
+        );
 
-                return;
-
-            }
-
-            const otpRemaining = Math.max(
-
-                0,
-
-                Math.ceil(
-                    (otpDeadline - Date.now()) / 1000
-                )
-
-            );
-
-            const resendRemaining = Math.max(
-
-                0,
-
-                Math.ceil(
-                    (resendDeadline - Date.now()) / 1000
-                )
-
-            );
-
-            if (otpRemaining <= 0 && !busy) {
-
-                resetLogin();
-
-                showMessage(
-                    "OTP expired. Please request a new OTP.",
-                    "error"
-                );
-
-                return;
-
-            }
-
-            timer.textContent =
-
-                `OTP expires in ${formatTime(otpRemaining)}` +
-
-                (
-                    resendRemaining > 0
-
-                        ? ` | Resend in ${formatTime(resendRemaining)}`
-
-                        : " | Resend available"
-                );
-
-            updateButtons();
-
-        }
-
-        tick();
-
-        countdownInterval = setInterval(tick, 1000);
+        updateCountdown();
 
     }
 
     // ======================================
-    // SEND MOBILE OTP
+    // 23. SEND REAL MOBILE OTP
     // ======================================
 
     async function sendOtp() {
 
-        if (busy || currentStage !== "DETAILS") {
+        if (
+
+            busy ||
+
+            currentState !== STATES.DETAILS
+
+        ) {
 
             return;
 
@@ -524,97 +1276,119 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!validateDetails()) {
 
             showMessage(
-                "Enter valid details and accept the terms.",
+
+                "Please enter valid details and accept the terms.",
+
                 "error"
+
             );
 
             return;
 
         }
 
+        clearMessage();
+
         setBusy(true);
 
-        lockDetails(true);
-
-        sendOtpBtn.textContent = "Sending OTP...";
-
-        showMessage(
-            "Requesting mobile verification...",
-            "info"
-        );
-
         try {
+
+            const body = {
+
+                fullName: fullName.value.trim(),
+
+                email: email.value.trim(),
+
+                mobile: mobile.value.trim(),
+
+                termsAccepted: terms.checked
+
+            };
+
+            showMessage(
+
+                "Sending secure OTP to your mobile number...",
+
+                "info"
+
+            );
 
             const data = await apiRequest(
 
                 "/send-otp",
 
-                {
-
-                    fullName: fullName.value.trim(),
-
-                    email: email.value.trim(),
-
-                    mobile: "+91" + mobile.value.trim(),
-
-                    termsAccepted: terms.checked
-
-                }
+                body
 
             );
 
             if (
+
                 typeof data.challengeId !== "string" ||
-                !data.challengeId
+
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+                    .test(data.challengeId)
+
             ) {
 
-                throw new Error(
-                    "Invalid verification challenge."
+                throw new ApiError(
+
+                    "Invalid OTP challenge received."
+
                 );
 
             }
 
-            challengeId = data.challengeId;
+            challengeId =
+                data.challengeId;
 
             registeredMobile =
-                "+91" + mobile.value.trim();
+                body.mobile;
 
             otpDeadline = Date.now() +
 
-                (Number(data.expiresIn) || 300) * 1000;
+                safeSeconds(
 
-            currentStage = "OTP";
+                    data.expiresIn,
 
-            otpSection.hidden = false;
+                    CONFIG.OTP_EXPIRY
 
-            sendOtpBtn.hidden = true;
+                ) * 1000;
+
+            resendDeadline = Date.now() +
+
+                safeSeconds(
+
+                    data.resendAfter,
+
+                    CONFIG.RESEND_COOLDOWN
+
+                ) * 1000;
 
             clearOtp();
 
-            startCountdown(
-                Number(data.resendAfter) || 60
-            );
+            setState(STATES.OTP);
+
+            startCountdown();
 
             showMessage(
-                "OTP requested. Check your mobile messages.",
+
+                "OTP sent successfully. Check your mobile SMS.",
+
                 "success"
+
             );
 
         } catch (error) {
 
-            lockDetails(false);
-
-            showMessage(error.message, "error");
+            handleApiError(error);
 
         } finally {
 
-            sendOtpBtn.textContent = "Send OTP";
-
             setBusy(false);
 
-            if (currentStage === "OTP") {
+            if (currentState === STATES.OTP) {
 
-                otpInputs[0]?.focus();
+                otpInputs[0].focus();
 
             }
 
@@ -623,7 +1397,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ======================================
-    // RESEND MOBILE OTP
+    // 24. RESEND MOBILE OTP
     // ======================================
 
     async function resendOtp() {
@@ -632,13 +1406,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             busy ||
 
-            currentStage !== "OTP" ||
+            currentState !== STATES.OTP ||
 
             !challengeId ||
 
-            Date.now() < resendDeadline ||
+            remainingSeconds(otpDeadline) === 0 ||
 
-            Date.now() >= otpDeadline
+            remainingSeconds(resendDeadline) > 0
 
         ) {
 
@@ -648,12 +1422,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setBusy(true);
 
-        showMessage(
-            "Requesting another OTP...",
-            "info"
-        );
-
         try {
+
+            showMessage(
+
+                "Requesting another mobile OTP...",
+
+                "info"
+
+            );
 
             const data = await apiRequest(
 
@@ -663,45 +1440,164 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     mobile: registeredMobile,
 
-                    challengeId: challengeId
+                    challengeId
 
                 }
 
             );
 
-            challengeId =
-                data.challengeId || challengeId;
+            if (
+
+                data.challengeId !== challengeId
+
+            ) {
+
+                resetLogin(
+
+                    "OTP challenge changed. Please start again."
+
+                );
+
+                return;
+
+            }
+
+            resendDeadline = Date.now() +
+
+                safeSeconds(
+
+                    data.resendAfter,
+
+                    CONFIG.RESEND_COOLDOWN
+
+                ) * 1000;
+
+            // Resend does not extend the original
+            // OTP challenge expiration time.
 
             clearOtp();
 
-            // Resending does not extend the original
-            // backend challenge expiration time.
-
-            startCountdown(
-                Number(data.resendAfter) || 60
-            );
-
             showMessage(
-                "OTP requested again. Check your mobile.",
+
+                "OTP resent successfully.",
+
                 "success"
+
             );
+
+            startCountdown();
 
         } catch (error) {
 
-            showMessage(error.message, "error");
+            handleApiError(error);
 
         } finally {
 
             setBusy(false);
 
-            otpInputs[0]?.focus();
+            if (currentState === STATES.OTP) {
+
+                otpInputs[0].focus();
+
+            }
 
         }
 
     }
 
     // ======================================
-    // VERIFY MOBILE OTP
+    // 25. SHOW EMAIL VERIFICATION STATE
+    // ======================================
+
+    function showEmailVerification(data) {
+
+        stopCountdown();
+
+        clearOtp();
+
+        challengeId = null;
+
+        registeredMobile = null;
+
+        otpDeadline = 0;
+
+        resendDeadline = 0;
+
+        emailDeadline = Date.now() +
+
+            CONFIG.EMAIL_SESSION_EXPIRY * 1000;
+
+        emailResendDeadline = Date.now() +
+
+            CONFIG.RESEND_COOLDOWN * 1000;
+
+        emailDescription.textContent =
+
+            data.emailSent === true
+
+                ? "A verification link has been sent to your registered email address. Open it and verify your email."
+
+                : "Your mobile number is verified. Request another verification email if you have not received one.";
+
+        setState(STATES.EMAIL);
+
+        startCountdown();
+
+        showMessage(
+
+            data.emailSent === true
+
+                ? "Mobile verified. Email verification is required."
+
+                : "Mobile verified. Email delivery could not be confirmed.",
+
+            data.emailSent === true
+
+                ? "success"
+
+                : "info"
+
+        );
+
+    }
+
+    // ======================================
+    // 26. DASHBOARD REDIRECTION
+    // ======================================
+
+    function redirectToDashboard() {
+
+        stopCountdown();
+
+        clearOtp();
+
+        challengeId = null;
+
+        registeredMobile = null;
+
+        setState(STATES.AUTHENTICATED);
+
+        showMessage(
+
+            "Login successful. Opening dashboard...",
+
+            "success"
+
+        );
+
+        // Never redirect to an arbitrary
+        // URL supplied by an API response.
+
+        window.location.replace(
+
+            CONFIG.DASHBOARD_URL
+
+        );
+
+    }
+
+    // ======================================
+    // 27. VERIFY REAL MOBILE OTP
     // ======================================
 
     async function verifyOtp() {
@@ -710,9 +1606,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             busy ||
 
-            currentStage !== "OTP" ||
+            currentState !== STATES.OTP ||
 
-            !challengeId
+            !challengeId ||
+
+            remainingSeconds(otpDeadline) === 0
 
         ) {
 
@@ -720,26 +1618,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-        const otp = getOtp();
-
-        if (!/^[0-9]{6}$/.test(otp)) {
+        if (!isOtpValid()) {
 
             showMessage(
+
                 "Enter the complete 6-digit OTP.",
+
                 "error"
-            );
 
-            return;
-
-        }
-
-        if (Date.now() >= otpDeadline) {
-
-            resetLogin();
-
-            showMessage(
-                "OTP expired. Request a new OTP.",
-                "error"
             );
 
             return;
@@ -748,9 +1634,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setBusy(true);
 
-        verifyOtpBtn.textContent = "Verifying...";
-
         try {
+
+            showMessage(
+
+                "Verifying your mobile number...",
+
+                "info"
+
+            );
 
             const data = await apiRequest(
 
@@ -760,21 +1652,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     mobile: registeredMobile,
 
-                    challengeId: challengeId,
+                    challengeId,
 
-                    otp: otp
+                    otp: getOtp()
 
                 }
 
             );
 
-            stopCountdown();
-
             clearOtp();
-
-            challengeId = null;
-
-            // Existing verified user
 
             if (data.authenticated === true) {
 
@@ -784,23 +1670,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }
 
-            // New or unverified user
+            if (
 
-            if (data.emailVerificationRequired === true) {
+                data.authenticated === false &&
 
-                showEmailVerification(
-                    data.emailSent === true
-                );
+                data.emailVerificationRequired === true
+
+            ) {
+
+                showEmailVerification(data);
 
                 return;
 
             }
 
-            resetLogin();
+            throw new ApiError(
 
-            showMessage(
-                "Unexpected authentication response.",
-                "error"
+                "Unexpected authentication response."
+
             );
 
         } catch (error) {
@@ -810,48 +1697,49 @@ document.addEventListener("DOMContentLoaded", () => {
             const attempts =
                 error.data?.attemptsRemaining;
 
-            if (attempts === 0) {
+            if (
 
-                resetLogin();
+                typeof attempts === "number"
 
-                showMessage(
-                    "OTP attempt limit reached. Try again later.",
-                    "error"
-                );
+            ) {
+
+                if (attempts <= 0) {
+
+                    resetLogin();
+
+                    showMessage(
+
+                        "Maximum OTP attempts reached. Please wait before requesting another OTP.",
+
+                        "error"
+
+                    );
+
+                } else {
+
+                    showMessage(
+
+                        `Invalid OTP. ${attempts} attempt(s) remaining for this challenge.`,
+
+                        "error"
+
+                    );
+
+                }
 
             } else {
 
-                showMessage(
-
-                    error.message +
-
-                    (
-                        Number.isInteger(attempts)
-
-                            ? ` Attempts remaining: ${attempts}.`
-
-                            : ""
-                    ),
-
-                    "error"
-
-                );
+                handleApiError(error);
 
             }
 
         } finally {
 
-            verifyOtpBtn.textContent = "Verify OTP";
+            setBusy(false);
 
-            if (currentStage !== "AUTHENTICATED") {
+            if (currentState === STATES.OTP) {
 
-                setBusy(false);
-
-            }
-
-            if (currentStage === "OTP") {
-
-                otpInputs[0]?.focus();
+                otpInputs[0].focus();
 
             }
 
@@ -860,226 +1748,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ======================================
-    // CREATE EMAIL VERIFICATION UI
+    // 28. RESEND VERIFICATION EMAIL
     // ======================================
 
-    const emailVerificationSection =
-        document.createElement("section");
-
-    emailVerificationSection.id =
-        "emailVerificationSection";
-
-    emailVerificationSection.className =
-        "email-verification-section";
-
-    emailVerificationSection.hidden = true;
-
-    emailVerificationSection.innerHTML = `
-
-        <h2>Email Verification Required</h2>
-
-        <p id="emailVerificationDescription">
-
-            Please check your registered email address
-            and open the verification link.
-
-        </p>
-
-        <button
-            type="button"
-            id="completeLoginBtn">
-
-            I Have Verified My Email
-
-        </button>
-
-        <button
-            type="button"
-            id="resendEmailBtn">
-
-            Resend Verification Email
-
-        </button>
-
-        <p id="emailTimer"
-           role="status"></p>
-
-        <button
-            type="button"
-            id="restartLoginBtn">
-
-            Back to Login
-
-        </button>
-
-    `;
-
-    otpSection.insertAdjacentElement(
-
-        "afterend",
-
-        emailVerificationSection
-
-    );
-
-    const completeLoginBtn =
-        document.getElementById("completeLoginBtn");
-
-    const resendEmailBtn =
-        document.getElementById("resendEmailBtn");
-
-    const restartLoginBtn =
-        document.getElementById("restartLoginBtn");
-
-    const emailTimerText =
-        document.getElementById("emailTimer");
-
-    const emailDescription =
-        document.getElementById(
-            "emailVerificationDescription"
-        );
-
-    // ======================================
-    // DISPLAY EMAIL VERIFICATION
-    // ======================================
-
-    function showEmailVerification(emailSent) {
-
-        currentStage = "EMAIL";
-
-        otpSection.hidden = true;
-
-        sendOtpBtn.hidden = true;
-
-        emailVerificationSection.hidden = false;
-
-        emailDescription.textContent = emailSent
-
-            ? "Open the verification link sent to your registered email address. Then return here."
-
-            : "The email could not be sent or a recent request already exists. Check your inbox or request another link.";
-
-        showMessage(
-
-            emailSent
-
-                ? "Mobile verified. Complete email verification."
-
-                : "Mobile verified. Email verification is pending.",
-
-            emailSent ? "success" : "info"
-
-        );
-
-        startEmailTimer(60);
-
-    }
-
-    // ======================================
-    // UPDATE EMAIL BUTTON STATES
-    // ======================================
-
-    function updateEmailButtons() {
-
-        const inactive =
-
-            busy || currentStage !== "EMAIL";
-
-        completeLoginBtn.disabled = inactive;
-
-        restartLoginBtn.disabled = inactive;
-
-        resendEmailBtn.disabled =
-
-            inactive ||
-
-            Date.now() < emailResendDeadline;
-
-    }
-
-    // ======================================
-    // STOP EMAIL RESEND TIMER
-    // ======================================
-
-    function stopEmailTimer() {
-
-        if (emailTimer !== null) {
-
-            clearInterval(emailTimer);
-
-            emailTimer = null;
-
-        }
-
-    }
-
-    // ======================================
-    // EMAIL RESEND COUNTDOWN
-    // ======================================
-
-    function startEmailTimer(seconds = 60) {
-
-        stopEmailTimer();
-
-        emailResendDeadline =
-
-            Date.now() + seconds * 1000;
-
-        function tick() {
-
-            const remaining = Math.max(
-
-                0,
-
-                Math.ceil(
-
-                    (emailResendDeadline - Date.now())
-
-                    / 1000
-
-                )
-
-            );
-
-            if (remaining <= 0) {
-
-                stopEmailTimer();
-
-                emailTimerText.textContent =
-
-                    "You can request another email.";
-
-            } else {
-
-                emailTimerText.textContent =
-
-                    `Resend available in ${formatTime(remaining)}`;
-
-            }
-
-            updateEmailButtons();
-
-        }
-
-        tick();
-
-        emailTimer = setInterval(tick, 1000);
-
-    }
-
-    // ======================================
-    // RESEND EMAIL VERIFICATION LINK
-    // ======================================
-
-    async function resendEmail() {
+    async function resendVerificationEmail() {
 
         if (
 
             busy ||
 
-            currentStage !== "EMAIL" ||
+            currentState !== STATES.EMAIL ||
 
-            Date.now() < emailResendDeadline
+            remainingSeconds(emailDeadline) === 0 ||
+
+            remainingSeconds(emailResendDeadline) > 0
 
         ) {
 
@@ -1089,39 +1771,68 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setBusy(true);
 
-        resendEmailBtn.textContent = "Sending Email...";
-
         try {
-
-            const data = await apiRequest(
-                "/resend-email"
-            );
 
             showMessage(
 
-                data.message ||
-                "Verification email requested.",
+                "Requesting verification email...",
+
+                "info"
+
+            );
+
+            // User identity comes from the
+            // backend pending login session.
+
+            const data = await apiRequest(
+
+                "/resend-email"
+
+            );
+
+            if (data.emailVerified === true) {
+
+                showMessage(
+
+                    "Email already verified. You can complete your login.",
+
+                    "success"
+
+                );
+
+                return;
+
+            }
+
+            emailResendDeadline = Date.now() +
+
+                safeSeconds(
+
+                    data.resendAfter,
+
+                    CONFIG.RESEND_COOLDOWN
+
+                ) * 1000;
+
+            showMessage(
+
+                "Verification email sent. Check your inbox and spam folder.",
 
                 "success"
 
             );
 
-            startEmailTimer(60);
+            emailDescription.textContent =
+
+                "Open the latest verification email. Previously issued links may no longer work.";
+
+            startCountdown();
 
         } catch (error) {
 
-            showMessage(error.message, "error");
-
-            if (error.status === 429) {
-
-                startEmailTimer(60);
-
-            }
+            handleApiError(error);
 
         } finally {
-
-            resendEmailBtn.textContent =
-                "Resend Verification Email";
 
             setBusy(false);
 
@@ -1130,12 +1841,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ======================================
-    // COMPLETE LOGIN AFTER EMAIL VERIFICATION
+    // 29. COMPLETE LOGIN
     // ======================================
 
     async function completeLogin() {
 
-        if (busy || currentStage !== "EMAIL") {
+        if (
+
+            busy ||
+
+            currentState !== STATES.EMAIL ||
+
+            remainingSeconds(emailDeadline) === 0
+
+        ) {
 
             return;
 
@@ -1143,307 +1862,577 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setBusy(true);
 
-        completeLoginBtn.textContent = "Checking...";
-
         try {
 
-            const data = await apiRequest(
-                "/complete-login"
+            showMessage(
+
+                "Checking email verification status...",
+
+                "info"
+
             );
 
-            if (data.authenticated === true) {
+            const data = await apiRequest(
+
+                "/complete-login"
+
+            );
+
+            if (
+
+                data.success === true &&
+
+                data.authenticated === true
+
+            ) {
 
                 redirectToDashboard();
 
-            } else {
-
-                showMessage(
-                    "Email verification is incomplete.",
-                    "error"
-                );
+                return;
 
             }
+
+            showMessage(
+
+                "Please complete your email verification.",
+
+                "info"
+
+            );
 
         } catch (error) {
 
-            showMessage(error.message, "error");
+            handleApiError(error);
 
         } finally {
 
-            completeLoginBtn.textContent =
-                "I Have Verified My Email";
-
-            if (currentStage !== "AUTHENTICATED") {
-
-                setBusy(false);
-
-            }
+            setBusy(false);
 
         }
 
     }
 
     // ======================================
-    // SECURE DASHBOARD REDIRECTION
+    // 30. OTP INPUT DISTRIBUTION
     // ======================================
 
-    function redirectToDashboard() {
+    function distributeOtp(
+        value,
+        startIndex = 0
+    ) {
 
-        currentStage = "AUTHENTICATED";
+        const digits = value
 
-        stopCountdown();
+            .replace(/[^0-9]/g, "")
 
-        stopEmailTimer();
+            .slice(0, CONFIG.OTP_LENGTH);
 
-        clearOtp();
+        if (!digits) {
 
-        setBusy(true);
+            return;
 
-        showMessage(
-            "Login successful. Opening your dashboard...",
-            "success"
+        }
+
+        const offset =
+
+            digits.length === CONFIG.OTP_LENGTH
+
+                ? 0
+
+                : startIndex;
+
+        digits.split("").forEach(
+
+            (digit, index) => {
+
+                const position =
+                    offset + index;
+
+                if (
+
+                    position < otpInputs.length
+
+                ) {
+
+                    otpInputs[position].value =
+                        digit;
+
+                }
+
+            }
+
         );
 
-        setTimeout(() => {
+        const nextIndex = Math.min(
 
-            window.location.replace(
-                "/dashboard.html"
-            );
+            offset + digits.length,
 
-        }, 1000);
+            otpInputs.length - 1
+
+        );
+
+        otpInputs[nextIndex].focus();
+
+        updateButtons();
 
     }
 
     // ======================================
-    // AUTOMATIC OTP INPUT NAVIGATION
+    // 31. OTP INPUT EVENT LISTENERS
     // ======================================
 
     otpInputs.forEach((input, index) => {
 
-        input.addEventListener("input", () => {
+        input.setAttribute(
+            "inputmode",
+            "numeric"
+        );
 
-            input.value = input.value
+        input.setAttribute(
 
-                .replace(/[^0-9]/g, "")
+            "aria-label",
 
-                .slice(0, 1);
+            `OTP digit ${index + 1}`
 
-            if (
+        );
 
-                input.value &&
+        input.addEventListener(
 
-                index < otpInputs.length - 1
+            "input",
 
-            ) {
+            () => {
 
-                otpInputs[index + 1].focus();
+                if (
 
-            }
+                    busy ||
 
-            updateButtons();
+                    currentState !== STATES.OTP
 
-        });
+                ) {
 
-        input.addEventListener("keydown", event => {
+                    return;
 
-            if (
+                }
 
-                event.key === "Backspace" &&
+                const digits =
 
-                !input.value &&
+                    input.value.replace(
 
-                index > 0
+                        /[^0-9]/g,
 
-            ) {
+                        ""
 
-                otpInputs[index - 1].focus();
+                    );
 
-            }
+                if (digits.length > 1) {
 
-            if (
+                    input.value = "";
 
-                event.key === "ArrowLeft" &&
+                    distributeOtp(digits, index);
 
-                index > 0
+                    return;
 
-            ) {
+                }
 
-                otpInputs[index - 1].focus();
+                input.value = digits;
 
-            }
+                if (
 
-            if (
+                    digits &&
 
-                event.key === "ArrowRight" &&
+                    index < otpInputs.length - 1
 
-                index < otpInputs.length - 1
+                ) {
 
-            ) {
+                    otpInputs[index + 1].focus();
 
-                otpInputs[index + 1].focus();
-
-            }
-
-        });
-
-        // Paste complete six-digit OTP
-
-        input.addEventListener("paste", event => {
-
-            event.preventDefault();
-
-            const pastedOtp =
-
-                event.clipboardData
-
-                    .getData("text")
-
-                    .replace(/[^0-9]/g, "")
-
-                    .slice(0, 6);
-
-            if (pastedOtp.length === 6) {
-
-                otpInputs.forEach((field, position) => {
-
-                    field.value = pastedOtp[position];
-
-                });
-
-                otpInputs[5]?.focus();
+                }
 
                 updateButtons();
 
             }
 
-        });
+        );
+
+        input.addEventListener(
+
+            "keydown",
+
+            event => {
+
+                if (busy) {
+
+                    return;
+
+                }
+
+                if (
+
+                    event.key === "Backspace" &&
+
+                    !input.value &&
+
+                    index > 0
+
+                ) {
+
+                    otpInputs[index - 1].focus();
+
+                }
+
+                if (
+
+                    event.key === "ArrowLeft" &&
+
+                    index > 0
+
+                ) {
+
+                    event.preventDefault();
+
+                    otpInputs[index - 1].focus();
+
+                }
+
+                if (
+
+                    event.key === "ArrowRight" &&
+
+                    index < otpInputs.length - 1
+
+                ) {
+
+                    event.preventDefault();
+
+                    otpInputs[index + 1].focus();
+
+                }
+
+            }
+
+        );
+
+        input.addEventListener(
+
+            "paste",
+
+            event => {
+
+                event.preventDefault();
+
+                if (
+
+                    busy ||
+
+                    currentState !== STATES.OTP
+
+                ) {
+
+                    return;
+
+                }
+
+                const pastedText =
+
+                    event.clipboardData
+
+                        ?.getData("text") || "";
+
+                distributeOtp(
+
+                    pastedText,
+
+                    index
+
+                );
+
+            }
+
+        );
+
+        input.addEventListener(
+
+            "focus",
+
+            () => input.select()
+
+        );
 
     });
 
     // ======================================
-    // USER INPUT EVENT LISTENERS
+    // 32. LOGIN INPUT EVENT LISTENERS
     // ======================================
 
     fullName.addEventListener(
+
         "input",
+
         updateButtons
+
     );
 
     email.addEventListener(
+
         "input",
+
         updateButtons
+
     );
 
-    mobile.addEventListener("input", () => {
+    mobile.addEventListener(
 
-        mobile.value = mobile.value
+        "input",
 
-            .replace(/[^0-9]/g, "")
+        () => {
 
-            .slice(0, 10);
+            mobile.value = mobile.value
 
-        updateButtons();
+                .replace(/[^0-9]/g, "")
 
-    });
+                .slice(0, 10);
+
+            updateButtons();
+
+        }
+
+    );
 
     terms.addEventListener(
+
         "change",
+
         updateButtons
+
     );
 
     // ======================================
-    // BUTTON EVENT LISTENERS
+    // 33. BUTTON EVENT LISTENERS
     // ======================================
 
     sendOtpBtn.addEventListener(
+
         "click",
+
         sendOtp
+
     );
 
     resendOtpBtn.addEventListener(
+
         "click",
+
         resendOtp
+
     );
 
     verifyOtpBtn.addEventListener(
+
         "click",
+
         verifyOtp
+
     );
 
     resendEmailBtn.addEventListener(
+
         "click",
-        resendEmail
+
+        resendVerificationEmail
+
     );
 
     completeLoginBtn.addEventListener(
+
         "click",
+
         completeLogin
+
     );
 
-    restartLoginBtn.addEventListener("click", () => {
+    restartLoginBtn.addEventListener(
+
+        "click",
+
+        () => {
+
+            if (!busy) {
+
+                resetLogin(
+
+                    "Enter your details to start a new login."
+
+                );
+
+            }
+
+        }
+
+    );
+
+    restartOtpBtn.addEventListener(
+
+        "click",
+
+        () => {
+
+            if (!busy) {
+
+                resetLogin(
+
+                    "Enter your details and request a new OTP."
+
+                );
+
+            }
+
+        }
+
+    );
+
+    // ======================================
+    // 34. FORM SUBMISSION HANDLER
+    // ======================================
+
+    loginForm.addEventListener(
+
+        "submit",
+
+        event => {
+
+            event.preventDefault();
+
+            if (busy) {
+
+                return;
+
+            }
+
+            switch (currentState) {
+
+                case STATES.DETAILS:
+
+                    sendOtp();
+
+                    break;
+
+                case STATES.OTP:
+
+                    verifyOtp();
+
+                    break;
+
+                case STATES.EMAIL:
+
+                    completeLogin();
+
+                    break;
+
+                default:
+
+                    break;
+
+            }
+
+        }
+
+    );
+
+    // ======================================
+    // 35. TAB VISIBILITY MANAGEMENT
+    // ======================================
+
+    document.addEventListener(
+
+        "visibilitychange",
+
+        () => {
+
+            if (!document.hidden) {
+
+                updateCountdown();
+
+            }
+
+        }
+
+    );
+
+    // ======================================
+    // 36. BROWSER PAGE RESTORATION
+    // ======================================
+
+    window.addEventListener(
+
+        "pageshow",
+
+        event => {
+
+            if (event.persisted) {
+
+                // Recheck authentication state
+                // rather than trusting cached UI.
+
+                window.location.reload();
+
+            }
+
+        }
+
+    );
+
+    window.addEventListener(
+
+        "pagehide",
+
+        () => {
+
+            stopCountdown();
+
+            clearOtp();
+
+        }
+
+    );
+
+    // ======================================
+    // 37. INITIALIZE SECURE LOGIN
+    // ======================================
+
+    async function initialize() {
 
         resetLogin();
 
-        showMessage(
-            "Enter your details to login again.",
-            "info"
-        );
+        setBusy(true);
 
-    });
+        try {
 
-    // ======================================
-    // FORM SUBMISSION HANDLING
-    // ======================================
+            await loadCsrfToken();
 
-    loginForm.addEventListener("submit", event => {
+            clearMessage();
 
-        event.preventDefault();
+        } catch (error) {
 
-        if (busy) {
+            showMessage(
 
-            return;
+                "Unable to initialize secure login. Check your connection and try again.",
 
-        }
+                "error"
 
-        if (currentStage === "DETAILS") {
+            );
 
-            sendOtp();
+        } finally {
 
-        } else if (currentStage === "OTP") {
-
-            verifyOtp();
-
-        } else if (currentStage === "EMAIL") {
-
-            completeLogin();
+            setBusy(false);
 
         }
 
-    });
+    }
 
-    // ======================================
-    // INITIALIZE AUTHENTICATION SYSTEM
-    // ======================================
-
-    otpSection.hidden = true;
-
-    emailVerificationSection.hidden = true;
-
-    updateButtons();
-
-    updateEmailButtons();
-
-    loadCsrfToken().catch(() => {
-
-        showMessage(
-            "Unable to connect to authentication server.",
-            "error"
-        );
-
-    });
+    initialize();
 
 });
 
 // ==========================================
-// END OF NEXA BANK AUTHENTICATION SYSTEM
+// END OF NEXA BANK SECURE LOGIN SYSTEM
 // ==========================================
