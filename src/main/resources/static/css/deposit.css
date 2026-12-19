@@ -1,0 +1,1616 @@
+/* ==========================================
+   NEXA BANK - DEPOSIT MONEY
+   Premium Digital Banking Interface
+========================================== */
+
+:root {
+
+    --bg-primary: #090e1a;
+    --bg-secondary: #101727;
+    --bg-card: #141c2e;
+    --bg-input: #0d1423;
+
+    --primary: #8b5cf6;
+    --primary-dark: #7c3aed;
+    --primary-light: #c4b5fd;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #60a5fa;
+
+    --border: #263147;
+
+    --sidebar-width: 265px;
+
+    --radius: 16px;
+    --transition: 0.25s ease;
+
+    color-scheme: dark;
+}
+
+
+/* ==========================================
+   GLOBAL RESET
+========================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+[hidden],
+.hidden {
+    display: none !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 4px;
+}
+
+::selection {
+    background: var(--primary-dark);
+    color: white;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #36415a;
+    border-radius: 10px;
+}
+
+
+/* ==========================================
+   PAGE LOADER
+========================================== */
+
+.page-loader {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    padding: 24px;
+    text-align: center;
+}
+
+.page-loader h2 {
+    letter-spacing: 3px;
+    font-size: 26px;
+}
+
+.page-loader p {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.loader-spinner {
+    width: 52px;
+    height: 52px;
+    border: 4px solid #263147;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* ==========================================
+   APPLICATION LAYOUT
+========================================== */
+
+.banking-app {
+    min-height: 100vh;
+}
+
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: 30px;
+    min-height: 100vh;
+    min-width: 0;
+}
+
+
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 18px;
+    overflow-y: auto;
+    z-index: 100;
+    transition: transform var(--transition);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 4px 25px;
+}
+
+.brand-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(
+        135deg,
+        #8b5cf6,
+        #6d28d9
+    );
+    border-radius: 14px;
+    font-size: 23px;
+    color: white;
+    box-shadow: 0 5px 20px rgba(124, 58, 237, 0.25);
+}
+
+.brand h2 {
+    font-size: 19px;
+    letter-spacing: 1px;
+}
+
+.brand span {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+}
+
+.profile-avatar {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--primary-light);
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.profile-information {
+    min-width: 0;
+}
+
+.profile-information h3 {
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.profile-information p {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+
+/* ==========================================
+   SIDEBAR NAVIGATION
+========================================== */
+
+.navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nav-heading {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    padding: 17px 12px 8px;
+}
+
+.nav-link {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 14px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    text-align: left;
+    font-size: 14px;
+    transition: var(--transition);
+}
+
+.nav-link i {
+    width: 20px;
+    text-align: center;
+}
+
+.nav-link:not(:disabled):hover {
+    background: rgba(139, 92, 246, 0.08);
+    color: var(--text-primary);
+}
+
+.nav-link.active {
+    background: rgba(139, 92, 246, 0.16);
+    border-color: rgba(139, 92, 246, 0.3);
+    color: var(--primary-light);
+    font-weight: 600;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 30px;
+}
+
+.secure-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #86efac;
+    font-size: 11px;
+    padding: 12px 0;
+}
+
+.logout-button {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    background: rgba(239, 68, 68, 0.08);
+    color: #fca5a5;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.logout-button:not(:disabled):hover {
+    background: rgba(239, 68, 68, 0.18);
+}
+
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 90;
+    backdrop-filter: blur(3px);
+}
+
+
+/* ==========================================
+   TOPBAR
+========================================== */
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.topbar h1 {
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.topbar p {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    border-radius: 10px;
+}
+
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.primary-button,
+.secondary-button,
+.danger-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    transition: var(--transition);
+}
+
+.primary-button {
+    background: linear-gradient(
+        135deg,
+        #8b5cf6,
+        #7c3aed
+    );
+    border: 1px solid transparent;
+    color: white;
+}
+
+.primary-button:not(:disabled):hover {
+    background: linear-gradient(
+        135deg,
+        #9f7aea,
+        #8b5cf6
+    );
+    box-shadow: 0 5px 20px rgba(139, 92, 246, 0.25);
+    transform: translateY(-1px);
+}
+
+.secondary-button {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+
+.secondary-button:not(:disabled):hover {
+    border-color: var(--primary);
+    color: var(--primary-light);
+}
+
+.danger-button {
+    background: #b91c1c;
+    border: 1px solid #dc2626;
+    color: white;
+}
+
+.danger-button:not(:disabled):hover {
+    background: #dc2626;
+}
+
+.icon-button {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin-left: auto;
+    transition: var(--transition);
+}
+
+.icon-button:not(:disabled):hover {
+    color: var(--primary-light);
+    border-color: var(--primary);
+}
+
+
+/* ==========================================
+   HERO SECTION
+========================================== */
+
+.deposit-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    overflow: hidden;
+    padding: 35px;
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    border-radius: 20px;
+    background: linear-gradient(
+        120deg,
+        #24134c,
+        #34216b,
+        #4c1d95
+    );
+    margin-bottom: 26px;
+}
+
+.deposit-hero::before {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    right: -65px;
+    top: -100px;
+    border: 35px solid rgba(255, 255, 255, 0.04);
+    border-radius: 50%;
+    z-index: -1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.hero-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ddd6fe;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 15px;
+}
+
+.hero-content h2 {
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 10px;
+}
+
+.hero-content p {
+    color: #ddd6fe;
+    font-size: 14px;
+    max-width: 500px;
+}
+
+.simulation-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 18px;
+    font-size: 12px;
+    color: #e9d5ff;
+}
+
+.hero-icon {
+    flex-shrink: 0;
+    width: 145px;
+    height: 145px;
+    display: grid;
+    place-items: center;
+    font-size: 72px;
+    color: #ddd6fe;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+
+/* ==========================================
+   DEPOSIT GRID
+========================================== */
+
+.deposit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.deposit-side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    min-width: 0;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 25px;
+}
+
+.panel-header > div {
+    min-width: 0;
+}
+
+.panel-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(139, 92, 246, 0.13);
+    border-radius: 12px;
+    color: var(--primary-light);
+    font-size: 19px;
+}
+
+.panel-header h2 {
+    font-size: 19px;
+    font-weight: 650;
+}
+
+.panel-header p {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   DEPOSIT FORM
+========================================== */
+
+fieldset {
+    border: none;
+    min-width: 0;
+}
+
+fieldset:disabled {
+    opacity: 0.6;
+}
+
+.form-group {
+    margin-bottom: 23px;
+}
+
+.form-group label {
+    display: block;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.form-group small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.form-group select,
+.form-group textarea,
+.form-group input {
+    width: 100%;
+    min-width: 0;
+    color: var(--text-primary);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    transition: var(--transition);
+}
+
+.form-group select {
+    min-height: 50px;
+    cursor: pointer;
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+    max-height: 300px;
+}
+
+.form-group select:focus,
+.form-group textarea:focus,
+.form-group input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+    color: var(--text-muted);
+}
+
+.form-group select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+
+/* ==========================================
+   SELECTED ACCOUNT BALANCE
+========================================== */
+
+.account-balance-card {
+    padding: 19px;
+    margin-bottom: 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    background: linear-gradient(
+        135deg,
+        rgba(139, 92, 246, 0.10),
+        rgba(139, 92, 246, 0.03)
+    );
+}
+
+.account-balance-card span {
+    font-size: 12px;
+    color: var(--primary-light);
+}
+
+.account-balance-card h3 {
+    font-size: 27px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    margin: 4px 0;
+}
+
+.account-balance-card p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+}
+
+
+/* ==========================================
+   AMOUNT INPUT
+========================================== */
+
+.amount-input {
+    display: flex;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0 16px;
+    transition: var(--transition);
+}
+
+.amount-input:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+}
+
+.currency-symbol {
+    font-size: 28px;
+    color: var(--primary-light);
+    font-weight: 600;
+}
+
+.amount-input input {
+    border: none;
+    background: transparent;
+    padding: 15px 12px;
+    font-size: 29px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.amount-input input:focus {
+    border: none;
+    box-shadow: none;
+    outline: none;
+}
+
+
+/* ==========================================
+   QUICK AMOUNT BUTTONS
+========================================== */
+
+.quick-amounts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: -7px 0 24px;
+}
+
+.quick-amounts button {
+    padding: 11px 5px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.quick-amounts button:not(:disabled):hover,
+.quick-amounts button.active,
+.quick-amounts button.selected,
+.quick-amounts button[aria-pressed="true"] {
+    color: var(--primary-light);
+    background: rgba(139, 92, 246, 0.13);
+    border-color: var(--primary);
+}
+
+
+/* ==========================================
+   CONFIRMATION CHECKBOX
+========================================== */
+
+.confirmation-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 15px;
+    margin-bottom: 22px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-input);
+    cursor: pointer;
+}
+
+.confirmation-checkbox input {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    accent-color: var(--primary);
+}
+
+.confirmation-checkbox span {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+#reviewDepositBtn {
+    width: 100%;
+    min-height: 50px;
+}
+
+
+/* ==========================================
+   TRANSACTION SUMMARY
+========================================== */
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 13px 0;
+    font-size: 13px;
+}
+
+.summary-row span {
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    max-width: 48%;
+}
+
+.summary-row strong {
+    min-width: 0;
+    text-align: right;
+    color: var(--text-primary);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0 20px;
+}
+
+.summary-total {
+    padding: 20px;
+    background: rgba(34, 197, 94, 0.07);
+    border: 1px solid rgba(34, 197, 94, 0.20);
+    border-radius: 12px;
+}
+
+.summary-total span {
+    color: #86efac;
+    font-size: 12px;
+}
+
+.summary-total h2 {
+    color: #4ade80;
+    font-size: clamp(22px, 2.5vw, 30px);
+    margin-top: 5px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.summary-note {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-top: 15px;
+}
+
+
+/* ==========================================
+   SECURITY PANEL
+========================================== */
+
+.security-panel h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    margin-bottom: 22px;
+}
+
+.security-panel h3 i {
+    color: var(--success);
+}
+
+.security-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 14px 0;
+}
+
+.security-item + .security-item {
+    border-top: 1px solid var(--border);
+}
+
+.security-item > i {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--primary-light);
+    background: rgba(139, 92, 246, 0.1);
+    font-size: 14px;
+}
+
+.security-item strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.security-item p {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+
+/* ==========================================
+   EMPTY ACCOUNT STATE
+========================================== */
+
+.no-accounts {
+    padding: 35px 15px;
+    text-align: center;
+}
+
+.no-accounts > i {
+    font-size: 45px;
+    color: var(--primary-light);
+    margin-bottom: 20px;
+}
+
+.no-accounts h3 {
+    font-size: 19px;
+    margin-bottom: 8px;
+}
+
+.no-accounts p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 22px;
+}
+
+
+/* ==========================================
+   RECENT DEPOSITS TABLE
+========================================== */
+
+.recent-deposits-panel {
+    margin-top: 26px;
+}
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.transaction-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.transaction-table th {
+    padding: 14px 12px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-input);
+    border-bottom: 1px solid var(--border);
+}
+
+.transaction-table td {
+    padding: 17px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.transaction-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.transaction-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.transaction-table td[colspan] {
+    text-align: center;
+    padding: 35px 15px;
+    color: var(--text-secondary);
+}
+
+.transaction-reference {
+    color: var(--primary-light);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.transaction-amount,
+.deposit-amount,
+.amount-positive {
+    color: #4ade80;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.transaction-status,
+.status-completed,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(34, 197, 94, 0.10);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.20);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* ==========================================
+   MESSAGES
+========================================== */
+
+.message {
+    padding: 13px 16px;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.message.success,
+.message-success {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.25);
+}
+
+.message.error,
+.message-error {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+.message.warning,
+.message-warning {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+.message.info,
+.message-info {
+    color: #93c5fd;
+    background: rgba(96, 165, 250, 0.08);
+    border-color: rgba(96, 165, 250, 0.25);
+}
+
+
+/* ==========================================
+   NATIVE MODAL DIALOG
+========================================== */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(480px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 0;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.55);
+}
+
+.modal:not([open]) {
+    display: none;
+}
+
+.modal[open] {
+    animation: modalEnter 0.25s ease;
+}
+
+.modal::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(5px);
+}
+
+@keyframes modalEnter {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-content {
+    padding: 30px;
+    text-align: center;
+}
+
+.modal-icon {
+    width: 65px;
+    height: 65px;
+    display: grid;
+    place-items: center;
+    background: rgba(139, 92, 246, 0.13);
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 18px;
+    color: var(--primary-light);
+    font-size: 28px;
+    margin: 0 auto 20px;
+}
+
+.modal-content > h2 {
+    font-size: 23px;
+    margin-bottom: 9px;
+}
+
+.modal-content > p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 23px;
+}
+
+.review-details,
+.receipt-details {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 15px;
+    text-align: left;
+    margin-bottom: 23px;
+}
+
+.review-details .summary-row + .summary-row,
+.receipt-details .summary-row + .summary-row {
+    border-top: 1px solid var(--border);
+}
+
+.modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.modal-actions > button {
+    flex: 1;
+    min-width: 0;
+}
+
+
+/* ==========================================
+   SUCCESS RECEIPT
+========================================== */
+
+.success-icon {
+    width: 80px;
+    height: 80px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    background: rgba(34, 197, 94, 0.10);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    color: #4ade80;
+    border-radius: 50%;
+    font-size: 42px;
+}
+
+.receipt-amount {
+    padding: 22px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(34, 197, 94, 0.20);
+    border-radius: 14px;
+    background: rgba(34, 197, 94, 0.06);
+}
+
+.receipt-amount span {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.receipt-amount h2 {
+    color: #4ade80;
+    font-size: 33px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+}
+
+#receiptStatus {
+    color: #4ade80;
+}
+
+#receiptReference {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.receipt-dashboard-link {
+    display: inline-block;
+    color: var(--primary-light);
+    font-size: 13px;
+    margin-top: 20px;
+}
+
+.receipt-dashboard-link:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================
+   SESSION EXPIRED
+========================================== */
+
+#sessionExpiredDialog .primary-button {
+    width: 100%;
+}
+
+
+/* ==========================================
+   TOAST NOTIFICATIONS
+========================================== */
+
+.toast-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: min(360px, calc(100% - 48px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 200;
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 18px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
+    animation: toastEnter 0.25s ease;
+}
+
+.toast.success {
+    border-left-color: var(--success);
+}
+
+.toast.error {
+    border-left-color: var(--danger);
+}
+
+.toast.warning {
+    border-left-color: var(--warning);
+}
+
+.toast.info {
+    border-left-color: var(--info);
+}
+
+@keyframes toastEnter {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* ==========================================
+   LOADING BUTTON STATES
+========================================== */
+
+button.loading,
+button[aria-busy="true"] {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+button.loading i,
+button[aria-busy="true"] .fa-rotate {
+    animation: spin 0.8s linear infinite;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.page-footer {
+    padding: 30px 10px 10px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.page-footer p + p {
+    margin-top: 5px;
+}
+
+
+/* ==========================================
+   RESPONSIVE - LARGE TABLET
+========================================== */
+
+@media (max-width: 1200px) {
+
+    .main-content {
+        padding: 24px;
+    }
+
+    .deposit-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .deposit-side {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE - TABLET
+========================================== */
+
+@media (max-width: 900px) {
+
+    .sidebar {
+        transform: translateX(-100%);
+        width: min(280px, 85vw);
+    }
+
+    .sidebar.open,
+    .sidebar.active {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 22px;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
+    .deposit-hero {
+        padding: 28px;
+    }
+
+    .hero-icon {
+        width: 115px;
+        height: 115px;
+        font-size: 55px;
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE - MOBILE
+========================================== */
+
+@media (max-width: 600px) {
+
+    .main-content {
+        padding: 15px;
+    }
+
+    .topbar {
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .topbar h1 {
+        font-size: 23px;
+    }
+
+    .topbar p {
+        font-size: 11px;
+    }
+
+    .topbar > .secondary-button {
+        padding: 9px 13px;
+        font-size: 12px;
+    }
+
+    .deposit-hero {
+        padding: 23px;
+        border-radius: 15px;
+        margin-bottom: 18px;
+    }
+
+    .hero-icon {
+        display: none;
+    }
+
+    .hero-content h2 {
+        font-size: 25px;
+    }
+
+    .hero-content p {
+        font-size: 13px;
+    }
+
+    .deposit-grid,
+    .deposit-side {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .panel {
+        padding: 18px;
+        border-radius: 13px;
+    }
+
+    .panel-header h2 {
+        font-size: 17px;
+    }
+
+    .panel-header p {
+        font-size: 11px;
+    }
+
+    .panel-icon {
+        width: 39px;
+        height: 39px;
+        font-size: 16px;
+    }
+
+    .amount-input input {
+        font-size: 25px;
+    }
+
+    .quick-amounts {
+        gap: 7px;
+    }
+
+    .quick-amounts button {
+        font-size: 12px;
+    }
+
+    .recent-deposits-panel {
+        margin-top: 18px;
+    }
+
+    .modal-content {
+        padding: 22px 18px;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+
+    .modal-actions > button {
+        width: 100%;
+    }
+
+    .summary-row {
+        gap: 10px;
+        font-size: 12px;
+    }
+
+    .receipt-amount h2 {
+        font-size: 28px;
+    }
+
+    .toast-container {
+        right: 12px;
+        bottom: 12px;
+        width: calc(100% - 24px);
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE - SMALL MOBILE
+========================================== */
+
+@media (max-width: 360px) {
+
+    .main-content {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 14px;
+    }
+
+    .quick-amounts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero-content h2 {
+        font-size: 22px;
+    }
+
+    .topbar h1 {
+        font-size: 20px;
+    }
+}
+
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ==========================================
+   END OF DEPOSIT.CSS
+========================================== */
