@@ -1,0 +1,58 @@
+
+# =====================================
+# NEXA BANK - GITIGNORE CONFIGURATION
+# =====================================
+
+# Maven Build Files
+target/
+*.class
+
+# Log Files
+*.log
+logs/
+
+# VS Code
+.vscode/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# Private Configuration
+application-local.properties
+application-secret.properties
+application-local.yml
+application-secret.yml
+
+# Sensitive Credentials
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.jks
+
+# Temporary Files
+*.tmp
+*.bak
+*.swp
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# JavaScript Dependencies
+node_modules/
+
+# Test Reports
+coverage/
