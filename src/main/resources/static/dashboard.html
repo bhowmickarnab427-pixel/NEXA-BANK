@@ -1,46 +1,30 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <meta name="description"
-          content="NEXA BANK Digital Banking Dashboard">
-
-    <meta name="robots"
-          content="noindex, nofollow">
-
-    <meta name="referrer"
-          content="no-referrer">
-
-    <meta name="theme-color"
-          content="#090e1a">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NEXA BANK Digital Banking Dashboard">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#090e1a">
 
     <title>Dashboard | NEXA BANK</title>
 
-    <link rel="stylesheet"
-          href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
-    <script
-        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
-        defer>
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
+            defer></script>
 
     <script src="/js/dashboard.js" defer></script>
-
 </head>
 
 <body>
 
-    <!-- APPLICATION LOADING SCREEN -->
+    <!-- APPLICATION LOADER -->
 
     <div id="appLoader"
          class="app-loader"
@@ -48,7 +32,6 @@
          aria-live="polite">
 
         <div class="loader-logo">N</div>
-
         <div class="loading-spinner"></div>
 
         <h2>NEXA BANK</h2>
@@ -58,7 +41,7 @@
     </div>
 
 
-    <!-- MOBILE SIDEBAR OVERLAY -->
+    <!-- SIDEBAR OVERLAY -->
 
     <div id="sidebarOverlay"
          class="sidebar-overlay"
@@ -66,28 +49,24 @@
     </div>
 
 
-    <!-- MAIN DASHBOARD APPLICATION -->
+    <!-- DASHBOARD APPLICATION -->
 
     <div class="dashboard-layout"
          id="dashboardApp"
          hidden>
 
 
-        <!-- SIDEBAR NAVIGATION -->
+        <!-- SIDEBAR -->
 
-        <aside class="sidebar"
-               id="sidebar">
+        <aside class="sidebar" id="sidebar">
 
             <div class="sidebar-brand">
 
                 <div class="brand-logo">N</div>
 
                 <div class="brand-details">
-
                     <h2>NEXA BANK</h2>
-
                     <span>SMART BANKING</span>
-
                 </div>
 
                 <button type="button"
@@ -124,8 +103,6 @@
                     </a>
 
 
-                    <!-- ENABLED ACCOUNT MANAGEMENT -->
-
                     <a href="/accounts.html"
                        id="myAccountsLink"
                        class="nav-link">
@@ -134,6 +111,34 @@
                            aria-hidden="true"></i>
 
                         <span>My Accounts</span>
+
+                    </a>
+
+
+                    <!-- DEPOSIT NAVIGATION -->
+
+                    <a href="/deposit.html"
+                       id="depositNavLink"
+                       class="nav-link">
+
+                        <i class="fa-solid fa-circle-plus"
+                           aria-hidden="true"></i>
+
+                        <span>Deposit Money</span>
+
+                    </a>
+
+
+                    <!-- WITHDRAWAL NAVIGATION -->
+
+                    <a href="/withdraw.html"
+                       id="withdrawNavLink"
+                       class="nav-link">
+
+                        <i class="fa-solid fa-money-bill-wave"
+                           aria-hidden="true"></i>
+
+                        <span>Withdraw Money</span>
 
                     </a>
 
@@ -299,7 +304,6 @@
 
                 </button>
 
-
                 <p class="sidebar-version">
                     NEXA BANK v1.0
                 </p>
@@ -309,13 +313,12 @@
         </aside>
 
 
-        <!-- MAIN CONTENT AREA -->
+        <!-- MAIN CONTENT -->
 
-        <main class="main-content"
-              id="mainContent">
+        <main class="main-content" id="mainContent">
 
 
-            <!-- TOP NAVIGATION BAR -->
+            <!-- TOP NAVIGATION -->
 
             <header class="topbar">
 
@@ -332,7 +335,6 @@
                            aria-hidden="true"></i>
 
                     </button>
-
 
                     <div class="page-heading">
 
@@ -357,7 +359,7 @@
                     </div>
 
 
-                    <!-- REFRESH -->
+                    <!-- REFRESH DASHBOARD -->
 
                     <button type="button"
                             id="refreshDashboardBtn"
@@ -448,7 +450,6 @@
                                 U
                             </div>
 
-
                             <div class="profile-details">
 
                                 <strong id="profileName">
@@ -460,7 +461,6 @@
                                 </span>
 
                             </div>
-
 
                             <i class="fa-solid fa-chevron-down"
                                aria-hidden="true"></i>
@@ -558,7 +558,7 @@
                 </div>
 
 
-                <!-- DASHBOARD MESSAGES -->
+                <!-- DASHBOARD MESSAGE -->
 
                 <div id="dashboardMessage"
                      class="dashboard-message"
@@ -589,28 +589,25 @@
                         </h2>
 
                         <p>
-                            Manage your accounts, monitor
-                            spending and explore smarter
-                            digital banking.
+                            Manage your accounts, deposit and
+                            withdraw simulated funds, and monitor
+                            your banking activity.
                         </p>
 
 
                         <div class="welcome-actions">
 
-                            <button type="button"
-                                    id="welcomeTransferBtn"
-                                    class="primary-button"
-                                    disabled>
+                            <a href="/deposit.html"
+                               id="welcomeDepositLink"
+                               class="primary-button">
 
-                                <i class="fa-solid fa-paper-plane"
+                                <i class="fa-solid fa-circle-plus"
                                    aria-hidden="true"></i>
 
-                                Transfer Money
+                                Deposit Money
 
-                            </button>
+                            </a>
 
-
-                            <!-- ENABLED ACCOUNT NAVIGATION -->
 
                             <a href="/accounts.html"
                                id="welcomeAccountsLink"
@@ -622,6 +619,20 @@
                                 View Accounts
 
                             </a>
+
+
+                            <button type="button"
+                                    id="welcomeTransferBtn"
+                                    class="primary-button"
+                                    disabled
+                                    hidden>
+
+                                <i class="fa-solid fa-paper-plane"
+                                   aria-hidden="true"></i>
+
+                                Transfer Money
+
+                            </button>
 
                         </div>
 
@@ -646,7 +657,7 @@
                 </section>
 
 
-                <!-- FINANCIAL SUMMARY CARDS -->
+                <!-- FINANCIAL SUMMARY -->
 
                 <section class="summary-grid"
                          aria-label="Financial summary">
@@ -680,7 +691,6 @@
 
                         </div>
 
-
                         <p class="summary-label">
                             Total Balance
                         </p>
@@ -691,13 +701,13 @@
                         </h3>
 
                         <p class="summary-description">
-                            Across your accounts
+                            Across your non-closed accounts
                         </p>
 
                     </article>
 
 
-                    <!-- MONTHLY INCOME -->
+                    <!-- MONTHLY DEPOSITS -->
 
                     <article class="summary-card">
 
@@ -713,7 +723,7 @@
                         </div>
 
                         <p class="summary-label">
-                            Monthly Income
+                            Monthly Deposits
                         </p>
 
                         <h3 id="monthlyIncome"
@@ -723,13 +733,13 @@
 
                         <p class="summary-description"
                            id="incomeComparison">
-                            No data available
+                            Deposit data unavailable
                         </p>
 
                     </article>
 
 
-                    <!-- MONTHLY EXPENSES -->
+                    <!-- MONTHLY WITHDRAWALS -->
 
                     <article class="summary-card">
 
@@ -745,7 +755,7 @@
                         </div>
 
                         <p class="summary-label">
-                            Monthly Expenses
+                            Monthly Withdrawals
                         </p>
 
                         <h3 id="monthlyExpenses"
@@ -755,7 +765,7 @@
 
                         <p class="summary-description"
                            id="expenseComparison">
-                            No data available
+                            Withdrawal data unavailable
                         </p>
 
                     </article>
@@ -786,7 +796,7 @@
                         </h3>
 
                         <p class="summary-description">
-                            Your savings overview
+                            Savings account balance
                         </p>
 
                     </article>
@@ -813,6 +823,9 @@
 
                     <div class="quick-actions-grid">
 
+
+                        <!-- SEND MONEY -->
+
                         <button type="button"
                                 id="quickTransferBtn"
                                 class="quick-action"
@@ -830,10 +843,11 @@
                         </button>
 
 
-                        <button type="button"
-                                id="quickDepositBtn"
-                                class="quick-action"
-                                disabled>
+                        <!-- DEPOSIT MONEY -->
+
+                        <a href="/deposit.html"
+                           id="quickDepositLink"
+                           class="quick-action">
 
                             <div class="quick-action-icon green">
 
@@ -844,13 +858,14 @@
 
                             <span>Deposit</span>
 
-                        </button>
+                        </a>
 
 
-                        <button type="button"
-                                id="quickWithdrawBtn"
-                                class="quick-action"
-                                disabled>
+                        <!-- WITHDRAW MONEY -->
+
+                        <a href="/withdraw.html"
+                           id="quickWithdrawLink"
+                           class="quick-action">
 
                             <div class="quick-action-icon red">
 
@@ -861,8 +876,27 @@
 
                             <span>Withdraw</span>
 
+                        </a>
+
+
+                        <!-- LEGACY JAVASCRIPT COMPATIBILITY -->
+
+                        <button type="button"
+                                id="quickDepositBtn"
+                                disabled
+                                hidden>
+                            Deposit
                         </button>
 
+                        <button type="button"
+                                id="quickWithdrawBtn"
+                                disabled
+                                hidden>
+                            Withdraw
+                        </button>
+
+
+                        <!-- BANK STATEMENT -->
 
                         <button type="button"
                                 id="quickStatementBtn"
@@ -880,6 +914,8 @@
 
                         </button>
 
+
+                        <!-- MANAGE CARDS -->
 
                         <button type="button"
                                 id="quickCardBtn"
@@ -917,7 +953,7 @@
 
                                 <h2>Cash Flow Analytics</h2>
 
-                                <p>Income and expense overview</p>
+                                <p>Deposit and withdrawal overview</p>
 
                             </div>
 
@@ -961,7 +997,7 @@
 
                                 <span class="legend-dot income-dot"></span>
 
-                                Income
+                                Deposits
 
                             </span>
 
@@ -969,7 +1005,7 @@
 
                                 <span class="legend-dot expense-dot"></span>
 
-                                Expenses
+                                Withdrawals
 
                             </span>
 
@@ -980,7 +1016,7 @@
 
                             <canvas id="cashFlowChart"
                                     role="img"
-                                    aria-label="Income and expense chart"
+                                    aria-label="Deposit and withdrawal cash flow chart"
                                     hidden>
                             </canvas>
 
@@ -991,7 +1027,7 @@
                                 <i class="fa-solid fa-chart-line"
                                    aria-hidden="true"></i>
 
-                                <p>No financial data available.</p>
+                                <p>No cash flow data available.</p>
 
                             </div>
 
@@ -1043,7 +1079,6 @@
 
                                 </div>
 
-
                                 <i class="fa-solid fa-wifi contactless-icon"
                                    aria-hidden="true"></i>
 
@@ -1054,9 +1089,7 @@
                                  aria-hidden="true">
 
                                 <span></span>
-
                                 <span></span>
-
                                 <span></span>
 
                             </div>
@@ -1153,7 +1186,7 @@
                 </div>
 
 
-                <!-- TRANSACTIONS AND SPENDING -->
+                <!-- RECENT TRANSACTIONS AND BREAKDOWN -->
 
                 <div class="dashboard-grid">
 
@@ -1168,7 +1201,7 @@
 
                                 <h2>Recent Transactions</h2>
 
-                                <p>Your latest banking activity</p>
+                                <p>Your latest deposits and withdrawals</p>
 
                             </div>
 
@@ -1234,7 +1267,7 @@
                                                    aria-hidden="true"></i>
 
                                                 <p>
-                                                    No transactions available.
+                                                    Transaction data unavailable.
                                                 </p>
 
                                             </div>
@@ -1252,7 +1285,7 @@
                     </section>
 
 
-                    <!-- SPENDING BREAKDOWN -->
+                    <!-- TRANSACTION BREAKDOWN -->
 
                     <section class="dashboard-card spending-card">
 
@@ -1260,9 +1293,9 @@
 
                             <div>
 
-                                <h2>Spending Breakdown</h2>
+                                <h2>Transaction Breakdown</h2>
 
-                                <p>Expenses by category</p>
+                                <p>Deposits and withdrawals by type</p>
 
                             </div>
 
@@ -1273,7 +1306,7 @@
 
                             <canvas id="spendingChart"
                                     role="img"
-                                    aria-label="Spending by category chart"
+                                    aria-label="Transaction amount breakdown chart"
                                     hidden>
                             </canvas>
 
@@ -1284,7 +1317,7 @@
                                 <i class="fa-solid fa-chart-pie"
                                    aria-hidden="true"></i>
 
-                                <p>No spending data available.</p>
+                                <p>No transaction breakdown available.</p>
 
                             </div>
 
@@ -1300,7 +1333,7 @@
                 </div>
 
 
-                <!-- QUICK TRANSFER AND ACCOUNT SECURITY -->
+                <!-- QUICK TRANSFER AND SECURITY -->
 
                 <div class="dashboard-grid">
 
@@ -1340,6 +1373,7 @@
 
                             <fieldset id="transferFields"
                                       disabled>
+
 
                                 <div class="form-group">
 
@@ -1434,9 +1468,9 @@
                             <p id="transferAvailability"
                                class="form-help">
 
-                                Transfer service will become
-                                available after the transaction
-                                backend is connected.
+                                Money transfer is not available yet.
+                                Deposit and withdrawal services
+                                can be accessed from Quick Actions.
 
                             </p>
 
@@ -1642,7 +1676,7 @@
     </div>
 
 
-    <!-- SECURE LOGOUT CONFIRMATION -->
+    <!-- LOGOUT CONFIRMATION -->
 
     <dialog id="logoutDialog"
             class="modal-dialog"
