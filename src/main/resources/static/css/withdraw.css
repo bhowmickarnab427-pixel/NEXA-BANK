@@ -1,0 +1,905 @@
+/* ==========================================
+   NEXA BANK - WITHDRAW MONEY
+   Premium Digital Banking Interface
+========================================== */
+
+/* Reuse common banking interface styles */
+
+@import url("./deposit.css");
+
+
+/* ==========================================
+   WITHDRAWAL THEME
+========================================== */
+
+:root {
+
+    --withdraw-primary: #8b5cf6;
+    --withdraw-negative: #fb7185;
+    --withdraw-positive: #4ade80;
+
+    --withdraw-warning: #fbbf24;
+
+    --withdraw-danger-bg:
+        rgba(239, 68, 68, 0.08);
+
+    --withdraw-danger-border:
+        rgba(239, 68, 68, 0.25);
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL HERO SECTION
+========================================== */
+
+.withdraw-hero {
+
+    position: relative;
+    isolation: isolate;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 24px;
+    overflow: hidden;
+
+    padding: 35px;
+
+    border: 1px solid rgba(167, 139, 250, 0.25);
+
+    border-radius: 20px;
+
+    background: linear-gradient(
+        120deg,
+        #24134c,
+        #34216b,
+        #4c1d95
+    );
+
+    margin-bottom: 26px;
+
+}
+
+
+.withdraw-hero::before {
+
+    content: "";
+
+    position: absolute;
+
+    width: 280px;
+    height: 280px;
+
+    right: -65px;
+    top: -100px;
+
+    border: 35px solid rgba(255, 255, 255, 0.04);
+
+    border-radius: 50%;
+
+    z-index: -1;
+
+}
+
+
+.withdraw-hero .hero-icon {
+
+    color: #ddd6fe;
+
+}
+
+
+.withdraw-hero .hero-content {
+
+    min-width: 0;
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL GRID
+========================================== */
+
+.withdraw-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.4fr)
+        minmax(0, 1fr);
+
+    gap: 24px;
+
+    align-items: start;
+
+}
+
+
+.withdraw-side {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 24px;
+
+    min-width: 0;
+
+}
+
+
+.withdraw-panel {
+
+    min-width: 0;
+
+}
+
+
+/* ==========================================
+   AVAILABLE BALANCE CARD
+========================================== */
+
+.withdraw-panel .account-balance-card {
+
+    background: linear-gradient(
+        135deg,
+        rgba(139, 92, 246, 0.12),
+        rgba(139, 92, 246, 0.03)
+    );
+
+}
+
+
+#currentBalance {
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+#selectedAccountNumber {
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL AMOUNT INPUT
+========================================== */
+
+#withdrawAmount {
+
+    width: 100%;
+
+    min-width: 0;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#withdrawAmount[aria-invalid="true"] {
+
+    color: #fca5a5;
+
+}
+
+
+.amount-input:has(
+    #withdrawAmount[aria-invalid="true"]
+) {
+
+    border-color: var(--danger);
+
+    box-shadow:
+        0 0 0 3px rgba(239, 68, 68, 0.10);
+
+}
+
+
+/* ==========================================
+   QUICK WITHDRAWAL AMOUNTS
+========================================== */
+
+.withdraw-panel .quick-amounts {
+
+    margin-bottom: 16px;
+
+}
+
+
+.withdraw-panel .quick-amounts button {
+
+    min-height: 43px;
+
+}
+
+
+.withdraw-panel .quick-amounts button:disabled {
+
+    opacity: 0.35;
+
+    cursor: not-allowed;
+
+}
+
+
+.withdraw-panel .quick-amounts button.active {
+
+    background: rgba(139, 92, 246, 0.15);
+
+    border-color: var(--primary);
+
+    color: var(--primary-light);
+
+}
+
+
+/* ==========================================
+   MAXIMUM WITHDRAWAL BUTTON
+========================================== */
+
+.max-amount-button {
+
+    width: 100%;
+
+    min-height: 46px;
+
+    margin-bottom: 24px;
+
+    background: rgba(139, 92, 246, 0.08);
+
+    color: var(--primary-light);
+
+    border: 1px solid rgba(139, 92, 246, 0.25);
+
+    border-radius: 10px;
+
+    font-size: 13px;
+
+}
+
+
+.max-amount-button:not(:disabled):hover {
+
+    background: rgba(139, 92, 246, 0.16);
+
+    border-color: var(--primary);
+
+    color: #ddd6fe;
+
+}
+
+
+.max-amount-button:disabled {
+
+    opacity: 0.4;
+
+    cursor: not-allowed;
+
+}
+
+
+/* ==========================================
+   INSUFFICIENT BALANCE WARNING
+========================================== */
+
+#insufficientBalanceMessage {
+
+    background: var(--withdraw-danger-bg);
+
+    border: 1px solid
+        var(--withdraw-danger-border);
+
+    color: #fca5a5;
+
+    font-size: 13px;
+
+    font-weight: 500;
+
+    padding: 14px;
+
+    margin-bottom: 22px;
+
+    border-radius: 10px;
+
+}
+
+
+/* ==========================================
+   DESCRIPTION FIELD
+========================================== */
+
+#withdrawDescription {
+
+    width: 100%;
+
+    min-height: 100px;
+
+    resize: vertical;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+#descriptionCount {
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+/* ==========================================
+   REVIEW WITHDRAWAL BUTTON
+========================================== */
+
+#reviewWithdrawBtn {
+
+    width: 100%;
+
+    min-height: 50px;
+
+    font-weight: 650;
+
+}
+
+
+#reviewWithdrawBtn:not(:disabled):hover {
+
+    box-shadow:
+        0 6px 22px rgba(139, 92, 246, 0.28);
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL SUMMARY
+========================================== */
+
+#summaryWithdrawAmount {
+
+    color: var(--withdraw-negative);
+
+    font-weight: 650;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#summaryCurrentBalance {
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#summaryNewBalance {
+
+    color: var(--withdraw-positive);
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.withdraw-side .summary-total {
+
+    background: rgba(34, 197, 94, 0.07);
+
+    border-color: rgba(34, 197, 94, 0.20);
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL INFORMATION PANEL
+========================================== */
+
+.withdrawal-rules h3 {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    font-size: 17px;
+
+    margin-bottom: 18px;
+
+}
+
+
+.withdrawal-rules h3 i {
+
+    color: var(--primary-light);
+
+}
+
+
+.withdrawal-rules .summary-row {
+
+    padding: 14px 0;
+
+}
+
+
+.withdrawal-rules .summary-row +
+.summary-row {
+
+    border-top: 1px solid var(--border);
+
+}
+
+
+.withdrawal-rules .summary-note {
+
+    padding: 12px;
+
+    background: rgba(245, 158, 11, 0.06);
+
+    border: 1px solid rgba(245, 158, 11, 0.15);
+
+    color: #fcd34d;
+
+    border-radius: 9px;
+
+    line-height: 1.7;
+
+}
+
+
+/* ==========================================
+   SECURITY PANEL
+========================================== */
+
+.withdraw-side .security-item > i {
+
+    background: rgba(139, 92, 246, 0.12);
+
+    color: var(--primary-light);
+
+}
+
+
+.withdraw-side .security-item strong {
+
+    color: var(--text-primary);
+
+}
+
+
+.withdraw-side .security-item p {
+
+    line-height: 1.7;
+
+}
+
+
+/* ==========================================
+   RECENT WITHDRAWALS
+========================================== */
+
+.recent-withdrawals-panel {
+
+    margin-top: 26px;
+
+}
+
+
+.recent-withdrawals-panel .transaction-table {
+
+    min-width: 650px;
+
+}
+
+
+.recent-withdrawals-panel
+.transaction-table td {
+
+    vertical-align: middle;
+
+}
+
+
+.recent-withdrawals-panel
+.transaction-reference {
+
+    color: var(--primary-light);
+
+    font-size: 12px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+.recent-withdrawals-panel
+.transaction-amount,
+
+.recent-withdrawals-panel
+.withdrawal-amount,
+
+.recent-withdrawals-panel
+.amount-negative {
+
+    color: var(--withdraw-negative);
+
+    font-weight: 650;
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+.recent-withdrawals-panel
+.status-completed {
+
+    color: #86efac;
+
+    background: rgba(34, 197, 94, 0.10);
+
+    border: 1px solid rgba(34, 197, 94, 0.20);
+
+}
+
+
+/* ==========================================
+   REVIEW WITHDRAWAL DIALOG
+========================================== */
+
+#reviewWithdrawDialog {
+
+    width: min(
+        500px,
+        calc(100% - 32px)
+    );
+
+}
+
+
+#reviewWithdrawDialog .modal-icon {
+
+    background: rgba(139, 92, 246, 0.12);
+
+    color: var(--primary-light);
+
+}
+
+
+#reviewAmount {
+
+    color: var(--withdraw-negative);
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#reviewNewBalance {
+
+    color: var(--withdraw-positive);
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#reviewDescription {
+
+    max-width: 65%;
+
+    overflow-wrap: anywhere;
+
+    white-space: pre-wrap;
+
+}
+
+
+#reviewWithdrawDialog .message.warning {
+
+    text-align: left;
+
+    line-height: 1.7;
+
+}
+
+
+#reviewWithdrawDialog .message.warning i {
+
+    margin-right: 5px;
+
+}
+
+
+/* ==========================================
+   CONFIRM WITHDRAWAL BUTTON
+========================================== */
+
+#confirmWithdrawBtn {
+
+    min-height: 46px;
+
+}
+
+
+#confirmWithdrawBtn[aria-busy="true"] {
+
+    cursor: wait;
+
+    opacity: 0.7;
+
+}
+
+
+#cancelWithdrawBtn:disabled {
+
+    opacity: 0.35;
+
+    cursor: not-allowed;
+
+}
+
+
+/* ==========================================
+   WITHDRAWAL SUCCESS RECEIPT
+========================================== */
+
+#withdrawSuccessDialog {
+
+    width: min(
+        500px,
+        calc(100% - 32px)
+    );
+
+}
+
+
+#withdrawSuccessDialog .success-icon {
+
+    color: #4ade80;
+
+    background: rgba(34, 197, 94, 0.10);
+
+    border-color: rgba(34, 197, 94, 0.25);
+
+}
+
+
+#withdrawSuccessDialog .receipt-amount {
+
+    background: rgba(239, 68, 68, 0.06);
+
+    border-color: rgba(239, 68, 68, 0.20);
+
+}
+
+
+#withdrawSuccessDialog .receipt-amount h2 {
+
+    color: var(--withdraw-negative);
+
+}
+
+
+#receiptBalance {
+
+    color: var(--withdraw-positive);
+
+    font-variant-numeric: tabular-nums;
+
+}
+
+
+#receiptReference {
+
+    font-size: 11px;
+
+    overflow-wrap: anywhere;
+
+}
+
+
+#receiptStatus {
+
+    color: var(--withdraw-positive);
+
+}
+
+
+/* ==========================================
+   REFRESH BUTTON
+========================================== */
+
+#refreshWithdrawalsBtn[aria-busy="true"] i {
+
+    animation: spin 0.8s linear infinite;
+
+}
+
+
+/* ==========================================
+   LARGE TABLET RESPONSIVE
+========================================== */
+
+@media (max-width: 1200px) {
+
+    .withdraw-grid {
+
+        grid-template-columns: minmax(0, 1fr);
+
+    }
+
+    .withdraw-side {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        align-items: start;
+
+    }
+
+    .withdraw-side .security-panel {
+
+        grid-column: 1 / -1;
+
+    }
+
+}
+
+
+/* ==========================================
+   TABLET RESPONSIVE
+========================================== */
+
+@media (max-width: 900px) {
+
+    .withdraw-hero {
+
+        padding: 28px;
+
+    }
+
+    .withdraw-hero .hero-icon {
+
+        width: 115px;
+
+        height: 115px;
+
+        font-size: 55px;
+
+    }
+
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+
+    .withdraw-hero {
+
+        padding: 23px;
+
+        border-radius: 15px;
+
+        margin-bottom: 18px;
+
+    }
+
+    .withdraw-hero .hero-icon {
+
+        display: none;
+
+    }
+
+    .withdraw-grid,
+    .withdraw-side {
+
+        display: grid;
+
+        grid-template-columns: minmax(0, 1fr);
+
+        gap: 18px;
+
+    }
+
+    .withdraw-side .security-panel {
+
+        grid-column: auto;
+
+    }
+
+    .max-amount-button {
+
+        font-size: 12px;
+
+        padding: 12px 10px;
+
+    }
+
+    .recent-withdrawals-panel {
+
+        margin-top: 18px;
+
+    }
+
+    .withdrawal-rules h3 {
+
+        font-size: 16px;
+
+    }
+
+    #withdrawSuccessDialog .receipt-amount h2 {
+
+        font-size: 28px;
+
+    }
+
+    #reviewDescription {
+
+        max-width: 60%;
+
+    }
+
+}
+
+
+/* ==========================================
+   SMALL MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 360px) {
+
+    .withdraw-hero {
+
+        padding: 18px;
+
+    }
+
+    .withdraw-hero .hero-content h2 {
+
+        font-size: 22px;
+
+    }
+
+    .max-amount-button {
+
+        font-size: 11px;
+
+    }
+
+}
+
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #refreshWithdrawalsBtn[aria-busy="true"] i {
+
+        animation: none;
+
+    }
+
+}
+
+
+/* ==========================================
+   END OF WITHDRAW.CSS
+========================================== */
