@@ -1,0 +1,1548 @@
+
+/* ==========================================
+   NEXA BANK - EMAIL VERIFICATION STYLESHEET
+========================================== */
+
+/* ==========================================
+   ROOT VARIABLES
+========================================== */
+
+:root {
+
+    --background: #090e1a;
+    --card-background: rgba(20, 29, 48, 0.88);
+
+    --primary: #7c3aed;
+    --primary-light: #a78bfa;
+    --secondary: #3b82f6;
+
+    --success: #22c55e;
+    --error: #ef4444;
+    --warning: #f59e0b;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --border: rgba(148, 163, 184, 0.15);
+
+    --gradient: linear-gradient(
+        135deg,
+        #7c3aed,
+        #6366f1,
+        #3b82f6
+    );
+
+    --shadow: 0 25px 80px rgba(0, 0, 0, 0.45);
+
+    --transition: all 0.3s ease;
+
+}
+
+/* ==========================================
+   GLOBAL RESET
+========================================== */
+
+* {
+
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+
+}
+
+html {
+
+    scroll-behavior: smooth;
+    color-scheme: dark;
+
+}
+
+body {
+
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--background);
+
+    color: var(--text-primary);
+
+    font-family: "Segoe UI", Arial, sans-serif;
+
+    line-height: 1.6;
+
+    overflow-x: hidden;
+
+}
+
+button,
+a {
+
+    -webkit-tap-highlight-color: transparent;
+
+}
+
+button {
+
+    font: inherit;
+
+}
+
+a {
+
+    color: inherit;
+    text-decoration: none;
+
+}
+
+[hidden] {
+
+    display: none !important;
+
+}
+
+button:focus-visible,
+a:focus-visible {
+
+    outline: 3px solid var(--primary-light);
+    outline-offset: 5px;
+
+}
+
+::selection {
+
+    background: var(--primary);
+    color: white;
+
+}
+
+/* ==========================================
+   ANIMATED BACKGROUND
+========================================== */
+
+.background-effects {
+
+    position: fixed;
+
+    inset: 0;
+
+    z-index: -1;
+
+    overflow: hidden;
+
+    pointer-events: none;
+
+}
+
+.glow {
+
+    position: absolute;
+
+    width: 450px;
+    height: 450px;
+
+    border-radius: 50%;
+
+    filter: blur(120px);
+
+    opacity: 0.22;
+
+    animation: floatingGlow 12s ease-in-out infinite;
+
+}
+
+.glow-one {
+
+    background: #7c3aed;
+
+    top: -150px;
+    left: -100px;
+
+}
+
+.glow-two {
+
+    background: #2563eb;
+
+    bottom: -150px;
+    right: -100px;
+
+    animation-delay: -4s;
+
+}
+
+.glow-three {
+
+    background: #9333ea;
+
+    top: 40%;
+    left: 45%;
+
+    width: 300px;
+    height: 300px;
+
+    opacity: 0.12;
+
+    animation-delay: -8s;
+
+}
+
+.background-grid {
+
+    position: absolute;
+
+    inset: 0;
+
+    background-image:
+
+        linear-gradient(
+            rgba(148, 163, 184, 0.035) 1px,
+            transparent 1px
+        ),
+
+        linear-gradient(
+            90deg,
+            rgba(148, 163, 184, 0.035) 1px,
+            transparent 1px
+        );
+
+    background-size: 45px 45px;
+
+    mask-image: radial-gradient(
+        ellipse at center,
+        black,
+        transparent 85%
+    );
+
+}
+
+@keyframes floatingGlow {
+
+    0%, 100% {
+
+        transform: translate(0, 0) scale(1);
+
+    }
+
+    50% {
+
+        transform: translate(45px, -35px) scale(1.15);
+
+    }
+
+}
+
+/* ==========================================
+   MAIN HEADER
+========================================== */
+
+.main-header {
+
+    width: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 24px 6%;
+
+    border-bottom: 1px solid var(--border);
+
+    background: rgba(9, 14, 26, 0.45);
+
+    backdrop-filter: blur(20px);
+
+}
+
+.brand {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+}
+
+.brand-logo {
+
+    width: 48px;
+    height: 48px;
+
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    border-radius: 14px;
+
+    background: var(--gradient);
+
+    color: white;
+
+    font-size: 28px;
+
+    font-weight: 800;
+
+    box-shadow: 0 5px 25px rgba(124, 58, 237, 0.35);
+
+    transition: var(--transition);
+
+}
+
+.brand:hover .brand-logo {
+
+    transform: translateY(-3px);
+
+}
+
+.brand-details {
+
+    display: flex;
+
+    flex-direction: column;
+
+}
+
+.brand-name {
+
+    font-size: 20px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+}
+
+.brand-tagline {
+
+    font-size: 9px;
+
+    letter-spacing: 2px;
+
+    color: var(--text-secondary);
+
+}
+
+.security-badge {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    padding: 10px 16px;
+
+    border: 1px solid rgba(167, 139, 250, 0.25);
+
+    border-radius: 30px;
+
+    background: rgba(124, 58, 237, 0.08);
+
+    color: var(--primary-light);
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+}
+
+/* ==========================================
+   MAIN VERIFICATION CONTAINER
+========================================== */
+
+.verification-container {
+
+    flex: 1;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    width: 100%;
+
+    padding: 55px 20px;
+
+}
+
+/* ==========================================
+   PREMIUM GLASSMORPHISM CARD
+========================================== */
+
+.verification-card {
+
+    position: relative;
+
+    width: 100%;
+
+    max-width: 520px;
+
+    padding: 42px;
+
+    border: 1px solid var(--border);
+
+    border-radius: 28px;
+
+    background: var(--card-background);
+
+    backdrop-filter: blur(25px);
+
+    -webkit-backdrop-filter: blur(25px);
+
+    box-shadow: var(--shadow);
+
+    text-align: center;
+
+    overflow: hidden;
+
+    animation: cardEntrance 0.7s ease-out;
+
+}
+
+.verification-card::before {
+
+    content: "";
+
+    position: absolute;
+
+    top: 0;
+    left: 0;
+    right: 0;
+
+    height: 3px;
+
+    background: var(--gradient);
+
+}
+
+@keyframes cardEntrance {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(25px) scale(0.98);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0) scale(1);
+
+    }
+
+}
+
+/* ==========================================
+   CARD BRAND
+========================================== */
+
+.card-brand {
+
+    margin-bottom: 32px;
+
+}
+
+.card-logo {
+
+    width: 60px;
+    height: 60px;
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 12px;
+
+    border-radius: 18px;
+
+    background: var(--gradient);
+
+    color: white;
+
+    font-size: 34px;
+
+    font-weight: 800;
+
+    box-shadow: 0 8px 30px rgba(124, 58, 237, 0.3);
+
+}
+
+.card-tagline {
+
+    color: var(--text-secondary);
+
+    font-size: 10px;
+
+    font-weight: 600;
+
+    letter-spacing: 3px;
+
+}
+
+/* ==========================================
+   VERIFICATION STATES
+========================================== */
+
+.verification-state {
+
+    animation: stateEntrance 0.45s ease-out;
+
+}
+
+@keyframes stateEntrance {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(12px);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+
+    }
+
+}
+
+/* ==========================================
+   VERIFICATION ICONS
+========================================== */
+
+.verification-icon {
+
+    width: 100px;
+    height: 100px;
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 24px;
+
+    border-radius: 50%;
+
+    font-size: 42px;
+
+}
+
+.email-icon {
+
+    color: var(--primary-light);
+
+    background: rgba(124, 58, 237, 0.15);
+
+    border: 1px solid rgba(167, 139, 250, 0.3);
+
+    box-shadow: 0 0 40px rgba(124, 58, 237, 0.15);
+
+    animation: emailPulse 3s ease-in-out infinite;
+
+}
+
+@keyframes emailPulse {
+
+    0%, 100% {
+
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.15);
+
+    }
+
+    50% {
+
+        box-shadow: 0 0 45px rgba(124, 58, 237, 0.35);
+
+    }
+
+}
+
+/* ==========================================
+   HEADINGS AND DESCRIPTION
+========================================== */
+
+.section-label {
+
+    display: inline-block;
+
+    margin-bottom: 10px;
+
+    color: var(--primary-light);
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    letter-spacing: 2px;
+
+}
+
+.verification-state h1 {
+
+    font-size: clamp(25px, 5vw, 34px);
+
+    font-weight: 800;
+
+    line-height: 1.25;
+
+    letter-spacing: -0.8px;
+
+    margin-bottom: 14px;
+
+}
+
+.state-description {
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+
+    line-height: 1.8;
+
+    margin-bottom: 26px;
+
+    overflow-wrap: anywhere;
+
+}
+
+/* ==========================================
+   INFORMATION BOX
+========================================== */
+
+.information-box {
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 13px;
+
+    padding: 18px;
+
+    margin: 22px 0;
+
+    border: 1px solid rgba(167, 139, 250, 0.18);
+
+    border-radius: 14px;
+
+    background: rgba(124, 58, 237, 0.07);
+
+    text-align: left;
+
+}
+
+.information-box > i {
+
+    flex-shrink: 0;
+
+    color: var(--primary-light);
+
+    font-size: 18px;
+
+    margin-top: 4px;
+
+}
+
+.information-box h3 {
+
+    font-size: 14px;
+
+    margin-bottom: 5px;
+
+    font-weight: 700;
+
+}
+
+.information-box p {
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+
+}
+
+.information-box strong {
+
+    color: var(--text-primary);
+
+}
+
+/* ==========================================
+   PRIMARY BUTTON
+========================================== */
+
+.primary-button {
+
+    position: relative;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 12px;
+
+    width: 100%;
+
+    min-height: 54px;
+
+    padding: 16px 20px;
+
+    margin-top: 18px;
+
+    border: none;
+
+    border-radius: 13px;
+
+    background: var(--gradient);
+
+    color: white;
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow: 0 8px 25px rgba(124, 58, 237, 0.25);
+
+    transition: var(--transition);
+
+    overflow: hidden;
+
+}
+
+.primary-button::before {
+
+    content: "";
+
+    position: absolute;
+
+    top: 0;
+    left: -100%;
+
+    width: 70%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.15),
+        transparent
+    );
+
+    transform: skewX(-20deg);
+
+    transition: left 0.6s ease;
+
+}
+
+.primary-button:hover:not(:disabled) {
+
+    transform: translateY(-3px);
+
+    box-shadow: 0 12px 35px rgba(124, 58, 237, 0.45);
+
+}
+
+.primary-button:hover:not(:disabled)::before {
+
+    left: 130%;
+
+}
+
+.primary-button:active:not(:disabled) {
+
+    transform: translateY(0);
+
+}
+
+.primary-button:disabled {
+
+    opacity: 0.45;
+
+    cursor: not-allowed;
+
+    box-shadow: none;
+
+}
+
+/* ==========================================
+   SECONDARY BUTTON
+========================================== */
+
+.secondary-button {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 10px;
+
+    width: 100%;
+
+    min-height: 50px;
+
+    padding: 14px 20px;
+
+    margin-top: 14px;
+
+    border: 1px solid var(--border);
+
+    border-radius: 12px;
+
+    background: rgba(255, 255, 255, 0.025);
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    transition: var(--transition);
+
+}
+
+.secondary-button:hover {
+
+    color: white;
+
+    border-color: var(--primary-light);
+
+    background: rgba(124, 58, 237, 0.1);
+
+}
+
+/* ==========================================
+   SECURITY NOTE
+========================================== */
+
+.security-note {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 7px;
+
+    margin-top: 18px;
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+
+}
+
+.security-note i {
+
+    color: var(--primary-light);
+
+}
+
+/* ==========================================
+   LOADING SPINNER
+========================================== */
+
+.loading-container {
+
+    position: relative;
+
+    width: 110px;
+    height: 110px;
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 28px;
+
+}
+
+.loading-spinner {
+
+    position: absolute;
+
+    inset: 0;
+
+    border: 4px solid rgba(124, 58, 237, 0.15);
+
+    border-top-color: var(--primary-light);
+
+    border-right-color: var(--secondary);
+
+    border-radius: 50%;
+
+    animation: spin 1s linear infinite;
+
+}
+
+.loading-icon {
+
+    width: 82px;
+    height: 82px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: rgba(124, 58, 237, 0.12);
+
+    color: var(--primary-light);
+
+    font-size: 32px;
+
+}
+
+@keyframes spin {
+
+    to {
+
+        transform: rotate(360deg);
+
+    }
+
+}
+
+/* ==========================================
+   LOADING PROGRESS BAR
+========================================== */
+
+.loading-progress {
+
+    width: 100%;
+
+    height: 7px;
+
+    margin: 28px 0;
+
+    border-radius: 20px;
+
+    background: rgba(148, 163, 184, 0.12);
+
+    overflow: hidden;
+
+}
+
+.loading-progress-bar {
+
+    width: 40%;
+
+    height: 100%;
+
+    border-radius: 20px;
+
+    background: var(--gradient);
+
+    animation: loadingProgress 1.6s ease-in-out infinite;
+
+}
+
+@keyframes loadingProgress {
+
+    0% {
+
+        transform: translateX(-100%);
+
+    }
+
+    100% {
+
+        transform: translateX(250%);
+
+    }
+
+}
+
+/* ==========================================
+   SUCCESS STATE
+========================================== */
+
+.success-icon {
+
+    color: var(--success);
+
+    background: rgba(34, 197, 94, 0.12);
+
+    border: 1px solid rgba(34, 197, 94, 0.3);
+
+    box-shadow: 0 0 40px rgba(34, 197, 94, 0.15);
+
+    animation: successPop 0.6s ease-out;
+
+}
+
+.success-label {
+
+    color: #4ade80;
+
+}
+
+@keyframes successPop {
+
+    0% {
+
+        transform: scale(0.5);
+
+        opacity: 0;
+
+    }
+
+    65% {
+
+        transform: scale(1.12);
+
+        opacity: 1;
+
+    }
+
+    100% {
+
+        transform: scale(1);
+
+    }
+
+}
+
+/* ==========================================
+   VERIFICATION CHECKLIST
+========================================== */
+
+.verification-checklist {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 14px;
+
+    padding: 20px;
+
+    margin: 24px 0;
+
+    border: 1px solid rgba(34, 197, 94, 0.15);
+
+    border-radius: 14px;
+
+    background: rgba(34, 197, 94, 0.05);
+
+    text-align: left;
+
+}
+
+.checklist-item {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    font-size: 14px;
+
+    animation: checklistEntrance 0.5s ease both;
+
+}
+
+.checklist-item i {
+
+    color: var(--success);
+
+    font-size: 18px;
+
+    flex-shrink: 0;
+
+}
+
+.checklist-item:nth-child(1) {
+
+    animation-delay: 0.15s;
+
+}
+
+.checklist-item:nth-child(2) {
+
+    animation-delay: 0.3s;
+
+}
+
+.checklist-item:nth-child(3) {
+
+    animation-delay: 0.45s;
+
+}
+
+@keyframes checklistEntrance {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateX(-12px);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateX(0);
+
+    }
+
+}
+
+.success-box {
+
+    background: rgba(34, 197, 94, 0.06);
+
+    border-color: rgba(34, 197, 94, 0.2);
+
+}
+
+.success-box > i {
+
+    color: var(--success);
+
+}
+
+/* ==========================================
+   ERROR STATE
+========================================== */
+
+.error-icon {
+
+    color: #f87171;
+
+    background: rgba(239, 68, 68, 0.12);
+
+    border: 1px solid rgba(239, 68, 68, 0.3);
+
+    box-shadow: 0 0 35px rgba(239, 68, 68, 0.12);
+
+    animation: errorShake 0.5s ease-in-out;
+
+}
+
+.error-label {
+
+    color: #f87171;
+
+}
+
+.error-box {
+
+    background: rgba(239, 68, 68, 0.06);
+
+    border-color: rgba(239, 68, 68, 0.2);
+
+}
+
+.error-box > i {
+
+    color: #f87171;
+
+}
+
+@keyframes errorShake {
+
+    0%, 100% {
+
+        transform: translateX(0);
+
+    }
+
+    20%, 60% {
+
+        transform: translateX(-7px);
+
+    }
+
+    40%, 80% {
+
+        transform: translateX(7px);
+
+    }
+
+}
+
+/* ==========================================
+   DYNAMIC VERIFICATION MESSAGE
+========================================== */
+
+.verification-message {
+
+    margin-top: 18px;
+
+    padding: 12px;
+
+    border-radius: 10px;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+
+}
+
+.verification-message:empty {
+
+    display: none;
+
+}
+
+.verification-message.success {
+
+    color: #4ade80;
+
+    background: rgba(34, 197, 94, 0.08);
+
+    border: 1px solid rgba(34, 197, 94, 0.2);
+
+}
+
+.verification-message.error {
+
+    color: #f87171;
+
+    background: rgba(239, 68, 68, 0.08);
+
+    border: 1px solid rgba(239, 68, 68, 0.2);
+
+}
+
+.verification-message.info {
+
+    color: var(--primary-light);
+
+    background: rgba(124, 58, 237, 0.08);
+
+    border: 1px solid rgba(124, 58, 237, 0.2);
+
+}
+
+/* ==========================================
+   CARD FOOTER
+========================================== */
+
+.card-footer {
+
+    margin-top: 30px;
+
+}
+
+.footer-divider {
+
+    width: 100%;
+
+    height: 1px;
+
+    margin-bottom: 22px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--border),
+        transparent
+    );
+
+}
+
+.security-features {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    flex-wrap: wrap;
+
+    gap: 18px;
+
+}
+
+.security-features span {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+
+}
+
+.security-features i {
+
+    color: var(--primary-light);
+
+    font-size: 13px;
+
+}
+
+.card-footer > p {
+
+    margin-top: 15px;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+
+}
+
+/* ==========================================
+   MAIN FOOTER
+========================================== */
+
+.main-footer {
+
+    width: 100%;
+
+    padding: 22px 20px;
+
+    border-top: 1px solid var(--border);
+
+    text-align: center;
+
+    background: rgba(9, 14, 26, 0.45);
+
+}
+
+.main-footer p {
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+
+}
+
+.main-footer .disclaimer {
+
+    margin-top: 5px;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+
+}
+
+/* ==========================================
+   TABLET RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 768px) {
+
+    .main-header {
+
+        padding: 20px 4%;
+
+    }
+
+    .verification-container {
+
+        padding: 40px 20px;
+
+    }
+
+    .verification-card {
+
+        padding: 35px;
+
+    }
+
+    .glow {
+
+        width: 300px;
+
+        height: 300px;
+
+        filter: blur(100px);
+
+    }
+
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 480px) {
+
+    .main-header {
+
+        padding: 16px;
+
+        gap: 10px;
+
+    }
+
+    .brand {
+
+        gap: 10px;
+
+    }
+
+    .brand-logo {
+
+        width: 40px;
+        height: 40px;
+
+        font-size: 24px;
+
+        border-radius: 11px;
+
+    }
+
+    .brand-name {
+
+        font-size: 15px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .brand-tagline {
+
+        font-size: 7px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .security-badge {
+
+        padding: 10px;
+
+        font-size: 14px;
+
+    }
+
+    .security-badge span {
+
+        display: none;
+
+    }
+
+    .verification-container {
+
+        padding: 28px 14px;
+
+    }
+
+    .verification-card {
+
+        padding: 28px 20px;
+
+        border-radius: 22px;
+
+    }
+
+    .card-brand {
+
+        margin-bottom: 25px;
+
+    }
+
+    .verification-icon {
+
+        width: 85px;
+        height: 85px;
+
+        font-size: 35px;
+
+    }
+
+    .state-description {
+
+        font-size: 13px;
+
+    }
+
+    .information-box {
+
+        padding: 14px;
+
+        gap: 10px;
+
+    }
+
+    .primary-button {
+
+        font-size: 13px;
+
+        padding: 15px;
+
+    }
+
+    .verification-checklist {
+
+        padding: 16px;
+
+    }
+
+    .checklist-item {
+
+        font-size: 13px;
+
+    }
+
+    .security-features {
+
+        gap: 12px;
+
+    }
+
+}
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+
+    *::before,
+
+    *::after {
+
+        animation: none !important;
+
+        transition: none !important;
+
+        scroll-behavior: auto !important;
+
+    }
+
+}
+
+/* ==========================================
+   END OF NEXA BANK VERIFICATION STYLESHEET
+========================================== */
