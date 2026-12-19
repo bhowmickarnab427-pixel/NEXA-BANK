@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <title>Deposit Money | NEXA BANK</title>
+
+    <link rel="stylesheet"
+          href="/css/deposit.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <script src="/js/deposit.js" defer></script>
+
+</head>
+
+<body>
+
+<!-- ==========================================
+     PAGE LOADER
+=========================================== -->
+
+<div class="page-loader" id="pageLoader">
+
+    <div class="loader-spinner"></div>
+
+    <h2>NEXA BANK</h2>
+
+    <p>Establishing secure connection...</p>
+
+</div>
+
+
+<!-- ==========================================
+     MAIN APPLICATION
+=========================================== -->
+
+<div class="banking-app" id="depositApp" hidden>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                <i class="fa-solid fa-building-columns"></i>
+            </div>
+
+            <div>
+                <h2>NEXA BANK</h2>
+                <span>Digital Banking</span>
+            </div>
+
+        </div>
+
+        <div class="sidebar-profile">
+
+            <div class="profile-avatar" id="profileAvatar">
+                <i class="fa-solid fa-user"></i>
+            </div>
+
+            <div class="profile-information">
+
+                <h3 id="profileName">Customer</h3>
+
+                <p id="profileRole">Customer</p>
+
+            </div>
+
+        </div>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="/dashboard.html" class="nav-link">
+
+                <i class="fa-solid fa-house"></i>
+
+                <span>Dashboard</span>
+
+            </a>
+
+            <a href="/accounts.html" class="nav-link">
+
+                <i class="fa-solid fa-wallet"></i>
+
+                <span>My Accounts</span>
+
+            </a>
+
+            <p class="nav-heading">BANKING SERVICES</p>
+
+            <a href="/deposit.html"
+               class="nav-link active"
+               aria-current="page">
+
+                <i class="fa-solid fa-circle-plus"></i>
+
+                <span>Deposit Money</span>
+
+            </a>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-money-bill-transfer"></i>
+
+                <span>Withdraw Money</span>
+
+            </button>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-clock-rotate-left"></i>
+
+                <span>Transactions</span>
+
+            </button>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-right-left"></i>
+
+                <span>Transfer Money</span>
+
+            </button>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-credit-card"></i>
+
+                <span>My Cards</span>
+
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <div class="secure-status">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <span>Secure Banking Session</span>
+
+            </div>
+
+            <button type="button"
+                    class="logout-button"
+                    id="logoutBtn">
+
+                <i class="fa-solid fa-right-from-bracket"></i>
+
+                Secure Logout
+
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MOBILE SIDEBAR OVERLAY -->
+
+    <div class="sidebar-overlay"
+         id="sidebarOverlay"
+         hidden>
+    </div>
+
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button type="button"
+                        class="menu-toggle"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+
+                    <i class="fa-solid fa-bars"></i>
+
+                </button>
+
+                <div>
+
+                    <h1>Deposit Money</h1>
+
+                    <p>Manage your simulated bank funds</p>
+
+                </div>
+
+            </div>
+
+            <a href="/dashboard.html"
+               class="secondary-button">
+
+                <i class="fa-solid fa-arrow-left"></i>
+
+                Dashboard
+
+            </a>
+
+        </header>
+
+
+        <!-- PAGE MESSAGE -->
+
+        <div class="message"
+             id="pageMessage"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+
+        <!-- ==================================
+             HERO SECTION
+        =================================== -->
+
+        <section class="deposit-hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    SECURE DEPOSIT
+
+                </span>
+
+                <h2>Add Money to Your Account</h2>
+
+                <p>
+                    Select your bank account and enter
+                    the amount you wish to deposit.
+                </p>
+
+                <span class="simulation-label">
+
+                    <i class="fa-solid fa-circle-info"></i>
+
+                    Educational Banking Simulation
+
+                </span>
+
+            </div>
+
+            <div class="hero-icon" aria-hidden="true">
+
+                <i class="fa-solid fa-money-bill-wave"></i>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             DEPOSIT GRID
+        =================================== -->
+
+        <div class="deposit-grid">
+
+            <!-- DEPOSIT FORM -->
+
+            <section class="panel deposit-panel">
+
+                <div class="panel-header">
+
+                    <div class="panel-icon">
+
+                        <i class="fa-solid fa-circle-plus"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h2>Deposit Details</h2>
+
+                        <p>Enter your transaction information</p>
+
+                    </div>
+
+                </div>
+
+
+                <form id="depositForm" method="post">
+
+                    <fieldset id="depositFields" disabled>
+
+                        <!-- ACCOUNT SELECTION -->
+
+                        <div class="form-group">
+
+                            <label for="accountSelect">
+
+                                Select Bank Account
+
+                            </label>
+
+                            <select id="accountSelect"
+                                    name="accountId"
+                                    required>
+
+                                <option value="">
+
+                                    Loading your accounts...
+
+                                </option>
+
+                            </select>
+
+                            <small>
+
+                                Only active accounts can receive deposits.
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- CURRENT BALANCE -->
+
+                        <div class="account-balance-card"
+                             id="accountBalanceCard"
+                             hidden>
+
+                            <span>Current Account Balance</span>
+
+                            <h3 id="currentBalance">--</h3>
+
+                            <p id="selectedAccountNumber">--</p>
+
+                        </div>
+
+
+                        <!-- AMOUNT INPUT -->
+
+                        <div class="form-group">
+
+                            <label for="depositAmount">
+
+                                Deposit Amount
+
+                            </label>
+
+                            <div class="amount-input">
+
+                                <span class="currency-symbol">₹</span>
+
+                                <input type="text"
+                                       id="depositAmount"
+                                       name="amount"
+                                       inputmode="decimal"
+                                       placeholder="0.00"
+                                       maxlength="10"
+                                       autocomplete="off"
+                                       required>
+
+                            </div>
+
+                            <small>
+
+                                Minimum ₹0.01 · Maximum ₹10,00,000
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- QUICK AMOUNTS -->
+
+                        <div class="quick-amounts">
+
+                            <button type="button"
+                                    data-amount="500">
+
+                                ₹500
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="1000">
+
+                                ₹1,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="2000">
+
+                                ₹2,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="5000">
+
+                                ₹5,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="10000">
+
+                                ₹10,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="50000">
+
+                                ₹50,000
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- DESCRIPTION -->
+
+                        <div class="form-group">
+
+                            <label for="depositDescription">
+
+                                Description (Optional)
+
+                            </label>
+
+                            <textarea id="depositDescription"
+                                      name="description"
+                                      maxlength="255"
+                                      rows="3"
+                                      placeholder="Add a note for this deposit"></textarea>
+
+                            <small>
+
+                                <span id="descriptionCount">0</span>/255 characters
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- CONFIRMATION CHECKBOX -->
+
+                        <label class="confirmation-checkbox">
+
+                            <input type="checkbox"
+                                   id="depositTerms"
+                                   required>
+
+                            <span>
+
+                                I confirm that this is a simulated
+                                deposit and does not involve real money.
+
+                            </span>
+
+                        </label>
+
+
+                        <!-- FORM MESSAGE -->
+
+                        <div class="message"
+                             id="depositMessage"
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+                        </div>
+
+
+                        <!-- SUBMIT BUTTON -->
+
+                        <button type="submit"
+                                class="primary-button"
+                                id="reviewDepositBtn"
+                                disabled>
+
+                            <i class="fa-solid fa-arrow-right"></i>
+
+                            Review Deposit
+
+                        </button>
+
+                    </fieldset>
+
+                </form>
+
+                <div class="no-accounts"
+                     id="noAccounts"
+                     hidden>
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                    <h3>No Active Bank Accounts</h3>
+
+                    <p>
+                        You need an active bank account
+                        to deposit money.
+                    </p>
+
+                    <a href="/accounts.html"
+                       class="secondary-button">
+
+                        Manage Accounts
+
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==============================
+                 RIGHT SIDE
+            =============================== -->
+
+            <div class="deposit-side">
+
+                <!-- TRANSACTION SUMMARY -->
+
+                <section class="panel summary-panel">
+
+                    <div class="panel-header">
+
+                        <div class="panel-icon">
+
+                            <i class="fa-solid fa-receipt"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h2>Deposit Summary</h2>
+
+                            <p>Review your estimated balance</p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Account Type</span>
+
+                        <strong id="summaryAccountType">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Current Balance</span>
+
+                        <strong id="summaryCurrentBalance">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Deposit Amount</span>
+
+                        <strong id="summaryDepositAmount">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Transaction Fee</span>
+
+                        <strong>₹0.00</strong>
+
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-total">
+
+                        <span>Estimated New Balance</span>
+
+                        <h2 id="summaryNewBalance">--</h2>
+
+                    </div>
+
+                    <p class="summary-note">
+
+                        Final balance will be confirmed
+                        by the banking server.
+
+                    </p>
+
+                </section>
+
+
+                <!-- SECURITY INFORMATION -->
+
+                <section class="panel security-panel">
+
+                    <h3>
+
+                        <i class="fa-solid fa-shield-halved"></i>
+
+                        Banking Security
+
+                    </h3>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <div>
+
+                            <strong>Account Protection</strong>
+
+                            <p>
+                                Deposit requests require an
+                                authenticated banking session.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-fingerprint"></i>
+
+                        <div>
+
+                            <strong>Duplicate Prevention</strong>
+
+                            <p>
+                                Every deposit request has
+                                a unique transaction request ID.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-database"></i>
+
+                        <div>
+
+                            <strong>Transaction Records</strong>
+
+                            <p>
+                                Successful deposits are recorded
+                                in the banking database.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-user-shield"></i>
+
+                        <div>
+
+                            <strong>Privacy Protection</strong>
+
+                            <p>
+                                Never share your login OTP
+                                or personal credentials.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================
+             RECENT DEPOSITS
+        =================================== -->
+
+        <section class="panel recent-deposits-panel">
+
+            <div class="panel-header">
+
+                <div class="panel-icon">
+
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>Recent Deposits</h2>
+
+                    <p>Your latest completed deposits</p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-button"
+                        id="refreshDepositsBtn"
+                        aria-label="Refresh recent deposits">
+
+                    <i class="fa-solid fa-rotate"></i>
+
+                </button>
+
+            </div>
+
+            <div class="table-container">
+
+                <table class="transaction-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Reference</th>
+
+                            <th scope="col">Account</th>
+
+                            <th scope="col">Amount</th>
+
+                            <th scope="col">Date & Time</th>
+
+                            <th scope="col">Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="recentDepositsBody">
+
+                        <tr>
+
+                            <td colspan="5">
+
+                                Loading recent deposits...
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="page-footer">
+
+            <p>
+
+                &copy; 2026 NEXA BANK.
+                Educational Banking Simulation.
+
+            </p>
+
+            <p>
+
+                No real money or payment processing is involved.
+
+            </p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ==========================================
+     REVIEW DEPOSIT DIALOG
+=========================================== -->
+
+<dialog class="modal" id="reviewDepositDialog"
+        aria-labelledby="reviewDepositTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-money-bill-wave"></i>
+
+        </div>
+
+        <h2 id="reviewDepositTitle">Confirm Your Deposit</h2>
+
+        <p>
+
+            Please review your transaction before confirming.
+
+        </p>
+
+        <div class="review-details">
+
+            <div class="summary-row">
+
+                <span>Account</span>
+
+                <strong id="reviewAccount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Deposit Amount</span>
+
+                <strong id="reviewAmount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Transaction Fee</span>
+
+                <strong>₹0.00</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Estimated Balance</span>
+
+                <strong id="reviewNewBalance">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Description</span>
+
+                <strong id="reviewDescription">--</strong>
+
+            </div>
+
+        </div>
+
+        <div class="message"
+             id="reviewMessage"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="cancelDepositBtn">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    class="primary-button"
+                    id="confirmDepositBtn"
+                    disabled>
+
+                <i class="fa-solid fa-check"></i>
+
+                Confirm Deposit
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     SUCCESS RECEIPT DIALOG
+=========================================== -->
+
+<dialog class="modal success-modal"
+        id="depositSuccessDialog"
+        aria-labelledby="depositSuccessTitle">
+
+    <div class="modal-content">
+
+        <div class="success-icon">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+        </div>
+
+        <h2 id="depositSuccessTitle">Deposit Successful!</h2>
+
+        <p>Your simulated deposit has been completed.</p>
+
+        <div class="receipt-amount">
+
+            <span>Amount Deposited</span>
+
+            <h2 id="receiptAmount">--</h2>
+
+        </div>
+
+        <div class="receipt-details">
+
+            <div class="summary-row">
+
+                <span>Transaction Reference</span>
+
+                <strong id="receiptReference">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Account</span>
+
+                <strong id="receiptAccount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Balance After Deposit</span>
+
+                <strong id="receiptBalance">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Date & Time</span>
+
+                <strong id="receiptDate">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Status</span>
+
+                <strong id="receiptStatus">--</strong>
+
+            </div>
+
+        </div>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="copyReferenceBtn"
+                    disabled>
+
+                <i class="fa-solid fa-copy"></i>
+
+                Copy Reference
+
+            </button>
+
+            <button type="button"
+                    class="primary-button"
+                    id="doneDepositBtn">
+
+                Done
+
+            </button>
+
+        </div>
+
+        <a href="/dashboard.html" class="receipt-dashboard-link">
+
+            Return to Dashboard
+
+        </a>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     LOGOUT CONFIRMATION
+=========================================== -->
+
+<dialog class="modal"
+        id="logoutDialog"
+        aria-labelledby="logoutTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+        </div>
+
+        <h2 id="logoutTitle">Secure Logout</h2>
+
+        <p>Are you sure you want to end your banking session?</p>
+
+        <div class="message"
+             id="logoutMessage"
+             role="status"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="cancelLogoutBtn">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    class="danger-button"
+                    id="confirmLogoutBtn">
+
+                Logout
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     SESSION EXPIRED DIALOG
+=========================================== -->
+
+<dialog class="modal"
+        id="sessionExpiredDialog"
+        aria-labelledby="sessionExpiredTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-lock"></i>
+
+        </div>
+
+        <h2 id="sessionExpiredTitle">Session Expired</h2>
+
+        <p>
+
+            Please log in again to continue secure banking.
+
+        </p>
+
+        <a href="/login.html"
+           class="primary-button">
+
+            Login Again
+
+        </a>
+
+    </div>
+
+</dialog>
+
+
+<!-- TOAST NOTIFICATIONS -->
+
+<div class="toast-container"
+     id="toastContainer"
+     aria-live="polite">
+</div>
+
+</body>
+
+</html>
