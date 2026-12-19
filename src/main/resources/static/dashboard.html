@@ -1,0 +1,1779 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="NEXA BANK Digital Banking Dashboard">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <meta name="referrer"
+          content="no-referrer">
+
+    <meta name="theme-color"
+          content="#090e1a">
+
+    <title>Dashboard | NEXA BANK</title>
+
+    <!-- Dashboard CSS -->
+
+    <link rel="stylesheet"
+          href="/css/dashboard.css">
+
+    <!-- Font Awesome Icons -->
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- Chart.js -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
+        defer>
+    </script>
+
+    <!-- Dashboard JavaScript -->
+
+    <script src="/js/dashboard.js" defer></script>
+
+</head>
+
+<body>
+
+    <!-- =====================================
+         APPLICATION LOADING SCREEN
+         ===================================== -->
+
+    <div id="appLoader"
+         class="app-loader"
+         role="status"
+         aria-live="polite">
+
+        <div class="loader-logo">N</div>
+
+        <div class="loading-spinner"></div>
+
+        <h2>NEXA BANK</h2>
+
+        <p>Initializing your banking dashboard...</p>
+
+    </div>
+
+    <!-- =====================================
+         MOBILE SIDEBAR OVERLAY
+         ===================================== -->
+
+    <div id="sidebarOverlay"
+         class="sidebar-overlay"
+         hidden>
+    </div>
+
+    <!-- =====================================
+         MAIN DASHBOARD APPLICATION
+         ===================================== -->
+
+    <div class="dashboard-layout"
+         id="dashboardApp"
+         hidden>
+
+        <!-- =================================
+             SIDEBAR NAVIGATION
+             ================================= -->
+
+        <aside class="sidebar"
+               id="sidebar">
+
+            <div class="sidebar-brand">
+
+                <div class="brand-logo">N</div>
+
+                <div class="brand-details">
+
+                    <h2>NEXA BANK</h2>
+
+                    <span>SMART BANKING</span>
+
+                </div>
+
+                <button type="button"
+                        id="closeSidebarBtn"
+                        class="icon-button mobile-close"
+                        aria-label="Close navigation">
+
+                    <i class="fa-solid fa-xmark"
+                       aria-hidden="true"></i>
+
+                </button>
+
+            </div>
+
+            <div class="sidebar-content">
+
+                <p class="navigation-label">
+                    MAIN MENU
+                </p>
+
+                <nav class="sidebar-navigation"
+                     aria-label="Main navigation">
+
+                    <a href="/dashboard.html"
+                       class="nav-link active"
+                       aria-current="page">
+
+                        <i class="fa-solid fa-house"
+                           aria-hidden="true"></i>
+
+                        <span>Dashboard</span>
+
+                    </a>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="accounts"
+                            disabled>
+
+                        <i class="fa-solid fa-wallet"
+                           aria-hidden="true"></i>
+
+                        <span>My Accounts</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="transactions"
+                            disabled>
+
+                        <i class="fa-solid fa-clock-rotate-left"
+                           aria-hidden="true"></i>
+
+                        <span>Transactions</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="transfer"
+                            disabled>
+
+                        <i class="fa-solid fa-money-bill-transfer"
+                           aria-hidden="true"></i>
+
+                        <span>Money Transfer</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="cards"
+                            disabled>
+
+                        <i class="fa-solid fa-credit-card"
+                           aria-hidden="true"></i>
+
+                        <span>My Cards</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="analytics"
+                            disabled>
+
+                        <i class="fa-solid fa-chart-pie"
+                           aria-hidden="true"></i>
+
+                        <span>Analytics</span>
+
+                    </button>
+
+                </nav>
+
+                <p class="navigation-label">
+                    PREFERENCES
+                </p>
+
+                <nav class="sidebar-navigation"
+                     aria-label="Account preferences">
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="profile"
+                            disabled>
+
+                        <i class="fa-solid fa-user"
+                           aria-hidden="true"></i>
+
+                        <span>My Profile</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="settings"
+                            disabled>
+
+                        <i class="fa-solid fa-gear"
+                           aria-hidden="true"></i>
+
+                        <span>Settings</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="nav-link"
+                            data-feature="support"
+                            disabled>
+
+                        <i class="fa-solid fa-headset"
+                           aria-hidden="true"></i>
+
+                        <span>Help & Support</span>
+
+                    </button>
+
+                </nav>
+
+                <!-- Admin navigation -->
+
+                <nav id="adminNavigation"
+                     class="sidebar-navigation"
+                     aria-label="Administration"
+                     hidden>
+
+                    <a href="/admin.html"
+                       id="adminDashboardLink"
+                       class="nav-link"
+                       hidden>
+
+                        <i class="fa-solid fa-user-shield"
+                           aria-hidden="true"></i>
+
+                        <span>Admin Dashboard</span>
+
+                    </a>
+
+                </nav>
+
+            </div>
+
+            <!-- Sidebar bottom -->
+
+            <div class="sidebar-bottom">
+
+                <div class="sidebar-security">
+
+                    <i class="fa-solid fa-shield-halved"
+                       aria-hidden="true"></i>
+
+                    <div>
+
+                        <strong>Account Protection</strong>
+
+                        <p id="sidebarSecurityStatus">
+                            Checking session...
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        id="logoutBtn"
+                        class="logout-button">
+
+                    <i class="fa-solid fa-right-from-bracket"
+                       aria-hidden="true"></i>
+
+                    <span>Secure Logout</span>
+
+                </button>
+
+                <p class="sidebar-version">
+                    NEXA BANK v1.0
+                </p>
+
+            </div>
+
+        </aside>
+
+        <!-- =================================
+             MAIN CONTENT AREA
+             ================================= -->
+
+        <main class="main-content"
+              id="mainContent">
+
+            <!-- =============================
+                 TOP NAVIGATION BAR
+                 ============================= -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button type="button"
+                            id="menuToggleBtn"
+                            class="icon-button menu-toggle"
+                            aria-label="Open navigation"
+                            aria-controls="sidebar"
+                            aria-expanded="false">
+
+                        <i class="fa-solid fa-bars"
+                           aria-hidden="true"></i>
+
+                    </button>
+
+                    <div class="page-heading">
+
+                        <h1>Overview</h1>
+
+                        <p>Your banking activity at a glance</p>
+
+                    </div>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <div class="current-date">
+
+                        <i class="fa-regular fa-calendar"
+                           aria-hidden="true"></i>
+
+                        <span id="currentDate">--</span>
+
+                    </div>
+
+                    <!-- Refresh -->
+
+                    <button type="button"
+                            id="refreshDashboardBtn"
+                            class="icon-button"
+                            aria-label="Refresh dashboard">
+
+                        <i class="fa-solid fa-rotate"
+                           aria-hidden="true"></i>
+
+                    </button>
+
+                    <!-- Notifications -->
+
+                    <div class="notification-wrapper">
+
+                        <button type="button"
+                                id="notificationBtn"
+                                class="icon-button notification-button"
+                                aria-label="Notifications"
+                                aria-controls="notificationPanel"
+                                aria-expanded="false">
+
+                            <i class="fa-regular fa-bell"
+                               aria-hidden="true"></i>
+
+                            <span id="notificationCount"
+                                  class="notification-count"
+                                  hidden>
+                                0
+                            </span>
+
+                        </button>
+
+                        <section id="notificationPanel"
+                                 class="notification-panel"
+                                 aria-label="Notifications"
+                                 hidden>
+
+                            <div class="panel-header">
+
+                                <h3>Notifications</h3>
+
+                                <button type="button"
+                                        id="markAllReadBtn"
+                                        class="text-button"
+                                        disabled>
+
+                                    Mark all as read
+
+                                </button>
+
+                            </div>
+
+                            <div id="notificationList"
+                                 class="notification-list">
+
+                                <div class="empty-state">
+
+                                    <i class="fa-regular fa-bell"
+                                       aria-hidden="true"></i>
+
+                                    <p>No notifications available.</p>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                    <!-- User Profile -->
+
+                    <div class="profile-wrapper">
+
+                        <button type="button"
+                                id="profileBtn"
+                                class="profile-button"
+                                aria-controls="profilePanel"
+                                aria-expanded="false">
+
+                            <div class="profile-avatar"
+                                 id="profileAvatar">
+                                U
+                            </div>
+
+                            <div class="profile-details">
+
+                                <strong id="profileName">
+                                    Loading...
+                                </strong>
+
+                                <span id="profileRole">
+                                    Customer
+                                </span>
+
+                            </div>
+
+                            <i class="fa-solid fa-chevron-down"
+                               aria-hidden="true"></i>
+
+                        </button>
+
+                        <section id="profilePanel"
+                                 class="profile-panel"
+                                 aria-label="User profile"
+                                 hidden>
+
+                            <div class="profile-panel-header">
+
+                                <div class="profile-avatar large-avatar"
+                                     id="profilePanelAvatar">
+                                    U
+                                </div>
+
+                                <h3 id="profilePanelName">
+                                    Loading...
+                                </h3>
+
+                                <p id="profileEmail">--</p>
+
+                                <p id="profileMobile">--</p>
+
+                            </div>
+
+                            <div class="profile-verification">
+
+                                <span id="mobileVerificationStatus">
+                                    Mobile status unavailable
+                                </span>
+
+                                <span id="emailVerificationStatus">
+                                    Email status unavailable
+                                </span>
+
+                            </div>
+
+                            <button type="button"
+                                    id="profileSettingsBtn"
+                                    class="profile-menu-item"
+                                    disabled>
+
+                                <i class="fa-solid fa-user-gear"
+                                   aria-hidden="true"></i>
+
+                                Account Settings
+
+                            </button>
+
+                            <button type="button"
+                                    id="profileLogoutBtn"
+                                    class="profile-menu-item danger">
+
+                                <i class="fa-solid fa-right-from-bracket"
+                                   aria-hidden="true"></i>
+
+                                Logout
+
+                            </button>
+
+                        </section>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- =============================
+                 DASHBOARD BODY
+                 ============================= -->
+
+            <div class="dashboard-content">
+
+                <!-- Simulation Notice -->
+
+                <div class="simulation-banner">
+
+                    <i class="fa-solid fa-circle-info"
+                       aria-hidden="true"></i>
+
+                    <p>
+                        Educational Banking Simulation.
+                        All balances, cards and financial
+                        transactions are simulated.
+                    </p>
+
+                </div>
+
+                <!-- Dashboard Messages -->
+
+                <div id="dashboardMessage"
+                     class="dashboard-message"
+                     role="status"
+                     aria-live="polite"
+                     hidden>
+                </div>
+
+                <!-- =========================
+                     WELCOME SECTION
+                     ========================= -->
+
+                <section class="welcome-section">
+
+                    <div class="welcome-content">
+
+                        <span class="welcome-label">
+                            YOUR DIGITAL BANK
+                        </span>
+
+                        <h2>
+
+                            Welcome back,
+
+                            <span id="welcomeName">
+                                Customer
+                            </span>!
+
+                        </h2>
+
+                        <p>
+                            Manage your accounts, monitor
+                            spending and explore smarter
+                            digital banking.
+                        </p>
+
+                        <div class="welcome-actions">
+
+                            <button type="button"
+                                    id="welcomeTransferBtn"
+                                    class="primary-button"
+                                    disabled>
+
+                                <i class="fa-solid fa-paper-plane"
+                                   aria-hidden="true"></i>
+
+                                Transfer Money
+
+                            </button>
+
+                            <button type="button"
+                                    id="welcomeAccountsBtn"
+                                    class="secondary-button"
+                                    disabled>
+
+                                View Accounts
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="welcome-decoration"
+                         aria-hidden="true">
+
+                        <div class="decoration-circle circle-one"></div>
+
+                        <div class="decoration-circle circle-two"></div>
+
+                        <div class="welcome-bank-icon">
+
+                            <i class="fa-solid fa-building-columns"></i>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- =========================
+                     FINANCIAL SUMMARY CARDS
+                     ========================= -->
+
+                <section class="summary-grid"
+                         aria-label="Financial summary">
+
+                    <!-- Total Balance -->
+
+                    <article class="summary-card balance-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon purple">
+
+                                <i class="fa-solid fa-wallet"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <button type="button"
+                                    id="toggleBalanceBtn"
+                                    class="icon-button"
+                                    aria-label="Hide account balance"
+                                    aria-pressed="false">
+
+                                <i id="balanceVisibilityIcon"
+                                   class="fa-regular fa-eye"
+                                   aria-hidden="true"></i>
+
+                            </button>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Total Balance
+                        </p>
+
+                        <h3 id="totalBalance"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p class="summary-description">
+                            Across your accounts
+                        </p>
+
+                    </article>
+
+                    <!-- Total Income -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon green">
+
+                                <i class="fa-solid fa-arrow-down"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Monthly Income
+                        </p>
+
+                        <h3 id="monthlyIncome"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p class="summary-description"
+                           id="incomeComparison">
+                            No data available
+                        </p>
+
+                    </article>
+
+                    <!-- Total Expenses -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon red">
+
+                                <i class="fa-solid fa-arrow-up"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Monthly Expenses
+                        </p>
+
+                        <h3 id="monthlyExpenses"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p class="summary-description"
+                           id="expenseComparison">
+                            No data available
+                        </p>
+
+                    </article>
+
+                    <!-- Total Savings -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon blue">
+
+                                <i class="fa-solid fa-piggy-bank"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Total Savings
+                        </p>
+
+                        <h3 id="totalSavings"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p class="summary-description">
+                            Your savings overview
+                        </p>
+
+                    </article>
+
+                </section>
+
+                <!-- =========================
+                     QUICK BANKING ACTIONS
+                     ========================= -->
+
+                <section class="dashboard-card quick-actions-card">
+
+                    <div class="section-header">
+
+                        <div>
+
+                            <h2>Quick Actions</h2>
+
+                            <p>Access your banking services</p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="quick-actions-grid">
+
+                        <button type="button"
+                                id="quickTransferBtn"
+                                class="quick-action"
+                                disabled>
+
+                            <div class="quick-action-icon purple">
+
+                                <i class="fa-solid fa-paper-plane"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <span>Send Money</span>
+
+                        </button>
+
+                        <button type="button"
+                                id="quickDepositBtn"
+                                class="quick-action"
+                                disabled>
+
+                            <div class="quick-action-icon green">
+
+                                <i class="fa-solid fa-circle-plus"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <span>Deposit</span>
+
+                        </button>
+
+                        <button type="button"
+                                id="quickWithdrawBtn"
+                                class="quick-action"
+                                disabled>
+
+                            <div class="quick-action-icon red">
+
+                                <i class="fa-solid fa-money-bill-wave"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <span>Withdraw</span>
+
+                        </button>
+
+                        <button type="button"
+                                id="quickStatementBtn"
+                                class="quick-action"
+                                disabled>
+
+                            <div class="quick-action-icon blue">
+
+                                <i class="fa-solid fa-file-invoice"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <span>Statement</span>
+
+                        </button>
+
+                        <button type="button"
+                                id="quickCardBtn"
+                                class="quick-action"
+                                disabled>
+
+                            <div class="quick-action-icon orange">
+
+                                <i class="fa-solid fa-credit-card"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <span>Manage Cards</span>
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- =========================
+                     ANALYTICS AND DEBIT CARD
+                     ========================= -->
+
+                <div class="dashboard-grid">
+
+                    <!-- Cash Flow Analytics -->
+
+                    <section class="dashboard-card analytics-card">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>Cash Flow Analytics</h2>
+
+                                <p>Income and expense overview</p>
+
+                            </div>
+
+                            <label class="sr-only"
+                                   for="analyticsPeriod">
+
+                                Analytics period
+
+                            </label>
+
+                            <select id="analyticsPeriod"
+                                    class="period-select"
+                                    disabled>
+
+                                <option value="7d">
+                                    Last 7 Days
+                                </option>
+
+                                <option value="30d" selected>
+                                    Last 30 Days
+                                </option>
+
+                                <option value="90d">
+                                    Last 3 Months
+                                </option>
+
+                                <option value="1y">
+                                    Last Year
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="chart-legend">
+
+                            <span>
+
+                                <span class="legend-dot income-dot"></span>
+
+                                Income
+
+                            </span>
+
+                            <span>
+
+                                <span class="legend-dot expense-dot"></span>
+
+                                Expenses
+
+                            </span>
+
+                        </div>
+
+                        <div class="chart-container">
+
+                            <canvas id="cashFlowChart"
+                                    role="img"
+                                    aria-label="Income and expense chart"
+                                    hidden>
+                            </canvas>
+
+                            <div id="cashFlowEmpty"
+                                 class="empty-state chart-empty">
+
+                                <i class="fa-solid fa-chart-line"
+                                   aria-hidden="true"></i>
+
+                                <p>No financial data available.</p>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- Virtual Debit Card -->
+
+                    <section class="dashboard-card cards-section">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>My Debit Card</h2>
+
+                                <p>Virtual banking card</p>
+
+                            </div>
+
+                            <button type="button"
+                                    id="cardOptionsBtn"
+                                    class="icon-button"
+                                    aria-label="Card options"
+                                    disabled>
+
+                                <i class="fa-solid fa-ellipsis"
+                                   aria-hidden="true"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="virtual-debit-card">
+
+                            <div class="card-decoration"></div>
+
+                            <div class="debit-card-header">
+
+                                <div class="debit-card-brand">
+
+                                    <strong>NEXA</strong>
+
+                                    <span>BANK</span>
+
+                                </div>
+
+                                <i class="fa-solid fa-wifi contactless-icon"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <div class="card-chip"
+                                 aria-hidden="true">
+
+                                <span></span>
+
+                                <span></span>
+
+                                <span></span>
+
+                            </div>
+
+                            <p class="debit-card-number"
+                               id="debitCardNumber">
+
+                                •••• •••• •••• ••••
+
+                            </p>
+
+                            <div class="debit-card-footer">
+
+                                <div>
+
+                                    <span>CARD HOLDER</span>
+
+                                    <strong id="cardHolderName">
+                                        NOT ISSUED
+                                    </strong>
+
+                                </div>
+
+                                <div>
+
+                                    <span>VALID THRU</span>
+
+                                    <strong id="cardExpiry">
+                                        --/--
+                                    </strong>
+
+                                </div>
+
+                                <div class="card-network">
+                                    NEXA
+                                </div>
+
+                            </div>
+
+                            <span class="virtual-card-label">
+                                SIMULATED DEBIT CARD
+                            </span>
+
+                        </div>
+
+                        <div class="card-status-row">
+
+                            <span>Card Status</span>
+
+                            <strong id="cardStatus"
+                                    class="status-neutral">
+
+                                Not issued
+
+                            </strong>
+
+                        </div>
+
+                        <div class="card-actions">
+
+                            <button type="button"
+                                    id="freezeCardBtn"
+                                    class="secondary-button"
+                                    disabled>
+
+                                <i class="fa-regular fa-snowflake"
+                                   aria-hidden="true"></i>
+
+                                Freeze Card
+
+                            </button>
+
+                            <button type="button"
+                                    id="cardDetailsBtn"
+                                    class="secondary-button"
+                                    disabled>
+
+                                Card Details
+
+                            </button>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- =========================
+                     TRANSACTIONS AND SPENDING
+                     ========================= -->
+
+                <div class="dashboard-grid">
+
+                    <!-- Recent Transactions -->
+
+                    <section class="dashboard-card transactions-card">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>Recent Transactions</h2>
+
+                                <p>Your latest banking activity</p>
+
+                            </div>
+
+                            <button type="button"
+                                    id="viewTransactionsBtn"
+                                    class="text-button"
+                                    disabled>
+
+                                View All
+
+                                <i class="fa-solid fa-arrow-right"
+                                   aria-hidden="true"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="table-container">
+
+                            <table class="transaction-table">
+
+                                <caption class="sr-only">
+                                    Recent account transactions
+                                </caption>
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th scope="col">
+                                            Transaction
+                                        </th>
+
+                                        <th scope="col">
+                                            Date
+                                        </th>
+
+                                        <th scope="col">
+                                            Amount
+                                        </th>
+
+                                        <th scope="col">
+                                            Status
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody id="transactionTableBody">
+
+                                    <tr>
+
+                                        <td colspan="4">
+
+                                            <div class="empty-state">
+
+                                                <i class="fa-solid fa-receipt"
+                                                   aria-hidden="true"></i>
+
+                                                <p>
+                                                    No transactions available.
+                                                </p>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </section>
+
+                    <!-- Spending Breakdown -->
+
+                    <section class="dashboard-card spending-card">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>Spending Breakdown</h2>
+
+                                <p>Expenses by category</p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="spending-chart-container">
+
+                            <canvas id="spendingChart"
+                                    role="img"
+                                    aria-label="Spending by category chart"
+                                    hidden>
+                            </canvas>
+
+                            <div id="spendingChartEmpty"
+                                 class="empty-state">
+
+                                <i class="fa-solid fa-chart-pie"
+                                   aria-hidden="true"></i>
+
+                                <p>No spending data available.</p>
+
+                            </div>
+
+                        </div>
+
+                        <div id="spendingLegend"
+                             class="spending-legend">
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- =========================
+                     QUICK TRANSFER FORM
+                     ========================= -->
+
+                <div class="dashboard-grid">
+
+                    <section class="dashboard-card quick-transfer-card"
+                             id="quickTransferSection">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>Quick Transfer</h2>
+
+                                <p>
+                                    Send simulated funds
+                                    to another account
+                                </p>
+
+                            </div>
+
+                            <div class="summary-icon purple">
+
+                                <i class="fa-solid fa-money-bill-transfer"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <form id="quickTransferForm"
+                              autocomplete="off">
+
+                            <fieldset id="transferFields"
+                                      disabled>
+
+                                <div class="form-group">
+
+                                    <label for="sourceAccount">
+                                        From Account
+                                    </label>
+
+                                    <select id="sourceAccount"
+                                            name="sourceAccount"
+                                            required>
+
+                                        <option value="">
+                                            Select your account
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label for="recipientAccount">
+                                        Recipient Account Number
+                                    </label>
+
+                                    <input type="text"
+                                           id="recipientAccount"
+                                           name="recipientAccount"
+                                           inputmode="numeric"
+                                           maxlength="20"
+                                           pattern="[0-9]{8,20}"
+                                           placeholder="Enter account number"
+                                           required>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label for="transferAmount">
+                                        Amount
+                                    </label>
+
+                                    <div class="amount-input">
+
+                                        <span>₹</span>
+
+                                        <input type="number"
+                                               id="transferAmount"
+                                               name="transferAmount"
+                                               min="1"
+                                               step="0.01"
+                                               placeholder="0.00"
+                                               required>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label for="transferNote">
+                                        Note (Optional)
+                                    </label>
+
+                                    <input type="text"
+                                           id="transferNote"
+                                           name="transferNote"
+                                           maxlength="100"
+                                           placeholder="Payment description">
+
+                                </div>
+
+                                <button type="submit"
+                                        id="transferSubmitBtn"
+                                        class="primary-button"
+                                        disabled>
+
+                                    <i class="fa-solid fa-paper-plane"
+                                       aria-hidden="true"></i>
+
+                                    Review Transfer
+
+                                </button>
+
+                            </fieldset>
+
+                            <p id="transferAvailability"
+                               class="form-help">
+
+                                Transfer service will become
+                                available after the banking
+                                backend is connected.
+
+                            </p>
+
+                            <div id="transferMessage"
+                                 class="form-message"
+                                 role="status"
+                                 aria-live="polite"
+                                 hidden>
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                    <!-- =====================
+                         ACCOUNT SECURITY
+                         ===================== -->
+
+                    <section class="dashboard-card security-card">
+
+                        <div class="section-header">
+
+                            <div>
+
+                                <h2>Account Security</h2>
+
+                                <p>Your verification status</p>
+
+                            </div>
+
+                            <div class="summary-icon green">
+
+                                <i class="fa-solid fa-shield-halved"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <div class="security-list">
+
+                            <div class="security-item">
+
+                                <div class="security-item-icon">
+
+                                    <i class="fa-solid fa-mobile-screen-button"
+                                       aria-hidden="true"></i>
+
+                                </div>
+
+                                <div class="security-item-details">
+
+                                    <h3>Mobile Verification</h3>
+
+                                    <p id="maskedMobile">--</p>
+
+                                </div>
+
+                                <span id="mobileStatus"
+                                      class="status-neutral">
+
+                                    Checking
+
+                                </span>
+
+                            </div>
+
+                            <div class="security-item">
+
+                                <div class="security-item-icon">
+
+                                    <i class="fa-solid fa-envelope"
+                                       aria-hidden="true"></i>
+
+                                </div>
+
+                                <div class="security-item-details">
+
+                                    <h3>Email Verification</h3>
+
+                                    <p id="maskedEmail">--</p>
+
+                                </div>
+
+                                <span id="emailStatus"
+                                      class="status-neutral">
+
+                                    Checking
+
+                                </span>
+
+                            </div>
+
+                            <div class="security-item">
+
+                                <div class="security-item-icon">
+
+                                    <i class="fa-solid fa-lock"
+                                       aria-hidden="true"></i>
+
+                                </div>
+
+                                <div class="security-item-details">
+
+                                    <h3>Login Session</h3>
+
+                                    <p>Session-based authentication</p>
+
+                                </div>
+
+                                <span id="sessionStatus"
+                                      class="status-neutral">
+
+                                    Checking
+
+                                </span>
+
+                            </div>
+
+                            <div class="security-item">
+
+                                <div class="security-item-icon">
+
+                                    <i class="fa-solid fa-clock"
+                                       aria-hidden="true"></i>
+
+                                </div>
+
+                                <div class="security-item-details">
+
+                                    <h3>Last Login</h3>
+
+                                    <p id="lastLoginTime">
+                                        Unavailable
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="security-reminder">
+
+                            <i class="fa-solid fa-circle-info"
+                               aria-hidden="true"></i>
+
+                            <p>
+                                Never share your OTP or
+                                verification link with anyone.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- =========================
+                     DASHBOARD FOOTER
+                     ========================= -->
+
+                <footer class="dashboard-footer">
+
+                    <p>
+                        &copy; 2026 NEXA BANK.
+                        All rights reserved.
+                    </p>
+
+                    <p>
+                        Educational Banking Simulation.
+                        Not a real financial institution.
+                    </p>
+
+                </footer>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- =====================================
+         SECURE LOGOUT CONFIRMATION
+         ===================================== -->
+
+    <dialog id="logoutDialog"
+            class="modal-dialog"
+            aria-labelledby="logoutDialogTitle">
+
+        <div class="modal-content">
+
+            <div class="modal-icon danger-icon">
+
+                <i class="fa-solid fa-right-from-bracket"
+                   aria-hidden="true"></i>
+
+            </div>
+
+            <h2 id="logoutDialogTitle">
+                Secure Logout
+            </h2>
+
+            <p>
+                Are you sure you want to end
+                your current banking session?
+            </p>
+
+            <div class="modal-actions">
+
+                <button type="button"
+                        id="cancelLogoutBtn"
+                        class="secondary-button">
+
+                    Cancel
+
+                </button>
+
+                <button type="button"
+                        id="confirmLogoutBtn"
+                        class="danger-button">
+
+                    Logout
+
+                </button>
+
+            </div>
+
+            <p id="logoutMessage"
+               role="status"
+               aria-live="polite">
+            </p>
+
+        </div>
+
+    </dialog>
+
+    <!-- =====================================
+         SESSION EXPIRED DIALOG
+         ===================================== -->
+
+    <dialog id="sessionExpiredDialog"
+            class="modal-dialog"
+            aria-labelledby="sessionExpiredTitle">
+
+        <div class="modal-content">
+
+            <div class="modal-icon warning-icon">
+
+                <i class="fa-solid fa-clock"
+                   aria-hidden="true"></i>
+
+            </div>
+
+            <h2 id="sessionExpiredTitle">
+                Session Expired
+            </h2>
+
+            <p>
+                Your banking session is no longer
+                active. Please log in again.
+            </p>
+
+            <a href="/login.html"
+               class="primary-button">
+
+                Return to Login
+
+            </a>
+
+        </div>
+
+    </dialog>
+
+    <!-- =====================================
+         TRANSFER CONFIRMATION DIALOG
+         ===================================== -->
+
+    <dialog id="transferDialog"
+            class="modal-dialog"
+            aria-labelledby="transferDialogTitle">
+
+        <div class="modal-content">
+
+            <div class="modal-icon">
+
+                <i class="fa-solid fa-money-bill-transfer"
+                   aria-hidden="true"></i>
+
+            </div>
+
+            <h2 id="transferDialogTitle">
+                Review Transfer
+            </h2>
+
+            <p>
+                Review your simulated transaction
+                before confirming.
+            </p>
+
+            <div class="transfer-review">
+
+                <div class="review-row">
+
+                    <span>From Account</span>
+
+                    <strong id="reviewSourceAccount">
+                        --
+                    </strong>
+
+                </div>
+
+                <div class="review-row">
+
+                    <span>Recipient</span>
+
+                    <strong id="reviewRecipient">
+                        --
+                    </strong>
+
+                </div>
+
+                <div class="review-row">
+
+                    <span>Amount</span>
+
+                    <strong id="reviewAmount">
+                        --
+                    </strong>
+
+                </div>
+
+                <div class="review-row">
+
+                    <span>Description</span>
+
+                    <strong id="reviewNote">
+                        --
+                    </strong>
+
+                </div>
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button type="button"
+                        id="cancelTransferBtn"
+                        class="secondary-button">
+
+                    Cancel
+
+                </button>
+
+                <button type="button"
+                        id="confirmTransferBtn"
+                        class="primary-button"
+                        disabled>
+
+                    Confirm Transfer
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+    <!-- =====================================
+         GLOBAL TOAST NOTIFICATIONS
+         ===================================== -->
+
+    <div id="toastContainer"
+         class="toast-container"
+         role="status"
+         aria-live="polite"
+         aria-atomic="false">
+    </div>
+
+    <!-- =====================================
+         JAVASCRIPT DISABLED FALLBACK
+         ===================================== -->
+
+    <noscript>
+
+        <section class="noscript-message">
+
+            <h2>JavaScript Required</h2>
+
+            <p>
+                Enable JavaScript to access
+                your NEXA BANK dashboard.
+            </p>
+
+            <a href="/login.html">
+                Return to Login
+            </a>
+
+        </section>
+
+    </noscript>
+
+</body>
+
+</html>
