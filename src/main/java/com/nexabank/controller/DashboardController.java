@@ -3,6 +3,8 @@ package com.nexabank.controller;
 
 import com.nexabank.model.User;
 import com.nexabank.repository.UserRepository;
+import com.nexabank.service.BankAccountService;
+import com.nexabank.service.BankAccountService.AccountResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -17,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,8 +39,8 @@ import java.util.UUID;
 
 /* ==========================================
    NEXA BANK - FINANCIAL DASHBOARD CONTROLLER
-   Version: 2.0
-   Email OTP Authentication
+   Version: 3.0
+   Email OTP and Bank Account Integration
    ========================================== */
 
 @RestController
@@ -48,7 +51,7 @@ import java.util.UUID;
 public class DashboardController {
 
     /* ==========================================
-       1. LOGGER AND CONFIGURATION
+       1. CONFIGURATION
        ========================================== */
 
     private static final Logger logger =
@@ -61,17 +64,31 @@ public class DashboardController {
 
     private static final String CURRENCY = "INR";
 
+    private static final BigDecimal ZERO_BALANCE =
+            new BigDecimal("0.00");
+
     private final UserRepository userRepository;
 
+    private final BankAccountService bankAccountService;
+
+
+    /* ==========================================
+       2. CONSTRUCTOR
+       ========================================== */
+
     public DashboardController(
-            UserRepository userRepository
+            UserRepository userRepository,
+            BankAccountService bankAccountService
     ) {
 
         this.userRepository = userRepository;
+
+        this.bankAccountService = bankAccountService;
     }
 
+
     /* ==========================================
-       2. FINANCIAL DASHBOARD API
+       3. FINANCIAL DASHBOARD API
 
        GET /api/user/dashboard?period=30d
        ========================================== */
@@ -88,10 +105,9 @@ public class DashboardController {
             Authentication authentication,
 
             HttpServletRequest request
-
     ) {
 
-        // Step 1: Validate authenticated session.
+        // Validate authenticated session.
 
         if (!isAuthenticated(authentication)) {
 
@@ -106,9 +122,8 @@ public class DashboardController {
             return unauthorizedResponse();
         }
 
-        // Step 2: Extract authenticated email.
-        // Never trust a user ID or email supplied
-        // by the browser.
+
+        // Extract authenticated email.
 
         String email = authentication.getName();
 
@@ -122,15 +137,13 @@ public class DashboardController {
         email = email.trim()
                 .toLowerCase(Locale.ROOT);
 
-        // Step 3: Retrieve actual user from MySQL
-        // using the authenticated email address.
+
+        // Retrieve actual authenticated user.
 
         List<User> matchingUsers =
                 userRepository.findByEmailIgnoreCase(
                         email
                 );
-
-        // Reject missing or duplicate accounts.
 
         if (matchingUsers.size() != 1) {
 
@@ -141,7 +154,8 @@ public class DashboardController {
 
         User user = matchingUsers.get(0);
 
-        // Step 4: Validate account status.
+
+        // Validate account status.
 
         if (!user.isAccountActive()) {
 
@@ -150,11 +164,8 @@ public class DashboardController {
             return unauthorizedResponse();
         }
 
-        // Step 5: Validate email verification,
-        // terms acceptance and login eligibility.
-        //
-        // Mobile verification is not required
-        // for Email OTP authentication.
+
+        // Validate email verification and terms.
 
         if (!user.isEmailVerified()
                 || !user.canLogin()) {
@@ -164,7 +175,8 @@ public class DashboardController {
             return unauthorizedResponse();
         }
 
-        // Step 6: Validate authenticated role.
+
+        // Validate authenticated role.
 
         if (!hasValidRole(authentication, user)) {
 
@@ -173,7 +185,8 @@ public class DashboardController {
             return unauthorizedResponse();
         }
 
-        // Step 7: Validate analytics period.
+
+        // Validate analytics period.
 
         if (!isValidPeriod(period)) {
 
@@ -191,176 +204,303 @@ public class DashboardController {
             );
         }
 
+
         /*
-         * Banking database is not implemented yet.
+         * Retrieve accounts belonging only to the
+         * currently authenticated customer.
          *
-         * Never generate fake account balances,
-         * transaction records, card details or charts.
-         *
-         * Return an explicit unavailable response
-         * until financial services are implemented.
+         * BankAccountService performs its own
+         * authentication and ownership validation.
          */
 
+        List<AccountResponse> accounts =
+                bankAccountService.getMyAccounts();
+
+
+        // Calculate actual financial summary.
+
+        AccountSummary accountSummary =
+                calculateAccountSummary(accounts);
+
+
+        // Build dashboard response.
+
         DashboardData dashboard =
-                createUnavailableDashboard(period);
+                createDashboard(
+                        period,
+                        accountSummary
+                );
+
 
         DashboardResponse response =
                 new DashboardResponse(
 
-                        false,
+                        true,
 
                         true,
 
-                        false,
+                        true,
 
-                        "BANKING_SERVICE_NOT_AVAILABLE",
+                        null,
 
-                        "Financial services are not available yet.",
+                        "Bank account dashboard retrieved successfully. "
+                        + "Transaction services are not available yet.",
 
                         dashboard
                 );
 
+
         return secureResponse(
 
-                HttpStatus.SERVICE_UNAVAILABLE,
+                HttpStatus.OK,
 
                 response
         );
     }
 
+
     /* ==========================================
-       3. AUTHENTICATION VALIDATION
+       4. ACCOUNT SUMMARY CALCULATION
        ========================================== */
 
-    private boolean isAuthenticated(
-            Authentication authentication
+    private AccountSummary calculateAccountSummary(
+            List<AccountResponse> accounts
     ) {
 
-        return authentication != null
+        if (accounts == null) {
 
-                && authentication.isAuthenticated()
-
-                && !(authentication
-                    instanceof AnonymousAuthenticationToken);
-    }
-
-    /* ==========================================
-       4. EMAIL PRINCIPAL VALIDATION
-       ========================================== */
-
-    private boolean isValidPrincipal(String email) {
-
-        if (email == null || email.isBlank()) {
-
-            return false;
+            throw new IllegalStateException(
+                    "Account information unavailable."
+            );
         }
 
-        if (email.length() > 254) {
+        BigDecimal totalBalance = ZERO_BALANCE;
 
-            return false;
+        BigDecimal savingsBalance = ZERO_BALANCE;
+
+        BigDecimal currentBalance = ZERO_BALANCE;
+
+        long totalAccounts = 0;
+
+        long activeAccounts = 0;
+
+        long frozenAccounts = 0;
+
+        long closedAccounts = 0;
+
+        long savingsAccounts = 0;
+
+        long currentAccounts = 0;
+
+
+        for (AccountResponse account : accounts) {
+
+            if (account == null) {
+
+                throw new IllegalStateException(
+                        "Invalid account information."
+                );
+            }
+
+            String accountType =
+                    account.accountType();
+
+            String accountStatus =
+                    account.accountStatus();
+
+            BigDecimal balance =
+                    account.balance();
+
+
+            // Validate account currency.
+
+            if (!CURRENCY.equals(account.currency())) {
+
+                throw new IllegalStateException(
+                        "Unsupported account currency."
+                );
+            }
+
+
+            // Validate balance.
+
+            if (balance == null
+                    || balance.signum() < 0) {
+
+                throw new IllegalStateException(
+                        "Invalid account balance."
+                );
+            }
+
+
+            // Validate account type.
+
+            if (!"SAVINGS".equals(accountType)
+                    && !"CURRENT".equals(accountType)) {
+
+                throw new IllegalStateException(
+                        "Invalid account type."
+                );
+            }
+
+
+            // Validate account status.
+
+            if (!"ACTIVE".equals(accountStatus)
+                    && !"FROZEN".equals(accountStatus)
+                    && !"CLOSED".equals(accountStatus)) {
+
+                throw new IllegalStateException(
+                        "Invalid account status."
+                );
+            }
+
+
+            // Count all accounts.
+
+            totalAccounts++;
+
+
+            // Count accounts by type.
+
+            if ("SAVINGS".equals(accountType)) {
+
+                savingsAccounts++;
+
+            } else {
+
+                currentAccounts++;
+            }
+
+
+            // Count accounts by status.
+
+            switch (accountStatus) {
+
+                case "ACTIVE" -> activeAccounts++;
+
+                case "FROZEN" -> frozenAccounts++;
+
+                case "CLOSED" -> closedAccounts++;
+
+                default -> throw new IllegalStateException(
+                        "Unsupported account status."
+                );
+            }
+
+
+            /*
+             * Closed accounts are excluded from
+             * financial balance calculations.
+             *
+             * Frozen accounts remain included because
+             * their funds still belong to the customer.
+             */
+
+            if ("CLOSED".equals(accountStatus)) {
+
+                continue;
+            }
+
+
+            totalBalance =
+                    totalBalance.add(balance);
+
+
+            if ("SAVINGS".equals(accountType)) {
+
+                savingsBalance =
+                        savingsBalance.add(balance);
+
+            } else {
+
+                currentBalance =
+                        currentBalance.add(balance);
+            }
         }
 
-        return email.matches(
-                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+
+        return new AccountSummary(
+
+                totalBalance,
+
+                savingsBalance,
+
+                currentBalance,
+
+                totalAccounts,
+
+                activeAccounts,
+
+                frozenAccounts,
+
+                closedAccounts,
+
+                savingsAccounts,
+
+                currentAccounts,
+
+                CURRENCY
         );
     }
 
+
     /* ==========================================
-       5. ROLE VALIDATION
+       5. CREATE FINANCIAL DASHBOARD
        ========================================== */
 
-    private boolean hasValidRole(
+    private DashboardData createDashboard(
 
-            Authentication authentication,
+            String period,
 
-            User user
+            AccountSummary accountSummary
 
     ) {
 
-        if (user.getRole() == null) {
-
-            return false;
-        }
-
-        if (user.getRole() != User.Role.USER
-
-                && user.getRole() != User.Role.ADMIN) {
-
-            return false;
-        }
-
-        String expectedAuthority =
-
-                "ROLE_" + user.getRole().name();
-
-        return authentication.getAuthorities() != null
-
-                && authentication.getAuthorities().size() == 1
-
-                && authentication.getAuthorities()
-
-                    .stream()
-
-                    .anyMatch(authority ->
-
-                        expectedAuthority.equals(
-                                authority.getAuthority()
-                        )
-                    );
-    }
-
-    /* ==========================================
-       6. ANALYTICS PERIOD VALIDATION
-       ========================================== */
-
-    private boolean isValidPeriod(String period) {
-
-        return period != null
-
-                && ALLOWED_PERIODS.contains(period);
-    }
-
-    /* ==========================================
-       7. UNAVAILABLE FINANCIAL DASHBOARD
-       ========================================== */
-
-    private DashboardData createUnavailableDashboard(
-            String period
-    ) {
+        /*
+         * Only account balances are available.
+         *
+         * Monthly income and expenses remain null
+         * until transaction services are implemented.
+         */
 
         FinancialSummary summary =
                 new FinancialSummary(
 
-                        null,
+                        accountSummary.totalBalance(),
 
                         null,
 
                         null,
 
-                        null,
+                        accountSummary.savingsBalance(),
 
-                        "Financial data unavailable",
+                        "Transaction data unavailable",
 
-                        "Financial data unavailable"
+                        "Transaction data unavailable"
                 );
+
+
+        // Actual backend service availability.
 
         ServiceAvailability availability =
                 new ServiceAvailability(
 
-                        false,
+                        true,   // Accounts
 
-                        false,
+                        false,  // Transactions
 
-                        false,
+                        false,  // Transfers
 
-                        false,
+                        false,  // Deposits
 
-                        false,
+                        false,  // Withdrawals
 
-                        false,
+                        false,  // Cards
 
-                        false
+                        false   // Analytics
                 );
+
 
         return new DashboardData(
 
@@ -380,12 +520,120 @@ public class DashboardController {
 
                 List.of(),
 
-                List.of()
+                List.of(),
+
+                accountSummary
         );
     }
 
+
     /* ==========================================
-       8. SESSION INVALIDATION
+       6. AUTHENTICATION VALIDATION
+       ========================================== */
+
+    private boolean isAuthenticated(
+            Authentication authentication
+    ) {
+
+        return authentication != null
+
+                && authentication.isAuthenticated()
+
+                && !(authentication
+                    instanceof AnonymousAuthenticationToken);
+    }
+
+
+    /* ==========================================
+       7. EMAIL PRINCIPAL VALIDATION
+       ========================================== */
+
+    private boolean isValidPrincipal(
+            String email
+    ) {
+
+        if (email == null || email.isBlank()) {
+
+            return false;
+        }
+
+        if (email.length() > 254) {
+
+            return false;
+        }
+
+        return email.matches(
+
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        );
+    }
+
+
+    /* ==========================================
+       8. ROLE VALIDATION
+       ========================================== */
+
+    private boolean hasValidRole(
+
+            Authentication authentication,
+
+            User user
+
+    ) {
+
+        if (user.getRole() == null) {
+
+            return false;
+        }
+
+
+        if (user.getRole() != User.Role.USER
+
+                && user.getRole() != User.Role.ADMIN) {
+
+            return false;
+        }
+
+
+        String expectedAuthority =
+
+                "ROLE_" + user.getRole().name();
+
+
+        return authentication.getAuthorities() != null
+
+                && authentication.getAuthorities().size() == 1
+
+                && authentication.getAuthorities()
+
+                    .stream()
+
+                    .anyMatch(authority ->
+
+                        expectedAuthority.equals(
+
+                                authority.getAuthority()
+                        )
+                    );
+    }
+
+
+    /* ==========================================
+       9. ANALYTICS PERIOD VALIDATION
+       ========================================== */
+
+    private boolean isValidPeriod(
+            String period
+    ) {
+
+        return period != null
+
+                && ALLOWED_PERIODS.contains(period);
+    }
+
+
+    /* ==========================================
+       10. SESSION INVALIDATION
        ========================================== */
 
     private void invalidateSession(
@@ -410,8 +658,9 @@ public class DashboardController {
         }
     }
 
+
     /* ==========================================
-       9. UNAUTHORIZED RESPONSE
+       11. UNAUTHORIZED RESPONSE
        ========================================== */
 
     private ResponseEntity<ErrorResponse>
@@ -431,8 +680,9 @@ public class DashboardController {
         );
     }
 
+
     /* ==========================================
-       10. STANDARD ERROR RESPONSE
+       12. STANDARD ERROR RESPONSE
        ========================================== */
 
     private ResponseEntity<ErrorResponse> errorResponse(
@@ -463,14 +713,18 @@ public class DashboardController {
                         requestId
                 );
 
+
         return secureResponse(
+
                 status,
+
                 response
         );
     }
 
+
     /* ==========================================
-       11. SECURE JSON RESPONSE
+       13. SECURE JSON RESPONSE
        ========================================== */
 
     private <T> ResponseEntity<T> secureResponse(
@@ -516,20 +770,51 @@ public class DashboardController {
                 .body(body);
     }
 
+
     /* ==========================================
-       12. DATABASE EXCEPTION HANDLING
+       14. ACCESS DENIED EXCEPTION
+       ========================================== */
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse>
+            handleAccessDeniedException(
+
+                    AccessDeniedException exception
+
+            ) {
+
+        return errorResponse(
+
+                HttpStatus.FORBIDDEN,
+
+                null,
+
+                "ACCESS_DENIED",
+
+                "You do not have permission to access this information.",
+
+                null
+        );
+    }
+
+
+    /* ==========================================
+       15. DATABASE EXCEPTION HANDLING
        ========================================== */
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse>
             handleDatabaseException(
+
                     DataAccessException exception
+
             ) {
 
         String requestId =
                 UUID.randomUUID().toString();
 
-        // Never log sensitive account details.
+
+        // Never log sensitive account information.
 
         logger.error(
 
@@ -539,6 +824,7 @@ public class DashboardController {
 
                 exception.getClass().getSimpleName()
         );
+
 
         return errorResponse(
 
@@ -554,18 +840,63 @@ public class DashboardController {
         );
     }
 
+
     /* ==========================================
-       13. GENERAL EXCEPTION HANDLING
+       16. ACCOUNT SERVICE EXCEPTION
+       ========================================== */
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorResponse>
+            handleAccountServiceException(
+
+                    IllegalStateException exception
+
+            ) {
+
+        String requestId =
+                UUID.randomUUID().toString();
+
+
+        logger.error(
+
+                "Dashboard account service error. Request ID: {}, Type: {}",
+
+                requestId,
+
+                exception.getClass().getSimpleName()
+        );
+
+
+        return errorResponse(
+
+                HttpStatus.SERVICE_UNAVAILABLE,
+
+                null,
+
+                "ACCOUNT_SERVICE_UNAVAILABLE",
+
+                "Account information is temporarily unavailable.",
+
+                requestId
+        );
+    }
+
+
+    /* ==========================================
+       17. GENERAL EXCEPTION HANDLING
        ========================================== */
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse>
             handleUnexpectedException(
+
                     Exception exception
+
             ) {
 
         String requestId =
                 UUID.randomUUID().toString();
+
 
         logger.error(
 
@@ -575,6 +906,7 @@ public class DashboardController {
 
                 exception.getClass().getSimpleName()
         );
+
 
         return errorResponse(
 
@@ -590,11 +922,38 @@ public class DashboardController {
         );
     }
 
-    /* ==========================================
-       14. FINANCIAL SUMMARY DTO
 
-       BigDecimal is used instead of double
-       for monetary values.
+    /* ==========================================
+       18. ACCOUNT SUMMARY DTO
+       ========================================== */
+
+    public record AccountSummary(
+
+            BigDecimal totalBalance,
+
+            BigDecimal savingsBalance,
+
+            BigDecimal currentBalance,
+
+            long totalAccounts,
+
+            long activeAccounts,
+
+            long frozenAccounts,
+
+            long closedAccounts,
+
+            long savingsAccounts,
+
+            long currentAccounts,
+
+            String currency
+
+    ) {}
+
+
+    /* ==========================================
+       19. FINANCIAL SUMMARY DTO
        ========================================== */
 
     public record FinancialSummary(
@@ -613,8 +972,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       15. RECENT TRANSACTION DTO
+       20. RECENT TRANSACTION DTO
        ========================================== */
 
     public record TransactionSummary(
@@ -635,11 +995,9 @@ public class DashboardController {
 
     ) {}
 
-    /* ==========================================
-       16. VIRTUAL DEBIT CARD DTO
 
-       Never expose full card number,
-       PIN or CVV through the dashboard.
+    /* ==========================================
+       21. VIRTUAL DEBIT CARD DTO
        ========================================== */
 
     public record DebitCardSummary(
@@ -656,8 +1014,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       17. CASH FLOW ANALYTICS DTO
+       22. CASH FLOW ANALYTICS DTO
        ========================================== */
 
     public record CashFlowPoint(
@@ -670,8 +1029,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       18. SPENDING BREAKDOWN DTO
+       23. SPENDING BREAKDOWN DTO
        ========================================== */
 
     public record SpendingCategory(
@@ -682,8 +1042,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       19. SERVICE AVAILABILITY DTO
+       24. SERVICE AVAILABILITY DTO
        ========================================== */
 
     public record ServiceAvailability(
@@ -704,8 +1065,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       20. COMPLETE DASHBOARD DATA DTO
+       25. COMPLETE DASHBOARD DATA DTO
        ========================================== */
 
     public record DashboardData(
@@ -726,12 +1088,15 @@ public class DashboardController {
 
             List<CashFlowPoint> cashFlow,
 
-            List<SpendingCategory> spendingBreakdown
+            List<SpendingCategory> spendingBreakdown,
+
+            AccountSummary accountSummary
 
     ) {}
 
+
     /* ==========================================
-       21. DASHBOARD RESPONSE DTO
+       26. DASHBOARD RESPONSE DTO
        ========================================== */
 
     public record DashboardResponse(
@@ -750,8 +1115,9 @@ public class DashboardController {
 
     ) {}
 
+
     /* ==========================================
-       22. ERROR RESPONSE DTO
+       27. ERROR RESPONSE DTO
        ========================================== */
 
     public record ErrorResponse(
