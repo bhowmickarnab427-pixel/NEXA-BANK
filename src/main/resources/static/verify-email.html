@@ -1,0 +1,522 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="NEXA BANK Secure Email Verification">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <meta name="referrer"
+          content="no-referrer">
+
+    <meta name="theme-color"
+          content="#090e1a">
+
+    <title>Email Verification | NEXA BANK</title>
+
+    <!-- EMAIL VERIFICATION STYLESHEET -->
+
+    <link rel="stylesheet"
+          href="/css/verify-email.css">
+
+    <!-- FONT AWESOME ICONS -->
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <!-- EMAIL VERIFICATION JAVASCRIPT -->
+
+    <script src="/js/verify-email.js" defer></script>
+
+</head>
+
+<body>
+
+    <!-- ==================================
+         ANIMATED BACKGROUND
+    =================================== -->
+
+    <div class="background-effects"
+         aria-hidden="true">
+
+        <div class="glow glow-one"></div>
+
+        <div class="glow glow-two"></div>
+
+        <div class="glow glow-three"></div>
+
+        <div class="background-grid"></div>
+
+    </div>
+
+    <!-- ==================================
+         HEADER
+    =================================== -->
+
+    <header class="main-header">
+
+        <a href="/index.html"
+           class="brand"
+           aria-label="NEXA BANK Home">
+
+            <div class="brand-logo">N</div>
+
+            <div class="brand-details">
+
+                <span class="brand-name">
+                    NEXA BANK
+                </span>
+
+                <span class="brand-tagline">
+                    NEXT GENERATION BANKING
+                </span>
+
+            </div>
+
+        </a>
+
+        <div class="security-badge">
+
+            <i class="fa-solid fa-shield-halved"
+               aria-hidden="true"></i>
+
+            <span>Account Verification</span>
+
+        </div>
+
+    </header>
+
+    <!-- ==================================
+         MAIN VERIFICATION CONTAINER
+    =================================== -->
+
+    <main class="verification-container">
+
+        <section class="verification-card"
+                 id="verificationCard"
+                 aria-label="Email verification">
+
+            <!-- ==========================
+                 CARD BRAND
+            =========================== -->
+
+            <div class="card-brand">
+
+                <div class="card-logo">N</div>
+
+                <p class="card-tagline">
+                    SMART. SECURE. SEAMLESS.
+                </p>
+
+            </div>
+
+            <!-- ==========================
+                 CONFIRMATION STATE
+            =========================== -->
+
+            <div class="verification-state"
+                 id="confirmationState">
+
+                <div class="verification-icon email-icon">
+
+                    <i class="fa-solid fa-envelope-circle-check"
+                       aria-hidden="true"></i>
+
+                </div>
+
+                <span class="section-label">
+
+                    ACCOUNT SECURITY
+
+                </span>
+
+                <h1>Verify Your Email</h1>
+
+                <p class="state-description">
+
+                    Confirm your email address to
+                    complete your NEXA BANK account
+                    verification.
+
+                </p>
+
+                <div class="information-box">
+
+                    <i class="fa-solid fa-circle-info"
+                       aria-hidden="true"></i>
+
+                    <div>
+
+                        <h3>One-Time Verification Link</h3>
+
+                        <p>
+
+                            This verification link is
+                            valid for 15 minutes and
+                            can only be used once.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="primary-button"
+                        id="verifyEmailBtn"
+                        disabled>
+
+                    <i class="fa-solid fa-shield-halved"
+                       aria-hidden="true"></i>
+
+                    <span>Verify Email Address</span>
+
+                    <i class="fa-solid fa-arrow-right"
+                       aria-hidden="true"></i>
+
+                </button>
+
+                <p class="security-note">
+
+                    <i class="fa-solid fa-lock"
+                       aria-hidden="true"></i>
+
+                    No password or OTP is required
+                    on this page.
+
+                </p>
+
+            </div>
+
+            <!-- ==========================
+                 LOADING STATE
+            =========================== -->
+
+            <div class="verification-state"
+                 id="loadingState"
+                 aria-live="polite"
+                 hidden>
+
+                <div class="loading-container">
+
+                    <div class="loading-spinner"
+                         aria-hidden="true"></div>
+
+                    <div class="loading-icon">
+
+                        <i class="fa-solid fa-shield-halved"
+                           aria-hidden="true"></i>
+
+                    </div>
+
+                </div>
+
+                <span class="section-label">
+
+                    VERIFICATION IN PROGRESS
+
+                </span>
+
+                <h1>Verifying Your Email</h1>
+
+                <p class="state-description">
+
+                    Please wait while we validate
+                    your verification link.
+
+                </p>
+
+                <div class="loading-progress"
+                     role="progressbar"
+                     aria-label="Verifying email">
+
+                    <div class="loading-progress-bar"></div>
+
+                </div>
+
+                <p class="security-note">
+
+                    Please do not close this page.
+
+                </p>
+
+            </div>
+
+            <!-- ==========================
+                 SUCCESS STATE
+            =========================== -->
+
+            <div class="verification-state"
+                 id="successState"
+                 aria-live="polite"
+                 hidden>
+
+                <div class="verification-icon success-icon">
+
+                    <i class="fa-solid fa-circle-check"
+                       aria-hidden="true"></i>
+
+                </div>
+
+                <span class="section-label success-label">
+
+                    VERIFICATION SUCCESSFUL
+
+                </span>
+
+                <h1>Email Verified!</h1>
+
+                <p class="state-description">
+
+                    Your email address has been
+                    successfully verified.
+
+                </p>
+
+                <div class="verification-checklist">
+
+                    <div class="checklist-item">
+
+                        <i class="fa-solid fa-circle-check"
+                           aria-hidden="true"></i>
+
+                        <span>Mobile Number Verified</span>
+
+                    </div>
+
+                    <div class="checklist-item">
+
+                        <i class="fa-solid fa-circle-check"
+                           aria-hidden="true"></i>
+
+                        <span>Email Address Verified</span>
+
+                    </div>
+
+                    <div class="checklist-item">
+
+                        <i class="fa-solid fa-circle-check"
+                           aria-hidden="true"></i>
+
+                        <span>Account Verification Complete</span>
+
+                    </div>
+
+                </div>
+
+                <div class="information-box success-box">
+
+                    <i class="fa-solid fa-circle-info"
+                       aria-hidden="true"></i>
+
+                    <p>
+
+                        Return to your original login
+                        tab and select
+                        <strong>
+                            I Have Verified My Email
+                        </strong>
+                        to complete your login.
+
+                    </p>
+
+                </div>
+
+                <a href="/login.html"
+                   class="primary-button"
+                   id="successLoginBtn">
+
+                    <i class="fa-solid fa-right-to-bracket"
+                       aria-hidden="true"></i>
+
+                    Start a New Login
+
+                    <i class="fa-solid fa-arrow-right"
+                       aria-hidden="true"></i>
+
+                </a>
+
+            </div>
+
+            <!-- ==========================
+                 ERROR STATE
+            =========================== -->
+
+            <div class="verification-state"
+                 id="errorState"
+                 role="alert"
+                 hidden>
+
+                <div class="verification-icon error-icon">
+
+                    <i class="fa-solid fa-circle-exclamation"
+                       aria-hidden="true"></i>
+
+                </div>
+
+                <span class="section-label error-label">
+
+                    VERIFICATION UNSUCCESSFUL
+
+                </span>
+
+                <h1 id="errorTitle">
+
+                    Verification Failed
+
+                </h1>
+
+                <p class="state-description"
+                   id="errorMessage">
+
+                    This verification link may be
+                    invalid, expired or already used.
+
+                </p>
+
+                <div class="information-box error-box">
+
+                    <i class="fa-solid fa-triangle-exclamation"
+                       aria-hidden="true"></i>
+
+                    <div>
+
+                        <h3>What should you do?</h3>
+
+                        <p>
+
+                            Return to your original login
+                            tab and request a new
+                            verification email.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <button type="button"
+                        class="primary-button"
+                        id="retryVerificationBtn"
+                        hidden>
+
+                    <i class="fa-solid fa-rotate-right"
+                       aria-hidden="true"></i>
+
+                    Try Again
+
+                </button>
+
+                <a href="/login.html"
+                   class="secondary-button">
+
+                    <i class="fa-solid fa-arrow-left"
+                       aria-hidden="true"></i>
+
+                    Start a New Login
+
+                </a>
+
+            </div>
+
+            <!-- ==========================
+                 DYNAMIC STATUS MESSAGE
+            =========================== -->
+
+            <p id="verificationMessage"
+               class="verification-message"
+               role="status"
+               aria-live="polite"></p>
+
+            <!-- ==========================
+                 JAVASCRIPT DISABLED
+            =========================== -->
+
+            <noscript>
+
+                <div class="information-box error-box">
+
+                    JavaScript is required to verify
+                    your email address. Please enable
+                    JavaScript and reload this page.
+
+                </div>
+
+            </noscript>
+
+            <!-- ==========================
+                 SECURITY FOOTER
+            =========================== -->
+
+            <div class="card-footer">
+
+                <div class="footer-divider"></div>
+
+                <div class="security-features">
+
+                    <span>
+
+                        <i class="fa-solid fa-key"
+                           aria-hidden="true"></i>
+
+                        One-Time Token
+
+                    </span>
+
+                    <span>
+
+                        <i class="fa-solid fa-user-shield"
+                           aria-hidden="true"></i>
+
+                        Account Protection
+
+                    </span>
+
+                </div>
+
+                <p>
+
+                    NEXA BANK Authentication System
+
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ==================================
+         MAIN FOOTER
+    =================================== -->
+
+    <footer class="main-footer">
+
+        <p>
+
+            &copy; 2026 NEXA BANK.
+            All rights reserved.
+
+        </p>
+
+        <p class="disclaimer">
+
+            Educational Banking Simulation.
+            Not a real financial institution.
+
+        </p>
+
+    </footer>
+
+</body>
+
+</html>
