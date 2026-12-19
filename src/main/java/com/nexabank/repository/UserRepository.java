@@ -305,6 +305,45 @@ public interface UserRepository
 
     );
 
+// ======================================
+// 24. FIND USER BY EMAIL WITH WRITE LOCK
+// ======================================
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("""
+    SELECT u
+    FROM User u
+    WHERE LOWER(u.email) = LOWER(:email)
+    """)
+List<User> findByEmailForUpdate(
+        @Param("email") String email
+);
+
+// ======================================
+// 25. FIND EMAIL OTP LOGIN ELIGIBLE USER
+// ======================================
+
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("""
+    SELECT u
+    FROM User u
+    WHERE LOWER(u.email) = LOWER(:email)
+    AND u.emailVerified = true
+    AND u.termsAccepted = true
+    AND u.accountStatus = :accountStatus
+    """)
+List<User> findEmailLoginEligibleUsersForUpdate(
+        @Param("email") String email,
+        @Param("accountStatus")
+        User.AccountStatus accountStatus
+);
+
+// ======================================
+// 26. COUNT USERS BY EMAIL ADDRESS
+// ======================================
+
+long countByEmailIgnoreCase(String email);
+
 }
 
 // ==========================================
