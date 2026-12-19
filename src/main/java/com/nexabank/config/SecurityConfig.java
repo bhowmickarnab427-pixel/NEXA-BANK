@@ -1,46 +1,232 @@
 
 package com.nexabank.config;
 
+// ==========================================
+// NEXA BANK - SPRING SECURITY CONFIGURATION
+// ==========================================
+
+import com.nexabank.model.User;
+import com.nexabank.repository.UserRepository;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import org.springframework.security.config.annotation.web
-        .builders.HttpSecurity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 
-import org.springframework.security.config.annotation.web
-        .configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 
-import org.springframework.security.config.annotation.web
-        .configurers.AbstractHttpConfigurer;
-
-import org.springframework.security.config.http
-        .SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
-import org.springframework.security.web.context
-        .HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 
-import org.springframework.security.web.csrf
-        .HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
-import org.springframework.security.web.savedrequest
-        .NullRequestCache;
-
-import org.springframework.http.HttpMethod;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-
-// ==========================================
-// NEXA BANK - SECURITY CONFIGURATION
-// ==========================================
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    // ======================================
+    // SECURITY CONFIGURATION
+    // ======================================
+
+    private static final String LOGIN_PAGE =
+        "/login.html";
+
+    private static final String DASHBOARD_PAGE =
+        "/dashboard.html";
+
+    private static final String LOGOUT_URL =
+        "/api/auth/logout";
+
+    // ======================================
+    // PUBLIC PAGE ACCESS
+    // ======================================
+
+    private static final String[] PUBLIC_PAGES = {
+
+        "/",
+
+        "/index.html",
+
+        "/login.html",
+
+        "/verify-email.html",
+
+        "/favicon.ico"
+
+    };
+
+    // ======================================
+    // PUBLIC STATIC RESOURCES
+    // ======================================
+
+    private static final String[] PUBLIC_RESOURCES = {
+
+        "/css/**",
+
+        "/js/**",
+
+        "/images/**",
+
+        "/assets/**",
+
+        "/fonts/**"
+
+    };
+
+    // ======================================
+    // PUBLIC AUTHENTICATION ENDPOINTS
+    // ======================================
+
+    private static final String[] PUBLIC_AUTH_APIS = {
+
+        "/api/auth/send-otp",
+
+        "/api/auth/resend-otp",
+
+        "/api/auth/verify-otp",
+
+        "/api/auth/verify-email",
+
+        "/api/auth/resend-email",
+
+        "/api/auth/complete-login"
+
+    };
+
+    // ======================================
+    // PROTECTED USER PAGES
+    // ======================================
+
+    private static final String[] USER_PAGES = {
+
+        "/dashboard.html",
+
+        "/accounts.html",
+
+        "/transactions.html",
+
+        "/transfer.html",
+
+        "/deposit.html",
+
+        "/withdraw.html",
+
+        "/cards.html",
+
+        "/profile.html",
+
+        "/settings.html",
+
+        "/analytics.html",
+
+        "/support.html"
+
+    };
+
+    // ======================================
+    // PROTECTED USER API ENDPOINTS
+    // ======================================
+
+    private static final String[] USER_APIS = {
+
+        "/api/user/**",
+
+        "/api/accounts/**",
+
+        "/api/transactions/**",
+
+        "/api/transfers/**",
+
+        "/api/deposits/**",
+
+        "/api/withdrawals/**",
+
+        "/api/cards/**",
+
+        "/api/profile/**",
+
+        "/api/settings/**",
+
+        "/api/analytics/**",
+
+        "/api/support/**"
+
+    };
+
+    // ======================================
+    // ADMIN ACCESS
+    // ======================================
+
+    private static final String[] ADMIN_RESOURCES = {
+
+        "/admin.html",
+
+        "/admin/**",
+
+        "/api/admin/**"
+
+    };
+
+    // ======================================
+    // CONTENT SECURITY POLICY
+    // ======================================
+
+    private static final String CONTENT_SECURITY_POLICY =
+
+        "default-src 'self'; " +
+
+        "script-src 'self' https://cdn.jsdelivr.net; " +
+
+        "style-src 'self' " +
+        "https://cdnjs.cloudflare.com " +
+        "https://fonts.googleapis.com; " +
+
+        "font-src 'self' " +
+        "https://cdnjs.cloudflare.com " +
+        "https://fonts.gstatic.com; " +
+
+        "img-src 'self' data:; " +
+
+        "connect-src 'self'; " +
+
+        "object-src 'none'; " +
+
+        "frame-src 'none'; " +
+
+        "frame-ancestors 'none'; " +
+
+        "base-uri 'self'; " +
+
+        "form-action 'self'; " +
+
+        "worker-src 'self'; " +
+
+        "manifest-src 'self';";
 
     // ======================================
     // SECURITY CONTEXT REPOSITORY
@@ -48,9 +234,17 @@ public class SecurityConfig {
 
     @Bean
     public HttpSessionSecurityContextRepository
-    securityContextRepository() {
+        securityContextRepository() {
 
-        return new HttpSessionSecurityContextRepository();
+        HttpSessionSecurityContextRepository repository =
+
+            new HttpSessionSecurityContextRepository();
+
+        repository.setAllowSessionCreation(true);
+
+        repository.setDisableUrlRewriting(true);
+
+        return repository;
 
     }
 
@@ -60,14 +254,19 @@ public class SecurityConfig {
 
     @Bean
     public HttpSessionCsrfTokenRepository
-    csrfTokenRepository() {
+        csrfTokenRepository() {
 
         HttpSessionCsrfTokenRepository repository =
-                new HttpSessionCsrfTokenRepository();
 
-        repository.setHeaderName("X-CSRF-TOKEN");
+            new HttpSessionCsrfTokenRepository();
 
-        repository.setParameterName("_csrf");
+        repository.setHeaderName(
+            "X-CSRF-TOKEN"
+        );
+
+        repository.setParameterName(
+            "_csrf"
+        );
 
         return repository;
 
@@ -79,426 +278,788 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
+
+        HttpSecurity http,
+
+        UserRepository userRepository,
+
+        HttpSessionSecurityContextRepository
+            securityContextRepository,
+
+        HttpSessionCsrfTokenRepository
+            csrfTokenRepository
+
     ) throws Exception {
 
-        http
+        // ==================================
+        // 1. DISABLE PASSWORD-BASED LOGIN
+        // ==================================
 
-            // ==================================
-            // DISABLE DEFAULT PASSWORD LOGIN
-            // ==================================
+        http.formLogin(
+            AbstractHttpConfigurer::disable
+        );
 
-            .formLogin(
-                    AbstractHttpConfigurer::disable
+        http.httpBasic(
+            AbstractHttpConfigurer::disable
+        );
+
+        http.rememberMe(
+            AbstractHttpConfigurer::disable
+        );
+
+        // ==================================
+        // 2. SECURITY CONTEXT MANAGEMENT
+        // ==================================
+
+        http.securityContext(context -> context
+
+            .securityContextRepository(
+                securityContextRepository
             )
 
-            .httpBasic(
-                    AbstractHttpConfigurer::disable
+            .requireExplicitSave(true)
+
+        );
+
+        // ==================================
+        // 3. CSRF PROTECTION
+        // ==================================
+
+        XorCsrfTokenRequestAttributeHandler
+            csrfRequestHandler =
+
+                new XorCsrfTokenRequestAttributeHandler();
+
+        http.csrf(csrf -> csrf
+
+            .csrfTokenRepository(
+                csrfTokenRepository
             )
 
-            .rememberMe(
-                    AbstractHttpConfigurer::disable
+            .csrfTokenRequestHandler(
+                csrfRequestHandler
             )
 
-            // ==================================
-            // SECURITY CONTEXT CONFIGURATION
-            // ==================================
+        );
 
-            .securityContext(context -> context
+        // ==================================
+        // 4. REQUEST CACHE
+        // ==================================
 
-                    .securityContextRepository(
-                            securityContextRepository()
-                    )
+        http.requestCache(cache -> cache
 
-                    .requireExplicitSave(true)
-
+            .requestCache(
+                new NullRequestCache()
             )
 
-            // ==================================
-            // ENABLE CSRF PROTECTION
-            // ==================================
+        );
 
-            .csrf(csrf -> csrf
+        // ==================================
+        // 5. SESSION MANAGEMENT
+        // ==================================
 
-                    .csrfTokenRepository(
-                            csrfTokenRepository()
-                    )
+        http.sessionManagement(session -> session
 
+            .sessionCreationPolicy(
+                SessionCreationPolicy.IF_REQUIRED
             )
 
-            // ==================================
-            // REQUEST CACHE CONFIGURATION
-            // ==================================
+            .sessionFixation(fixation ->
 
-            .requestCache(cache -> cache
-
-                    .requestCache(
-                            new NullRequestCache()
-                    )
-
-            )
-
-            // ==================================
-            // PAGE AND API AUTHORIZATION
-            // ==================================
-
-            .authorizeHttpRequests(auth -> auth
-
-                    // Public frontend pages
-
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/",
-                            "/index.html",
-                            "/login.html",
-                            "/verify-email.html",
-                            "/favicon.ico"
-                    ).permitAll()
-
-                    // Public CSS and JavaScript
-
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/css/**",
-                            "/js/**",
-                            "/images/**",
-                            "/assets/**",
-                            "/fonts/**"
-                    ).permitAll()
-
-                    // Public CSRF endpoint
-
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/api/auth/csrf"
-                    ).permitAll()
-
-                    // OTP and verification endpoints
-
-                    .requestMatchers(
-                            HttpMethod.POST,
-                            "/api/auth/send-otp",
-                            "/api/auth/resend-otp",
-                            "/api/auth/verify-otp",
-                            "/api/auth/verify-email",
-                            "/api/auth/resend-email",
-                            "/api/auth/complete-login"
-                    ).permitAll()
-
-                    // Educational system health API
-
-                    .requestMatchers(
-                            HttpMethod.GET,
-                            "/api/status"
-                    ).permitAll()
-
-                    // Admin-only pages and APIs
-
-                    .requestMatchers(
-                            "/admin.html",
-                            "/admin/**",
-                            "/api/admin/**"
-                    ).hasRole("ADMIN")
-
-                    // Protected banking pages
-
-                    .requestMatchers(
-                            "/dashboard.html",
-                            "/accounts.html",
-                            "/transactions.html",
-                            "/transfer.html",
-                            "/cards.html",
-                            "/profile.html",
-                            "/settings.html",
-                            "/analytics.html",
-                            "/support.html"
-                    ).hasAnyRole("USER", "ADMIN")
-
-                    // Protected banking APIs
-
-                    .requestMatchers(
-                            "/api/user/**",
-                            "/api/accounts/**",
-                            "/api/transactions/**",
-                            "/api/transfers/**",
-                            "/api/cards/**",
-                            "/api/profile/**",
-                            "/api/analytics/**",
-                            "/api/support/**"
-                    ).hasAnyRole("USER", "ADMIN")
-
-                    // Logout requires authentication
-
-                    .requestMatchers(
-                            HttpMethod.POST,
-                            "/api/auth/logout"
-                    ).authenticated()
-
-                    // Deny unknown routes by default
-
-                    .anyRequest().denyAll()
+                fixation.changeSessionId()
 
             )
 
-            // ==================================
-            // SESSION MANAGEMENT
-            // ==================================
+        );
 
-            .sessionManagement(session -> session
+        // ==================================
+        // 6. AUTHORIZATION RULES
+        // ==================================
 
-                    .sessionCreationPolicy(
-                            SessionCreationPolicy.IF_REQUIRED
-                    )
+        http.authorizeHttpRequests(auth -> auth
 
-                    .sessionFixation(fixation ->
-                            fixation.changeSessionId()
-                    )
+            // Public HTML pages.
+
+            .requestMatchers(
+                HttpMethod.GET,
+                PUBLIC_PAGES
+            )
+            .permitAll()
+
+            // Public CSS, JS, images and fonts.
+
+            .requestMatchers(
+                HttpMethod.GET,
+                PUBLIC_RESOURCES
+            )
+            .permitAll()
+
+            .requestMatchers(
+                HttpMethod.HEAD,
+                PUBLIC_RESOURCES
+            )
+            .permitAll()
+
+            // Public CSRF token endpoint.
+
+            .requestMatchers(
+
+                HttpMethod.GET,
+
+                "/api/auth/csrf",
+
+                "/api/status"
+
+            )
+            .permitAll()
+
+            // OTP and email verification APIs.
+            // CSRF protection remains enabled.
+
+            .requestMatchers(
+
+                HttpMethod.POST,
+
+                PUBLIC_AUTH_APIS
+
+            )
+            .permitAll()
+
+            // Logout endpoint.
+
+            .requestMatchers(
+
+                HttpMethod.POST,
+
+                LOGOUT_URL
+
+            )
+            .authenticated()
+
+            // Admin-only pages and APIs.
+
+            .requestMatchers(
+                ADMIN_RESOURCES
+            )
+            .hasRole("ADMIN")
+
+            // Authenticated banking pages.
+
+            .requestMatchers(
+                HttpMethod.GET,
+                USER_PAGES
+            )
+            .hasAnyRole(
+                "USER",
+                "ADMIN"
+            )
+
+            // Authenticated banking APIs.
+
+            .requestMatchers(
+                USER_APIS
+            )
+            .hasAnyRole(
+                "USER",
+                "ADMIN"
+            )
+
+            // Block every unknown endpoint.
+
+            .anyRequest()
+            .denyAll()
+
+        );
+
+        // ==================================
+        // 7. ACCOUNT STATUS VALIDATION
+        // ==================================
+
+        http.addFilterBefore(
+
+            new AccountStatusFilter(
+                userRepository
+            ),
+
+            AuthorizationFilter.class
+
+        );
+
+        // ==================================
+        // 8. SECURE LOGOUT
+        // ==================================
+
+        http.logout(logout -> logout
+
+            .logoutUrl(
+                LOGOUT_URL
+            )
+
+            .invalidateHttpSession(true)
+
+            .clearAuthentication(true)
+
+            .deleteCookies("JSESSIONID")
+
+            .logoutSuccessHandler(
+
+                (request, response, authentication) -> {
+
+                    writeJson(
+
+                        response,
+
+                        HttpServletResponse.SC_OK,
+
+                        """
+                        {
+                            "success": true,
+                            "message": "Logged out successfully.",
+                            "redirect": "/login.html"
+                        }
+                        """
+
+                    );
+
+                }
 
             )
 
-            // ==================================
-            // SECURE LOGOUT
-            // ==================================
+        );
 
-            .logout(logout -> logout
+        // ==================================
+        // 9. AUTHENTICATION ERROR HANDLING
+        // ==================================
 
-                    .logoutUrl("/api/auth/logout")
+        http.exceptionHandling(exception -> exception
 
-                    .invalidateHttpSession(true)
+            .authenticationEntryPoint(
 
-                    .clearAuthentication(true)
+                (request, response, authException) -> {
 
-                    .deleteCookies("JSESSIONID")
+                    handleUnauthenticated(
 
-                    .logoutSuccessHandler(
-                            (request, response, authentication) -> {
+                        request,
 
-                                writeJsonResponse(
-                                        response,
-                                        HttpServletResponse.SC_OK,
-                                        """
-                                        {
-                                            "success": true,
-                                            "message": "Logout successful.",
-                                            "redirect": "/login.html"
-                                        }
-                                        """
-                                );
+                        response
 
+                    );
+
+                }
+
+            )
+
+            .accessDeniedHandler(
+
+                (request, response, deniedException) -> {
+
+                    if (isApiRequest(request)) {
+
+                        writeJson(
+
+                            response,
+
+                            HttpServletResponse.SC_FORBIDDEN,
+
+                            """
+                            {
+                                "success": false,
+                                "message": "Access denied or invalid security token."
                             }
-                    )
+                            """
+
+                        );
+
+                    } else {
+
+                        response.setStatus(
+
+                            HttpServletResponse.SC_FORBIDDEN
+
+                        );
+
+                        response.setContentType(
+                            "text/plain;charset=UTF-8"
+                        );
+
+                        response.getWriter().write(
+                            "Access denied."
+                        );
+
+                    }
+
+                }
 
             )
 
-            // ==================================
-            // UNAUTHORIZED ACCESS HANDLING
-            // ==================================
+        );
 
-            .exceptionHandling(exception -> exception
+        // ==================================
+        // 10. SECURITY HEADERS
+        // ==================================
 
-                    .authenticationEntryPoint(
-                            (request, response, error) -> {
+        http.headers(headers -> headers
 
-                                if (isApiRequest(request)) {
+            // Prevent MIME type sniffing.
 
-                                    writeJsonResponse(
-                                            response,
-                                            HttpServletResponse
-                                                    .SC_UNAUTHORIZED,
-                                            """
-                                            {
-                                                "success": false,
-                                                "message": "Authentication required."
-                                            }
-                                            """
-                                    );
+            .contentTypeOptions(options -> {})
 
-                                } else {
+            // Prevent clickjacking.
 
-                                    response.sendRedirect(
-                                            request.getContextPath()
-                                            + "/login.html"
-                                    );
+            .frameOptions(frame ->
 
-                                }
-
-                            }
-                    )
-
-                    // Access denied and CSRF errors
-
-                    .accessDeniedHandler(
-                            (request, response, error) -> {
-
-                                if (isApiRequest(request)) {
-
-                                    writeJsonResponse(
-                                            response,
-                                            HttpServletResponse
-                                                    .SC_FORBIDDEN,
-                                            """
-                                            {
-                                                "success": false,
-                                                "message": "Access denied or invalid security token."
-                                            }
-                                            """
-                                    );
-
-                                } else {
-
-                                    response.sendError(
-                                            HttpServletResponse
-                                                    .SC_FORBIDDEN
-                                    );
-
-                                }
-
-                            }
-                    )
+                frame.deny()
 
             )
 
-            // ==================================
-            // HTTP SECURITY HEADERS
-            // ==================================
+            // Prevent sensitive page caching.
 
-            .headers(headers -> headers
+            .cacheControl(cache -> {})
 
-                    // Prevent MIME type sniffing
+            // HTTPS security.
 
-                    .contentTypeOptions(options -> {})
+            .httpStrictTransportSecurity(hsts -> hsts
 
-                    // Prevent clickjacking
+                .includeSubDomains(true)
 
-                    .frameOptions(frame ->
-                            frame.deny()
-                    )
+                .maxAgeInSeconds(31536000)
 
-                    // Prevent sensitive response caching
+            )
 
-                    .cacheControl(cache -> {})
+            // Prevent referrer information leakage.
 
-                    // HTTPS transport security
+            .referrerPolicy(referrer -> referrer
 
-                    .httpStrictTransportSecurity(hsts -> hsts
+                .policy(
 
-                            .includeSubDomains(true)
+                    ReferrerPolicyHeaderWriter
+                        .ReferrerPolicy.NO_REFERRER
 
-                            .maxAgeInSeconds(31536000)
+                )
 
-                    )
+            )
 
-                    // Referrer privacy
+            // Restrict browser permissions.
 
-                    .referrerPolicy(referrer -> referrer
+            .permissionsPolicyHeader(policy -> policy
 
-                            .policy(
-                                org.springframework.security.web
-                                .header.writers
-                                .ReferrerPolicyHeaderWriter
-                                .ReferrerPolicy.NO_REFERRER
-                            )
+                .policy(
 
-                    )
+                    "camera=(), " +
 
-                    // Browser permissions
+                    "microphone=(), " +
 
-                    .permissionsPolicy(permissions ->
+                    "geolocation=(), " +
 
-                            permissions.policy(
-                                    "camera=(), "
-                                    + "microphone=(), "
-                                    + "geolocation=(), "
-                                    + "payment=()"
-                            )
+                    "payment=(), " +
 
-                    )
+                    "usb=()"
 
-                    // Content Security Policy
+                )
 
-                    .contentSecurityPolicy(csp ->
+            )
 
-                            csp.policyDirectives(
+            // Content Security Policy.
 
-                                    "default-src 'self'; "
+            .contentSecurityPolicy(csp -> csp
 
-                                    + "script-src 'self' "
-                                    + "https://cdn.jsdelivr.net; "
+                .policyDirectives(
+                    CONTENT_SECURITY_POLICY
+                )
 
-                                    + "style-src 'self' "
-                                    + "https://cdnjs.cloudflare.com "
-                                    + "https://fonts.googleapis.com; "
+            )
 
-                                    + "font-src 'self' "
-                                    + "https://cdnjs.cloudflare.com "
-                                    + "https://fonts.gstatic.com; "
+        );
 
-                                    + "img-src 'self' data:; "
-
-                                    + "connect-src 'self'; "
-
-                                    + "object-src 'none'; "
-
-                                    + "frame-ancestors 'none'; "
-
-                                    + "base-uri 'self'; "
-
-                                    + "form-action 'self';"
-
-                            )
-
-                    )
-
-            );
+        // ==================================
+        // 11. BUILD SECURITY FILTER CHAIN
+        // ==================================
 
         return http.build();
 
     }
 
     // ======================================
-    // CHECK WHETHER REQUEST IS AN API REQUEST
+    // CHECK API REQUEST
     // ======================================
 
-    private boolean isApiRequest(
-            HttpServletRequest request
+    private static boolean isApiRequest(
+
+        HttpServletRequest request
+
     ) {
 
-        String path = request.getRequestURI();
+        String path = request.getRequestURI()
 
-        String contextPath = request.getContextPath();
+            .substring(
+                request.getContextPath().length()
+            );
 
-        return path.startsWith(
-                contextPath + "/api/"
-        );
+        return path.startsWith("/api/");
 
     }
 
     // ======================================
-    // JSON SECURITY RESPONSE
+    // WRITE SECURE JSON RESPONSE
     // ======================================
 
-    private void writeJsonResponse(
-            HttpServletResponse response,
-            int status,
-            String body
+    private static void writeJson(
+
+        HttpServletResponse response,
+
+        int status,
+
+        String json
+
     ) throws IOException {
 
         response.setStatus(status);
 
         response.setContentType(
-                "application/json"
+            MediaType.APPLICATION_JSON_VALUE
         );
 
         response.setCharacterEncoding(
-                "UTF-8"
+            StandardCharsets.UTF_8.name()
         );
 
         response.setHeader(
-                "Cache-Control",
-                "no-store"
+
+            "Cache-Control",
+
+            "no-store, no-cache, must-revalidate"
+
         );
 
-        response.getWriter().write(body);
+        response.setHeader(
+            "Pragma",
+            "no-cache"
+        );
+
+        response.getWriter().write(json);
+
+    }
+
+    // ======================================
+    // HANDLE UNAUTHENTICATED REQUEST
+    // ======================================
+
+    private static void handleUnauthenticated(
+
+        HttpServletRequest request,
+
+        HttpServletResponse response
+
+    ) throws IOException {
+
+        if (isApiRequest(request)) {
+
+            writeJson(
+
+                response,
+
+                HttpServletResponse.SC_UNAUTHORIZED,
+
+                """
+                {
+                    "success": false,
+                    "authenticated": false,
+                    "message": "Authentication required. Please login again."
+                }
+                """
+
+            );
+
+        } else {
+
+            response.sendRedirect(
+
+                request.getContextPath()
+                    + LOGIN_PAGE
+
+            );
+
+        }
+
+    }
+
+    // ======================================
+    // ACCOUNT STATUS SECURITY FILTER
+    // ======================================
+
+    private static final class AccountStatusFilter
+
+            extends OncePerRequestFilter {
+
+        private final UserRepository userRepository;
+
+        private AccountStatusFilter(
+
+            UserRepository userRepository
+
+        ) {
+
+            this.userRepository =
+                userRepository;
+
+        }
+
+        // ==================================
+        // SKIP STATIC RESOURCE REQUESTS
+        // ==================================
+
+        @Override
+        protected boolean shouldNotFilter(
+
+            HttpServletRequest request
+
+        ) {
+
+            String path = request.getRequestURI()
+
+                .substring(
+                    request.getContextPath().length()
+                );
+
+            return path.startsWith("/css/")
+
+                || path.startsWith("/js/")
+
+                || path.startsWith("/images/")
+
+                || path.startsWith("/assets/")
+
+                || path.startsWith("/fonts/")
+
+                || path.equals("/favicon.ico");
+
+        }
+
+        // ==================================
+        // VALIDATE CURRENT USER SESSION
+        // ==================================
+
+        @Override
+        protected void doFilterInternal(
+
+            HttpServletRequest request,
+
+            HttpServletResponse response,
+
+            FilterChain filterChain
+
+        ) throws ServletException, IOException {
+
+            Authentication authentication =
+
+                SecurityContextHolder
+
+                    .getContext()
+
+                    .getAuthentication();
+
+            // Allow unauthenticated requests
+            // to continue to authorization rules.
+
+            if (
+
+                authentication == null
+
+                || !authentication.isAuthenticated()
+
+                || authentication instanceof
+                    AnonymousAuthenticationToken
+
+            ) {
+
+                filterChain.doFilter(
+
+                    request,
+
+                    response
+
+                );
+
+                return;
+
+            }
+
+            // Authentication principal is
+            // the verified mobile number.
+
+            String mobile =
+                authentication.getName();
+
+            Optional<User> currentUser;
+
+            try {
+
+                currentUser =
+
+                    userRepository.findByMobile(
+                        mobile
+                    );
+
+            } catch (RuntimeException exception) {
+
+                // Fail closed if account status
+                // cannot be checked.
+
+                writeJson(
+
+                    response,
+
+                    HttpServletResponse
+                        .SC_SERVICE_UNAVAILABLE,
+
+                    """
+                    {
+                        "success": false,
+                        "message": "Account verification is temporarily unavailable."
+                    }
+                    """
+
+                );
+
+                return;
+
+            }
+
+            // Reject deleted or blocked accounts.
+
+            if (
+
+                currentUser.isEmpty()
+
+                || !currentUser.get().canLogin()
+
+            ) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+
+                    request,
+
+                    response
+
+                );
+
+                return;
+
+            }
+
+            User user = currentUser.get();
+
+            // Verify that the session role still
+            // matches the current database role.
+
+            String expectedRole =
+
+                "ROLE_" + user.getRole().name();
+
+            boolean validRole =
+
+                authentication.getAuthorities().size() == 1
+
+                && authentication.getAuthorities()
+
+                    .stream()
+
+                    .anyMatch(authority ->
+
+                        expectedRole.equals(
+                            authority.getAuthority()
+                        )
+
+                    );
+
+            if (!validRole) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+
+                    request,
+
+                    response
+
+                );
+
+                return;
+
+            }
+
+            // Redirect logged-in users away
+            // from the login page.
+
+            String path = request.getRequestURI()
+
+                .substring(
+                    request.getContextPath().length()
+                );
+
+            if (
+
+                "GET".equals(request.getMethod())
+
+                && LOGIN_PAGE.equals(path)
+
+            ) {
+
+                response.sendRedirect(
+
+                    request.getContextPath()
+
+                        + DASHBOARD_PAGE
+
+                );
+
+                return;
+
+            }
+
+            filterChain.doFilter(
+
+                request,
+
+                response
+
+            );
+
+        }
+
+        // ==================================
+        // INVALIDATE INELIGIBLE SESSION
+        // ==================================
+
+        private void invalidateCurrentSession(
+
+            HttpServletRequest request
+
+        ) {
+
+            SecurityContextHolder.clearContext();
+
+            HttpSession session =
+
+                request.getSession(false);
+
+            if (session != null) {
+
+                try {
+
+                    session.invalidate();
+
+                } catch (IllegalStateException ignored) {
+
+                    // Session already invalidated.
+
+                }
+
+            }
+
+        }
 
     }
 
