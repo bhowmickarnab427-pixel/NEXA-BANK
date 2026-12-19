@@ -29,12 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 /* ==========================================
    NEXA BANK - NOTIFICATION CONTROLLER
-   Version: 1.0
+   Version: 2.0
+   Email OTP Authentication
    ========================================== */
 
 @RestController
@@ -60,7 +62,6 @@ public class NotificationController {
     ) {
 
         this.userRepository = userRepository;
-
     }
 
     /* ==========================================
@@ -87,7 +88,6 @@ public class NotificationController {
         if (authenticatedUser.isEmpty()) {
 
             return unauthorizedResponse();
-
         }
 
         /*
@@ -113,7 +113,6 @@ public class NotificationController {
                         List.of(),
 
                         null
-
                 );
 
         return secureResponse(
@@ -121,9 +120,7 @@ public class NotificationController {
                 HttpStatus.SERVICE_UNAVAILABLE,
 
                 response
-
         );
-
     }
 
     /* ==========================================
@@ -142,8 +139,8 @@ public class NotificationController {
     ) {
 
         /*
-         * CSRF validation is handled by the existing
-         * Spring Security filter chain.
+         * CSRF validation is handled by
+         * Spring Security.
          *
          * The browser must provide a valid
          * X-CSRF-TOKEN request header.
@@ -155,13 +152,11 @@ public class NotificationController {
                         authentication,
 
                         request
-
                 );
 
         if (authenticatedUser.isEmpty()) {
 
             return unauthorizedResponse();
-
         }
 
         /*
@@ -193,7 +188,6 @@ public class NotificationController {
                         null,
 
                         null
-
                 );
 
         return secureResponse(
@@ -201,9 +195,7 @@ public class NotificationController {
                 HttpStatus.SERVICE_UNAVAILABLE,
 
                 response
-
         );
-
     }
 
     /* ==========================================
@@ -218,15 +210,14 @@ public class NotificationController {
 
     ) {
 
-        // Validate Spring Security authentication.
+        // Step 1: Validate authentication.
 
         if (!isAuthenticated(authentication)) {
 
             return Optional.empty();
-
         }
 
-        // Require an existing server-side session.
+        // Step 2: Require existing server-side session.
 
         HttpSession session =
                 request.getSession(false);
@@ -236,70 +227,79 @@ public class NotificationController {
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
-        // AuthService stores the mobile number
-        // as the authenticated principal.
+        // Step 3: Extract authenticated email.
+        //
+        // AuthService now stores the verified email
+        // as the authentication principal.
 
-        String mobile = authentication.getName();
+        String email = authentication.getName();
 
-        if (!isValidPrincipal(mobile)) {
+        if (!isValidPrincipal(email)) {
 
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
-        // Retrieve actual user information from MySQL.
+        email = email.trim()
+                .toLowerCase(Locale.ROOT);
 
-        Optional<User> optionalUser =
-                userRepository.findByMobile(mobile);
+        // Step 4: Retrieve actual user from MySQL.
+        //
+        // Never trust a user ID, email or mobile
+        // number supplied by the browser.
 
-        if (optionalUser.isEmpty()) {
+        List<User> matchingUsers =
+                userRepository.findByEmailIgnoreCase(
+                        email
+                );
+
+        // Reject missing or duplicate accounts.
+
+        if (matchingUsers.size() != 1) {
 
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
-        User user = optionalUser.get();
+        User user = matchingUsers.get(0);
 
-        // Validate account status.
+        // Step 5: Validate account status.
 
         if (!user.isAccountActive()) {
 
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
-        // Validate mobile verification,
-        // email verification and terms acceptance.
+        // Step 6: Validate email verification,
+        // terms acceptance and login eligibility.
+        //
+        // Mobile verification is not required
+        // for Email OTP authentication.
 
-        if (!user.canLogin()) {
+        if (!user.isEmailVerified()
+                || !user.canLogin()) {
 
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
-        // Validate role and granted authorities.
+        // Step 7: Validate role and authorities.
 
         if (!hasValidRole(authentication, user)) {
 
             invalidateSession(request);
 
             return Optional.empty();
-
         }
 
         return Optional.of(user);
-
     }
 
     /* ==========================================
@@ -318,23 +318,27 @@ public class NotificationController {
 
                 && !(authentication
                     instanceof AnonymousAuthenticationToken);
-
     }
 
     /* ==========================================
-       6. PRINCIPAL VALIDATION
+       6. EMAIL PRINCIPAL VALIDATION
        ========================================== */
 
-    private boolean isValidPrincipal(String mobile) {
+    private boolean isValidPrincipal(String email) {
 
-        return mobile != null
+        if (email == null || email.isBlank()) {
 
-                && mobile.matches(
+            return false;
+        }
 
-                        "^\\+91[6-9][0-9]{9}$"
+        if (email.length() > 254) {
 
-                );
+            return false;
+        }
 
+        return email.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        );
     }
 
     /* ==========================================
@@ -352,7 +356,6 @@ public class NotificationController {
         if (user.getRole() == null) {
 
             return false;
-
         }
 
         if (user.getRole() != User.Role.USER
@@ -360,7 +363,6 @@ public class NotificationController {
                 && user.getRole() != User.Role.ADMIN) {
 
             return false;
-
         }
 
         String expectedAuthority =
@@ -378,13 +380,9 @@ public class NotificationController {
                     .anyMatch(authority ->
 
                         expectedAuthority.equals(
-
                                 authority.getAuthority()
-
                         )
-
                     );
-
     }
 
     /* ==========================================
@@ -411,11 +409,8 @@ public class NotificationController {
             } catch (IllegalStateException ignored) {
 
                 // Session may already be invalidated.
-
             }
-
         }
-
     }
 
     /* ==========================================
@@ -423,7 +418,7 @@ public class NotificationController {
        ========================================== */
 
     private ResponseEntity<ErrorResponse>
-    unauthorizedResponse() {
+            unauthorizedResponse() {
 
         return errorResponse(
 
@@ -436,9 +431,7 @@ public class NotificationController {
                 "Your session is no longer valid. Please login again.",
 
                 null
-
         );
-
     }
 
     /* ==========================================
@@ -471,11 +464,12 @@ public class NotificationController {
                         message,
 
                         requestId
-
                 );
 
-        return secureResponse(status, response);
-
+        return secureResponse(
+                status,
+                response
+        );
     }
 
     /* ==========================================
@@ -502,28 +496,27 @@ public class NotificationController {
                         CacheControl.noStore()
                 )
 
-                .header("Pragma", "no-cache")
-
-                .header("Expires", "0")
-
                 .header(
-
-                        "X-Content-Type-Options",
-
-                        "nosniff"
-
+                        "Pragma",
+                        "no-cache"
                 )
 
                 .header(
+                        "Expires",
+                        "0"
+                )
 
+                .header(
+                        "X-Content-Type-Options",
+                        "nosniff"
+                )
+
+                .header(
                         "Referrer-Policy",
-
                         "no-referrer"
-
                 )
 
                 .body(body);
-
     }
 
     /* ==========================================
@@ -532,17 +525,17 @@ public class NotificationController {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse>
-    handleDatabaseException(
+            handleDatabaseException(
 
-            DataAccessException exception
+                    DataAccessException exception
 
-    ) {
+            ) {
 
         String requestId =
                 UUID.randomUUID().toString();
 
         // Never log private notification content,
-        // mobile numbers, OTPs or session tokens.
+        // emails, mobile numbers, OTPs or tokens.
 
         logger.error(
 
@@ -551,7 +544,6 @@ public class NotificationController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         return errorResponse(
@@ -565,9 +557,7 @@ public class NotificationController {
                 "Notification service is temporarily unavailable.",
 
                 requestId
-
         );
-
     }
 
     /* ==========================================
@@ -576,7 +566,9 @@ public class NotificationController {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse>
-    handleUnexpectedException(Exception exception) {
+            handleUnexpectedException(
+                    Exception exception
+            ) {
 
         String requestId =
                 UUID.randomUUID().toString();
@@ -588,7 +580,6 @@ public class NotificationController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         return errorResponse(
@@ -602,15 +593,11 @@ public class NotificationController {
                 "Unable to process your notification request.",
 
                 requestId
-
         );
-
     }
 
     /* ==========================================
        14. NOTIFICATION TYPE ENUM
-
-       Reserved for future database integration.
        ========================================== */
 
     public enum NotificationType {
@@ -630,7 +617,6 @@ public class NotificationController {
         CARD,
 
         SYSTEM
-
     }
 
     /* ==========================================
@@ -716,7 +702,6 @@ public class NotificationController {
             String requestId
 
     ) {}
-
 }
 
 /* ==========================================
