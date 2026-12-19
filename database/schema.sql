@@ -1,7 +1,8 @@
-
 -- ==========================================
--- NEXA BANK - SECURE DATABASE SCHEMA
--- DATABASE ENGINE: MYSQL 8.0.16+
+-- NEXA BANK - DATABASE SCHEMA
+-- VERSION: 2.0
+-- AUTHENTICATION: EMAIL OTP
+-- DATABASE: MYSQL 8.0.16+
 -- ==========================================
 
 
@@ -10,9 +11,7 @@
 -- ==========================================
 
 CREATE DATABASE IF NOT EXISTS nexa_bank
-
 CHARACTER SET utf8mb4
-
 COLLATE utf8mb4_unicode_ci;
 
 
@@ -24,7 +23,7 @@ USE nexa_bank;
 
 
 -- ==========================================
--- 3. SET DATABASE SESSION TIMEZONE
+-- 3. SET DATABASE TIMEZONE
 -- ==========================================
 
 SET time_zone = '+00:00';
@@ -69,64 +68,52 @@ CREATE TABLE IF NOT EXISTS users (
     last_login DATETIME(6) DEFAULT NULL,
 
 
-    -- ======================================
     -- PRIMARY KEY
-    -- ======================================
 
     CONSTRAINT pk_users
-
         PRIMARY KEY (id),
 
 
-    -- ======================================
+    -- UNIQUE EMAIL ADDRESS
+
+    CONSTRAINT uk_users_email
+        UNIQUE (email),
+
+
     -- UNIQUE MOBILE NUMBER
-    -- ======================================
 
     CONSTRAINT uk_users_mobile
-
         UNIQUE (mobile),
 
 
-    -- ======================================
     -- FULL NAME VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_users_full_name
-
         CHECK (
             CHAR_LENGTH(TRIM(full_name))
             BETWEEN 2 AND 100
         ),
 
 
-    -- ======================================
-    -- BASIC EMAIL FORMAT VALIDATION
-    -- ======================================
+    -- EMAIL FORMAT VALIDATION
 
     CONSTRAINT chk_users_email
-
         CHECK (
             email LIKE '%_@_%._%'
         ),
 
 
-    -- ======================================
     -- INDIAN MOBILE NUMBER VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_users_mobile
-
         CHECK (
             mobile REGEXP '^[+]91[6-9][0-9]{9}$'
         ),
 
 
-    -- ======================================
     -- USER ROLE VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_users_role
-
         CHECK (
             role IN (
                 'USER',
@@ -135,12 +122,9 @@ CREATE TABLE IF NOT EXISTS users (
         ),
 
 
-    -- ======================================
     -- ACCOUNT STATUS VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_users_account_status
-
         CHECK (
             account_status IN (
                 'ACTIVE',
@@ -151,48 +135,25 @@ CREATE TABLE IF NOT EXISTS users (
         ),
 
 
-    -- ======================================
     -- BOOLEAN FIELD VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_users_email_verified
-
         CHECK (
             email_verified IN (0, 1)
         ),
 
     CONSTRAINT chk_users_mobile_verified
-
         CHECK (
             mobile_verified IN (0, 1)
         ),
 
     CONSTRAINT chk_users_terms_accepted
-
         CHECK (
             terms_accepted IN (0, 1)
         ),
 
 
-    -- ======================================
-    -- VERIFICATION ORDER VALIDATION
-    -- ======================================
-
-    CONSTRAINT chk_users_verification
-
-        CHECK (
-            email_verified = FALSE
-            OR mobile_verified = TRUE
-        ),
-
-
-    -- ======================================
     -- USER TABLE INDEXES
-    -- ======================================
-
-    INDEX idx_users_email (
-        email
-    ),
 
     INDEX idx_users_full_name (
         full_name
@@ -222,23 +183,32 @@ CREATE TABLE IF NOT EXISTS users (
     INDEX idx_users_role_status (
         role,
         account_status
+    ),
+
+    INDEX idx_users_email_login (
+        email_verified,
+        terms_accepted,
+        account_status
     )
 
 )
 
 ENGINE = InnoDB
-
 DEFAULT CHARSET = utf8mb4
-
 COLLATE = utf8mb4_unicode_ci;
 
 
 -- ==========================================
--- 5. NON-DESTRUCTIVE DATABASE MIGRATION
+-- 5. EXISTING DATABASE MIGRATION
 -- ==========================================
 
--- Add email_verified to an older users table
--- only when the column does not exist.
+-- Preserve existing users and account data.
+-- Do not automatically mark any user verified.
+
+
+-- ==========================================
+-- 5.1 CHECK EMAIL VERIFIED COLUMN
+-- ==========================================
 
 SET @email_verified_exists = (
 
@@ -254,7 +224,6 @@ SET @email_verified_exists = (
 
 );
 
-
 SET @migration_sql = IF(
 
     @email_verified_exists = 0,
@@ -268,21 +237,179 @@ SET @migration_sql = IF(
 
 );
 
-
-PREPARE migration_statement
-
-FROM @migration_sql;
-
+PREPARE migration_statement FROM @migration_sql;
 
 EXECUTE migration_statement;
-
 
 DEALLOCATE PREPARE migration_statement;
 
 
 -- ==========================================
--- 6. CREATE EMAIL VERIFICATION TOKEN TABLE
+-- 5.2 REMOVE OLD VERIFICATION ORDER CHECK
 -- ==========================================
+
+SET @old_verification_check_exists = (
+
+    SELECT COUNT(*)
+
+    FROM information_schema.TABLE_CONSTRAINTS
+
+    WHERE CONSTRAINT_SCHEMA = DATABASE()
+
+      AND TABLE_NAME = 'users'
+
+      AND CONSTRAINT_NAME = 'chk_users_verification'
+
+      AND CONSTRAINT_TYPE = 'CHECK'
+
+);
+
+SET @migration_sql = IF(
+
+    @old_verification_check_exists > 0,
+
+    'ALTER TABLE users
+     DROP CHECK chk_users_verification',
+
+    'SELECT ''Old verification constraint already removed''
+     AS migration_status'
+
+);
+
+PREPARE migration_statement FROM @migration_sql;
+
+EXECUTE migration_statement;
+
+DEALLOCATE PREPARE migration_statement;
+
+
+-- ==========================================
+-- 5.3 CHECK DUPLICATE EMAIL ADDRESSES
+-- ==========================================
+
+SELECT
+
+    COUNT(*) AS duplicate_email_groups
+
+FROM (
+
+    SELECT email
+
+    FROM users
+
+    GROUP BY email
+
+    HAVING COUNT(*) > 1
+
+) AS duplicate_emails;
+
+
+-- ==========================================
+-- 5.4 ADD UNIQUE EMAIL CONSTRAINT
+-- ==========================================
+
+-- If duplicate emails exist, ALTER TABLE fails.
+-- Existing accounts are never deleted or merged.
+
+
+SET @unique_email_exists = (
+
+    SELECT COUNT(*)
+
+    FROM (
+
+        SELECT INDEX_NAME
+
+        FROM information_schema.STATISTICS
+
+        WHERE TABLE_SCHEMA = DATABASE()
+
+          AND TABLE_NAME = 'users'
+
+          AND NON_UNIQUE = 0
+
+        GROUP BY INDEX_NAME
+
+        HAVING COUNT(*) = 1
+
+           AND MAX(COLUMN_NAME) = 'email'
+
+           AND MAX(
+               CASE
+                   WHEN SUB_PART IS NULL THEN 0
+                   ELSE 1
+               END
+           ) = 0
+
+    ) AS unique_email_indexes
+
+);
+
+SET @migration_sql = IF(
+
+    @unique_email_exists = 0,
+
+    'ALTER TABLE users
+     ADD CONSTRAINT uk_users_email UNIQUE (email)',
+
+    'SELECT ''Unique email constraint already exists''
+     AS migration_status'
+
+);
+
+PREPARE migration_statement FROM @migration_sql;
+
+EXECUTE migration_statement;
+
+DEALLOCATE PREPARE migration_statement;
+
+
+-- ==========================================
+-- 5.5 ADD EMAIL LOGIN INDEX
+-- ==========================================
+
+SET @email_login_index_exists = (
+
+    SELECT COUNT(*)
+
+    FROM information_schema.STATISTICS
+
+    WHERE TABLE_SCHEMA = DATABASE()
+
+      AND TABLE_NAME = 'users'
+
+      AND INDEX_NAME = 'idx_users_email_login'
+
+);
+
+SET @migration_sql = IF(
+
+    @email_login_index_exists = 0,
+
+    'ALTER TABLE users
+     ADD INDEX idx_users_email_login
+     (email_verified, terms_accepted, account_status)',
+
+    'SELECT ''Email login index already exists''
+     AS migration_status'
+
+);
+
+PREPARE migration_statement FROM @migration_sql;
+
+EXECUTE migration_statement;
+
+DEALLOCATE PREPARE migration_statement;
+
+
+-- ==========================================
+-- 6. LEGACY EMAIL VERIFICATION TOKEN TABLE
+-- ==========================================
+
+-- Retained for existing Java entity compatibility.
+-- New email OTP authentication uses server sessions.
+-- Raw OTP values are not stored in this table.
+
 
 CREATE TABLE IF NOT EXISTS email_verification_tokens (
 
@@ -292,92 +419,40 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
 
     email VARCHAR(254) NOT NULL,
 
-
-    -- ======================================
-    -- SHA-256 TOKEN HASH
-    -- ======================================
-
-    -- Store the 64-character hexadecimal hash.
-    -- Never store the original verification token.
-
     token_hash CHAR(64)
-
         CHARACTER SET ascii
-
         COLLATE ascii_bin
-
         NOT NULL,
 
-
-    -- ======================================
-    -- TOKEN CREATION TIME
-    -- ======================================
-
     created_at DATETIME(6) NOT NULL
-
         DEFAULT CURRENT_TIMESTAMP(6),
-
-
-    -- ======================================
-    -- TOKEN EXPIRATION TIME
-    -- ======================================
 
     expires_at DATETIME(6) NOT NULL,
 
-
-    -- ======================================
-    -- TOKEN USED STATUS
-    -- ======================================
-
     used BOOLEAN NOT NULL
-
         DEFAULT FALSE,
-
-
-    -- ======================================
-    -- TOKEN USED TIME
-    -- ======================================
 
     used_at DATETIME(6) DEFAULT NULL,
 
-
-    -- ======================================
-    -- TOKEN REVOCATION STATUS
-    -- ======================================
-
     revoked BOOLEAN NOT NULL
-
         DEFAULT FALSE,
-
-
-    -- ======================================
-    -- TOKEN REVOCATION TIME
-    -- ======================================
 
     revoked_at DATETIME(6) DEFAULT NULL,
 
 
-    -- ======================================
     -- PRIMARY KEY
-    -- ======================================
 
     CONSTRAINT pk_email_verification_tokens
-
         PRIMARY KEY (id),
 
 
-    -- ======================================
     -- UNIQUE TOKEN HASH
-    -- ======================================
 
     CONSTRAINT uk_email_token_hash
-
         UNIQUE (token_hash),
 
 
-    -- ======================================
     -- FOREIGN KEY RELATIONSHIP
-    -- ======================================
 
     CONSTRAINT fk_email_token_user
 
@@ -390,59 +465,44 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
         ON UPDATE RESTRICT,
 
 
-    -- ======================================
     -- EMAIL FORMAT VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_email_token_email
-
         CHECK (
             email LIKE '%_@_%._%'
         ),
 
 
-    -- ======================================
     -- SHA-256 HASH FORMAT VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_email_token_hash
-
         CHECK (
             token_hash REGEXP '^[0-9a-f]{64}$'
         ),
 
 
-    -- ======================================
     -- TOKEN EXPIRATION VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_email_token_expiry
-
         CHECK (
             expires_at > created_at
         ),
 
 
-    -- ======================================
     -- BOOLEAN STATUS VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_email_token_used
-
         CHECK (
             used IN (0, 1)
         ),
 
     CONSTRAINT chk_email_token_revoked
-
         CHECK (
             revoked IN (0, 1)
         ),
 
 
-    -- ======================================
     -- TOKEN USED TIMESTAMP VALIDATION
-    -- ======================================
 
     CONSTRAINT chk_email_token_used_time
 
@@ -465,9 +525,7 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
         ),
 
 
-    -- ======================================
-    -- TOKEN REVOCATION TIME VALIDATION
-    -- ======================================
+    -- TOKEN REVOCATION TIMESTAMP VALIDATION
 
     CONSTRAINT chk_email_token_revoked_time
 
@@ -489,9 +547,7 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
         ),
 
 
-    -- ======================================
     -- PREVENT CONFLICTING TOKEN STATES
-    -- ======================================
 
     CONSTRAINT chk_email_token_state
 
@@ -505,54 +561,36 @@ CREATE TABLE IF NOT EXISTS email_verification_tokens (
         ),
 
 
-    -- ======================================
-    -- TOKEN LOOKUP INDEXES
-    -- ======================================
+    -- TOKEN TABLE INDEXES
 
     INDEX idx_email_token_user (
-
         user_id
-
     ),
 
     INDEX idx_email_token_expiry (
-
         expires_at
-
     ),
 
     INDEX idx_email_token_created (
-
         created_at
-
     ),
 
     INDEX idx_email_token_user_created (
-
         user_id,
-
         created_at
-
     ),
 
     INDEX idx_email_token_active (
-
         user_id,
-
         used,
-
         revoked,
-
         expires_at
-
     )
 
 )
 
 ENGINE = InnoDB
-
 DEFAULT CHARSET = utf8mb4
-
 COLLATE = utf8mb4_unicode_ci;
 
 
@@ -561,7 +599,6 @@ COLLATE = utf8mb4_unicode_ci;
 -- ==========================================
 
 SELECT DATABASE() AS active_database;
-
 
 SHOW TABLES;
 
@@ -572,22 +609,48 @@ SHOW TABLES;
 
 DESCRIBE users;
 
-
 SHOW INDEX FROM users;
 
 
 -- ==========================================
--- 9. VERIFY EMAIL TOKEN TABLE
+-- 9. VERIFY EMAIL UNIQUENESS
+-- ==========================================
+
+SHOW INDEX FROM users
+
+WHERE Column_name = 'email';
+
+
+-- ==========================================
+-- 10. VERIFY USER CHECK CONSTRAINTS
+-- ==========================================
+
+SELECT
+
+    CONSTRAINT_NAME,
+
+    CONSTRAINT_TYPE
+
+FROM information_schema.TABLE_CONSTRAINTS
+
+WHERE CONSTRAINT_SCHEMA = DATABASE()
+
+  AND TABLE_NAME = 'users'
+
+ORDER BY CONSTRAINT_NAME;
+
+
+-- ==========================================
+-- 11. VERIFY LEGACY TOKEN TABLE
 -- ==========================================
 
 DESCRIBE email_verification_tokens;
-
 
 SHOW INDEX FROM email_verification_tokens;
 
 
 -- ==========================================
--- 10. VERIFY FOREIGN KEY RELATIONSHIP
+-- 12. VERIFY FOREIGN KEY RELATIONSHIP
 -- ==========================================
 
 SELECT
@@ -612,7 +675,7 @@ WHERE TABLE_SCHEMA = DATABASE()
 
 
 -- ==========================================
--- 11. DATABASE STATISTICS
+-- 13. USER STATISTICS
 -- ==========================================
 
 SELECT
@@ -620,32 +683,90 @@ SELECT
     COUNT(*) AS total_users,
 
     COUNT(
-        CASE
-            WHEN mobile_verified = TRUE
-            THEN 1
-        END
-    ) AS mobile_verified_users,
 
-    COUNT(
         CASE
+
             WHEN email_verified = TRUE
+
             THEN 1
+
         END
+
     ) AS email_verified_users,
 
     COUNT(
+
         CASE
+
             WHEN mobile_verified = TRUE
-             AND email_verified = TRUE
+
             THEN 1
+
         END
-    ) AS fully_verified_users
+
+    ) AS mobile_verified_users,
+
+    COUNT(
+
+        CASE
+
+            WHEN email_verified = TRUE
+
+             AND mobile_verified = FALSE
+
+            THEN 1
+
+        END
+
+    ) AS email_only_verified_users,
+
+    COUNT(
+
+        CASE
+
+            WHEN email_verified = TRUE
+
+             AND mobile_verified = TRUE
+
+            THEN 1
+
+        END
+
+    ) AS fully_verified_users,
+
+    COUNT(
+
+        CASE
+
+            WHEN email_verified = TRUE
+
+             AND terms_accepted = TRUE
+
+             AND account_status = 'ACTIVE'
+
+            THEN 1
+
+        END
+
+    ) AS eligible_login_users,
+
+    COUNT(
+
+        CASE
+
+            WHEN account_status = 'BLOCKED'
+
+            THEN 1
+
+        END
+
+    ) AS blocked_users
 
 FROM users;
 
 
 -- ==========================================
--- 12. EMAIL TOKEN STATISTICS
+-- 14. LEGACY TOKEN STATISTICS
 -- ==========================================
 
 SELECT
@@ -653,49 +774,126 @@ SELECT
     COUNT(*) AS total_tokens,
 
     COUNT(
+
         CASE
+
             WHEN used = FALSE
+
              AND revoked = FALSE
+
              AND expires_at > UTC_TIMESTAMP(6)
+
             THEN 1
+
         END
-    ) AS active_tokens,
+
+    ) AS unexpired_legacy_tokens,
 
     COUNT(
+
         CASE
+
             WHEN used = TRUE
+
             THEN 1
+
         END
+
     ) AS used_tokens,
 
     COUNT(
+
         CASE
+
             WHEN revoked = TRUE
+
             THEN 1
+
         END
+
     ) AS revoked_tokens,
 
     COUNT(
+
         CASE
+
             WHEN used = FALSE
+
              AND revoked = FALSE
+
              AND expires_at <= UTC_TIMESTAMP(6)
+
             THEN 1
+
         END
+
     ) AS expired_tokens
 
 FROM email_verification_tokens;
 
 
 -- ==========================================
--- 13. DATABASE INITIALIZATION STATUS
+-- 15. FINAL MIGRATION VERIFICATION
 -- ==========================================
 
 SELECT
 
-    'NEXA BANK DATABASE INITIALIZED'
+    CASE
 
-    AS database_status;
+        WHEN EXISTS (
+
+            SELECT 1
+
+            FROM (
+
+                SELECT INDEX_NAME
+
+                FROM information_schema.STATISTICS
+
+                WHERE TABLE_SCHEMA = DATABASE()
+
+                  AND TABLE_NAME = 'users'
+
+                  AND NON_UNIQUE = 0
+
+                GROUP BY INDEX_NAME
+
+                HAVING COUNT(*) = 1
+
+                   AND MAX(COLUMN_NAME) = 'email'
+
+                   AND MAX(
+                       CASE
+                           WHEN SUB_PART IS NULL THEN 0
+                           ELSE 1
+                       END
+                   ) = 0
+
+            ) AS verified_email_indexes
+
+        )
+
+        AND NOT EXISTS (
+
+            SELECT 1
+
+            FROM information_schema.TABLE_CONSTRAINTS
+
+            WHERE CONSTRAINT_SCHEMA = DATABASE()
+
+              AND TABLE_NAME = 'users'
+
+              AND CONSTRAINT_NAME = 'chk_users_verification'
+
+              AND CONSTRAINT_TYPE = 'CHECK'
+
+        )
+
+        THEN 'EMAIL OTP DATABASE CONSTRAINTS READY'
+
+        ELSE 'DATABASE MIGRATION INCOMPLETE'
+
+    END AS migration_status;
 
 
 -- ==========================================
