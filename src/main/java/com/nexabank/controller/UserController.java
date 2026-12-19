@@ -4,6 +4,7 @@ package com.nexabank.controller;
 import com.nexabank.model.User;
 import com.nexabank.repository.UserRepository;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -29,12 +30,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
+import java.util.Locale;
 
 /* ==========================================
    NEXA BANK - USER PROFILE CONTROLLER
-   Version: 1.0
+   Version: 2.0
+   Email OTP Authentication
    ========================================== */
 
 @RestController
@@ -56,7 +59,6 @@ public class UserController {
     public UserController(UserRepository userRepository) {
 
         this.userRepository = userRepository;
-
     }
 
     /* ==========================================
@@ -81,7 +83,6 @@ public class UserController {
         if (!isAuthenticated(authentication)) {
 
             return unauthorizedResponse();
-
         }
 
         // Step 2: Validate existing HTTP session.
@@ -91,38 +92,43 @@ public class UserController {
         if (session == null) {
 
             return unauthorizedResponse();
-
         }
 
-        // Step 3: Extract authenticated mobile number.
-        // AuthService uses the mobile number as principal.
+        // Step 3: Extract authenticated email.
+        // AuthService now uses verified email
+        // as the authentication principal.
 
-        String mobile = authentication.getName();
+        String email = authentication.getName();
 
-        if (!isValidPrincipal(mobile)) {
+        if (!isValidPrincipal(email)) {
 
             invalidateSession(request, response);
 
             return unauthorizedResponse();
-
         }
 
-        // Step 4: Retrieve the authenticated user.
-        // Never accept a user ID or mobile number
-        // supplied by the browser for this endpoint.
+        email = email.trim()
+                .toLowerCase(Locale.ROOT);
 
-        Optional<User> optionalUser =
-                userRepository.findByMobile(mobile);
+        // Step 4: Retrieve authenticated user
+        // using the verified email address.
+        //
+        // Never trust email, mobile or user ID
+        // supplied by the browser.
 
-        if (optionalUser.isEmpty()) {
+        List<User> matchingUsers =
+                userRepository.findByEmailIgnoreCase(email);
+
+        // Reject missing or duplicate accounts.
+
+        if (matchingUsers.size() != 1) {
 
             invalidateSession(request, response);
 
             return unauthorizedResponse();
-
         }
 
-        User user = optionalUser.get();
+        User user = matchingUsers.get(0);
 
         // Step 5: Validate account status.
 
@@ -131,32 +137,33 @@ public class UserController {
             invalidateSession(request, response);
 
             return unauthorizedResponse();
-
         }
 
-        // Step 6: Validate mobile and email verification,
+        // Step 6: Validate email verification,
         // terms acceptance and login eligibility.
+        //
+        // Mobile verification is not required
+        // for email OTP authentication.
 
-        if (!user.canLogin()) {
+        if (!user.isEmailVerified()
+                || !user.canLogin()) {
 
             invalidateSession(request, response);
 
             return unauthorizedResponse();
-
         }
 
-        // Step 7: Validate role and granted authorities.
+        // Step 7: Validate role and authorities.
 
         if (!hasValidRole(authentication, user)) {
 
             invalidateSession(request, response);
 
             return unauthorizedResponse();
-
         }
 
-        // Step 8: Build a restricted profile DTO.
-        // Do not serialize the complete User entity.
+        // Step 8: Build restricted profile DTO.
+        // Never serialize the complete User entity.
 
         UserProfile profile = createUserProfile(user);
 
@@ -170,19 +177,16 @@ public class UserController {
                         "User profile retrieved successfully.",
 
                         profile
-
                 );
 
-        // Step 9: Return a non-cacheable JSON response.
+        // Step 9: Return secure JSON response.
 
         return secureResponse(
 
                 HttpStatus.OK,
 
                 profileResponse
-
         );
-
     }
 
     /* ==========================================
@@ -201,25 +205,31 @@ public class UserController {
 
                 && !(authentication
                     instanceof AnonymousAuthenticationToken);
-
     }
 
     /* ==========================================
-       4. PRINCIPAL VALIDATION
+       4. EMAIL PRINCIPAL VALIDATION
        ========================================== */
 
-    private boolean isValidPrincipal(String mobile) {
+    private boolean isValidPrincipal(String email) {
 
-        return mobile != null
+        if (email == null || email.isBlank()) {
 
-                && mobile.matches(
-                        "^\\+91[6-9][0-9]{9}$"
-                );
+            return false;
+        }
 
+        if (email.length() > 254) {
+
+            return false;
+        }
+
+        return email.matches(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        );
     }
 
     /* ==========================================
-       5. ROLE-BASED ACCESS VALIDATION
+       5. ROLE BASED ACCESS VALIDATION
        ========================================== */
 
     private boolean hasValidRole(
@@ -233,7 +243,6 @@ public class UserController {
         if (user.getRole() == null) {
 
             return false;
-
         }
 
         if (user.getRole() != User.Role.USER
@@ -241,7 +250,6 @@ public class UserController {
                 && user.getRole() != User.Role.ADMIN) {
 
             return false;
-
         }
 
         String expectedAuthority =
@@ -253,7 +261,6 @@ public class UserController {
                 || authentication.getAuthorities().size() != 1) {
 
             return false;
-
         }
 
         return authentication
@@ -265,7 +272,6 @@ public class UserController {
                 .map(GrantedAuthority::getAuthority)
 
                 .anyMatch(expectedAuthority::equals);
-
     }
 
     /* ==========================================
@@ -297,9 +303,7 @@ public class UserController {
                 user.getCreatedAt(),
 
                 user.getLastLogin()
-
         );
-
     }
 
     /* ==========================================
@@ -315,13 +319,13 @@ public class UserController {
                 )) {
 
             return "Unavailable";
-
         }
 
         return "+91******"
 
-                + mobile.substring(mobile.length() - 4);
-
+                + mobile.substring(
+                        mobile.length() - 4
+                );
     }
 
     /* ==========================================
@@ -333,7 +337,6 @@ public class UserController {
         if (email == null || email.isBlank()) {
 
             return "Unavailable";
-
         }
 
         int separator = email.lastIndexOf('@');
@@ -343,22 +346,25 @@ public class UserController {
                 || separator >= email.length() - 1) {
 
             return "Unavailable";
-
         }
 
-        String localPart = email.substring(0, separator);
+        String localPart =
+                email.substring(0, separator);
 
-        String domain = email.substring(separator + 1);
+        String domain =
+                email.substring(separator + 1);
 
         int firstCharacterEnd =
                 localPart.offsetByCodePoints(0, 1);
 
-        return localPart.substring(0, firstCharacterEnd)
+        return localPart.substring(
+                        0,
+                        firstCharacterEnd
+                )
 
                 + "***@"
 
                 + domain;
-
     }
 
     /* ==========================================
@@ -373,13 +379,14 @@ public class UserController {
 
     ) {
 
-        // Clear authentication from the current request.
+        // Clear current authentication.
 
         SecurityContextHolder.clearContext();
 
-        // Invalidate the existing server-side session.
+        // Invalidate existing server-side session.
 
-        HttpSession session = request.getSession(false);
+        HttpSession session =
+                request.getSession(false);
 
         if (session != null) {
 
@@ -389,23 +396,18 @@ public class UserController {
 
             } catch (IllegalStateException ignored) {
 
-                // Session may already be invalidated.
-
+                // Session already invalidated.
             }
-
         }
 
-        // Remove the configured session cookie.
+        // Remove configured session cookie.
 
-        jakarta.servlet.http.Cookie cookie =
+        Cookie cookie = new Cookie(
 
-                new jakarta.servlet.http.Cookie(
+                "JSESSIONID",
 
-                        "JSESSIONID",
-
-                        ""
-
-                );
+                ""
+        );
 
         cookie.setMaxAge(0);
 
@@ -415,10 +417,12 @@ public class UserController {
 
         cookie.setSecure(request.isSecure());
 
-        cookie.setAttribute("SameSite", "Lax");
+        cookie.setAttribute(
+                "SameSite",
+                "Lax"
+        );
 
         response.addCookie(cookie);
-
     }
 
     /* ==========================================
@@ -426,7 +430,7 @@ public class UserController {
        ========================================== */
 
     private ResponseEntity<ErrorResponse>
-    unauthorizedResponse() {
+            unauthorizedResponse() {
 
         ErrorResponse error = new ErrorResponse(
 
@@ -439,7 +443,6 @@ public class UserController {
                 "Your session is no longer valid. Please login again.",
 
                 null
-
         );
 
         return secureResponse(
@@ -447,9 +450,7 @@ public class UserController {
                 HttpStatus.UNAUTHORIZED,
 
                 error
-
         );
-
     }
 
     /* ==========================================
@@ -468,13 +469,23 @@ public class UserController {
 
                 .status(status)
 
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(
+                        MediaType.APPLICATION_JSON
+                )
 
-                .cacheControl(CacheControl.noStore())
+                .cacheControl(
+                        CacheControl.noStore()
+                )
 
-                .header("Pragma", "no-cache")
+                .header(
+                        "Pragma",
+                        "no-cache"
+                )
 
-                .header("Expires", "0")
+                .header(
+                        "Expires",
+                        "0"
+                )
 
                 .header(
                         "X-Content-Type-Options",
@@ -487,7 +498,6 @@ public class UserController {
                 )
 
                 .body(body);
-
     }
 
     /* ==========================================
@@ -496,12 +506,15 @@ public class UserController {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse>
-    handleDatabaseException(DataAccessException exception) {
+            handleDatabaseException(
+                    DataAccessException exception
+            ) {
 
-        String requestId = UUID.randomUUID().toString();
+        String requestId =
+                UUID.randomUUID().toString();
 
-        // Do not log mobile numbers, email addresses,
-        // database credentials or authentication tokens.
+        // Never log email, mobile, OTP,
+        // credentials or authentication tokens.
 
         logger.error(
 
@@ -510,7 +523,6 @@ public class UserController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         ErrorResponse error = new ErrorResponse(
@@ -525,7 +537,6 @@ public class UserController {
                         "Please try again later.",
 
                 requestId
-
         );
 
         return secureResponse(
@@ -533,9 +544,7 @@ public class UserController {
                 HttpStatus.SERVICE_UNAVAILABLE,
 
                 error
-
         );
-
     }
 
     /* ==========================================
@@ -544,9 +553,12 @@ public class UserController {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse>
-    handleUnexpectedException(Exception exception) {
+            handleUnexpectedException(
+                    Exception exception
+            ) {
 
-        String requestId = UUID.randomUUID().toString();
+        String requestId =
+                UUID.randomUUID().toString();
 
         logger.error(
 
@@ -555,7 +567,6 @@ public class UserController {
                 requestId,
 
                 exception.getClass().getSimpleName()
-
         );
 
         ErrorResponse error = new ErrorResponse(
@@ -570,7 +581,6 @@ public class UserController {
                         "Please try again later.",
 
                 requestId
-
         );
 
         return secureResponse(
@@ -578,9 +588,7 @@ public class UserController {
                 HttpStatus.INTERNAL_SERVER_ERROR,
 
                 error
-
         );
-
     }
 
     /* ==========================================
@@ -646,7 +654,6 @@ public class UserController {
             String requestId
 
     ) {}
-
 }
 
 /* ==========================================
