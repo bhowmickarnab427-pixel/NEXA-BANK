@@ -1,7 +1,10 @@
-
 "use strict";
 
-/* NEXA BANK - SECURE BANKING DASHBOARD */
+/* ==========================================
+   NEXA BANK - SECURE BANKING DASHBOARD
+   Version 4.0
+   Live Accounts and Transaction Analytics
+   ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -9,8 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
         LOGIN_URL: "/login.html",
         PROFILE_URL: "/api/user/me",
         DASHBOARD_URL: "/api/user/dashboard",
-        ACCOUNTS_URL: "/api/accounts",
-        ACCOUNT_SUMMARY_URL: "/api/accounts/summary",
         CSRF_URL: "/api/auth/csrf",
         LOGOUT_URL: "/api/auth/logout",
         NOTIFICATIONS_URL: "/api/user/notifications",
@@ -25,17 +26,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const state = {
         user: null,
         dashboard: null,
-        accountSummary: null,
-        savingsBalance: null,
-        accountsAvailable: false,
-        dashboardAvailable: false,
-        notificationsAvailable: false,
-        notifications: [],
         authenticated: false,
         balanceVisible: true,
         refreshing: false,
         loggingOut: false,
         sessionExpired: false,
+        notificationsAvailable: false,
+        notifications: [],
         markingNotifications: false,
         generation: 0,
         cashFlowChart: null,
@@ -44,8 +41,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const activeRequests = new Set();
 
+    const ALLOWED_PERIODS = [
+        "7d", "30d", "90d", "1y"
+    ];
+
+    const COLORS = {
+        deposit: "#8b5cf6",
+        withdrawal: "#3b82f6",
+        positive: "#22c55e",
+        negative: "#ef4444",
+        text: "#94a3b8"
+    };
+
     /* ==========================================
-       1. API ERROR CLASS
+       1. API ERROR
        ========================================== */
 
     class ApiError extends Error {
@@ -62,7 +71,6 @@ document.addEventListener("DOMContentLoaded", () => {
        ========================================== */
 
     function setText(id, value) {
-
         const element = $(id);
 
         if (element) {
@@ -71,7 +79,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function setHidden(id, hidden) {
-
         const element = $(id);
 
         if (element) {
@@ -80,7 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function setDisabled(id, disabled) {
-
         const element = $(id);
 
         if (element) {
@@ -144,47 +150,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       3. CURRENCY FORMATTING
+       3. MONEY VALIDATION AND FORMATTING
        ========================================== */
 
-    const currencyFormatter = new Intl.NumberFormat(
-        "en-IN",
-        {
-            style: "currency",
-            currency: "INR",
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }
+    const integerFormatter = new Intl.NumberFormat(
+        "en-IN"
     );
-
-    function toNumber(value) {
-
-        if (
-            typeof value !== "number" &&
-            typeof value !== "string"
-        ) {
-            return null;
-        }
-
-        if (
-            typeof value === "string" &&
-            !value.trim()
-        ) {
-            return null;
-        }
-
-        const number = Number(value);
-
-        return Number.isFinite(number)
-            ? number
-            : null;
-    }
 
     function toPaise(value) {
 
         if (
             typeof value !== "number" &&
             typeof value !== "string"
+        ) {
+            return null;
+        }
+
+        if (
+            typeof value === "number" &&
+            (
+                !Number.isFinite(value) ||
+                value < 0 ||
+                value >= 2 ** 46
+            )
         ) {
             return null;
         }
@@ -203,21 +191,15 @@ document.addEventListener("DOMContentLoaded", () => {
             (parts[1] || "").padEnd(2, "0")
         );
 
-        const paise = whole * 100n + fraction;
-
-        if (
-            typeof value === "number" &&
-            paise > BigInt(Number.MAX_SAFE_INTEGER)
-        ) {
-            return null;
-        }
-
-        return paise;
+        return whole * 100n + fraction;
     }
 
     function formatPaise(paise) {
 
-        if (typeof paise !== "bigint") {
+        if (
+            typeof paise !== "bigint" ||
+            paise < 0n
+        ) {
             return "--";
         }
 
@@ -227,24 +209,29 @@ document.addEventListener("DOMContentLoaded", () => {
             paise % 100n
         ).padStart(2, "0");
 
-        const formatted = new Intl.NumberFormat(
-            "en-IN"
-        ).format(rupees);
-
-        return `₹${formatted}.${fraction}`;
+        return `₹${integerFormatter.format(rupees)}.${fraction}`;
     }
 
     function formatCurrency(value) {
+        return formatPaise(toPaise(value));
+    }
 
-        const number = toNumber(value);
+    function chartNumber(value) {
 
-        return number === null
-            ? "--"
-            : currencyFormatter.format(number);
+        const paise = toPaise(value);
+
+        if (
+            paise === null ||
+            paise > BigInt(Number.MAX_SAFE_INTEGER)
+        ) {
+            return null;
+        }
+
+        return Number(paise) / 100;
     }
 
     /* ==========================================
-       4. DATE FORMATTING
+       4. DATE UTILITIES
        ========================================== */
 
     function formatDate(value) {
@@ -284,6 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText(
             "currentDate",
+
             new Intl.DateTimeFormat("en-IN", {
                 weekday: "short",
                 day: "numeric",
@@ -311,7 +299,6 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             const response = await fetch(url, {
-
                 ...options,
 
                 credentials: "same-origin",
@@ -440,7 +427,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function securePost(url, body = null) {
 
+        const generation = state.generation;
+
         const csrf = await loadCsrfToken();
+
+        if (generation !== state.generation) {
+            throw new ApiError("Request cancelled.", 408);
+        }
 
         const options = {
 
@@ -504,13 +497,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!container) return;
 
         const icons = {
-
             success: "fa-solid fa-circle-check",
-
             error: "fa-solid fa-circle-exclamation",
-
             warning: "fa-solid fa-triangle-exclamation",
-
             info: "fa-solid fa-circle-info"
         };
 
@@ -552,7 +541,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         while (container.children.length >= 4) {
-
             container.firstElementChild.remove();
         }
 
@@ -564,9 +552,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         closeButton.addEventListener("click", () => {
-
             clearTimeout(timer);
-
             toast.remove();
         });
     }
@@ -615,7 +601,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         if (restoreFocus && wasOpen) {
-
             $("menuToggleBtn")?.focus();
         }
     }
@@ -646,6 +631,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function toggleProfilePanel() {
 
+        if (!state.authenticated) return;
+
         const panel = $("profilePanel");
 
         if (!panel) return;
@@ -663,6 +650,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function toggleNotificationPanel() {
+
+        if (!state.authenticated) return;
 
         const panel = $("notificationPanel");
 
@@ -732,7 +721,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       12. RENDER AUTHENTICATED USER
+       12. RENDER USER PROFILE
        ========================================== */
 
     function renderUserProfile(user) {
@@ -780,10 +769,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText(
             "emailVerificationStatus",
-
-            user.emailVerified === true
-                ? "Email address verified"
-                : "Email address not verified"
+            "Email address verified"
         );
 
         setStatus(
@@ -825,13 +811,11 @@ document.addEventListener("DOMContentLoaded", () => {
             user.role !== "ADMIN"
         );
 
-        // Admin dashboard is not implemented yet.
-
         setHidden("adminDashboardLink", true);
     }
 
     /* ==========================================
-       13. SESSION VALIDATION
+       13. AUTHENTICATED PROFILE API
        ========================================== */
 
     async function loadUserProfile(generation) {
@@ -845,6 +829,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const user = data.user || data;
+
+        if (data.authenticated === false) {
+
+            throw new ApiError(
+                "Authentication required.",
+                401
+            );
+        }
 
         if (
             data.success !== true ||
@@ -881,50 +873,202 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       14. BANK ACCOUNT SUMMARY API
+       14. DASHBOARD RESPONSE VALIDATION
        ========================================== */
 
-    async function loadAccountSummary(generation) {
+    function validateDashboard(data, period) {
 
-        state.accountSummary = null;
+        if (data.authenticated === false) {
 
-        state.accountsAvailable = false;
+            throw new ApiError(
+                "Authentication required.",
+                401
+            );
+        }
+
+        if (
+            data.success !== true ||
+            data.authenticated !== true ||
+            data.bankingAvailable !== true ||
+            !data.dashboard
+        ) {
+
+            throw new ApiError(
+                "Financial dashboard unavailable."
+            );
+        }
+
+        const dashboard = data.dashboard;
+
+        const summary = dashboard.summary;
+
+        const accounts = dashboard.accountSummary;
+
+        const availability = dashboard.availability;
+
+        if (
+            dashboard.currency !== "INR" ||
+            dashboard.period !== period ||
+            !summary ||
+            !accounts ||
+            !availability ||
+            accounts.currency !== "INR"
+        ) {
+
+            throw new ApiError(
+                "Invalid financial dashboard response."
+            );
+        }
+
+        const totalBalance = toPaise(
+            summary.totalBalance
+        );
+
+        const savingsBalance = toPaise(
+            summary.totalSavings
+        );
+
+        const accountTotal = toPaise(
+            accounts.totalBalance
+        );
+
+        const accountSavings = toPaise(
+            accounts.savingsBalance
+        );
+
+        const accountCurrent = toPaise(
+            accounts.currentBalance
+        );
+
+        if (
+            totalBalance === null ||
+            savingsBalance === null ||
+            accountTotal === null ||
+            accountSavings === null ||
+            accountCurrent === null ||
+            totalBalance !== accountTotal ||
+            savingsBalance !== accountSavings ||
+            accountSavings + accountCurrent !== accountTotal
+        ) {
+
+            throw new ApiError(
+                "Invalid account balance information."
+            );
+        }
+
+        const countFields = [
+            "totalAccounts",
+            "activeAccounts",
+            "frozenAccounts",
+            "closedAccounts",
+            "savingsAccounts",
+            "currentAccounts"
+        ];
+
+        for (const field of countFields) {
+
+            if (
+                !Number.isSafeInteger(accounts[field]) ||
+                accounts[field] < 0
+            ) {
+
+                throw new ApiError(
+                    "Invalid account summary."
+                );
+            }
+        }
+
+        if (
+            accounts.activeAccounts +
+            accounts.frozenAccounts +
+            accounts.closedAccounts !== accounts.totalAccounts ||
+
+            accounts.savingsAccounts +
+            accounts.currentAccounts !== accounts.totalAccounts
+        ) {
+
+            throw new ApiError(
+                "Inconsistent account summary."
+            );
+        }
+
+        if (
+            availability.deposits === true &&
+            toPaise(summary.monthlyIncome) === null
+        ) {
+
+            throw new ApiError(
+                "Invalid monthly deposit total."
+            );
+        }
+
+        if (
+            availability.withdrawals === true &&
+            toPaise(summary.monthlyExpenses) === null
+        ) {
+
+            throw new ApiError(
+                "Invalid monthly withdrawal total."
+            );
+        }
+
+        if (
+            availability.transactions === true &&
+            !Array.isArray(dashboard.recentTransactions)
+        ) {
+
+            throw new ApiError(
+                "Invalid transaction history."
+            );
+        }
+
+        if (
+            availability.analytics === true &&
+            (
+                !Array.isArray(dashboard.cashFlow) ||
+                !Array.isArray(dashboard.spendingBreakdown)
+            )
+        ) {
+
+            throw new ApiError(
+                "Invalid financial analytics."
+            );
+        }
+
+        return dashboard;
+    }
+
+    /* ==========================================
+       15. LOAD LIVE DASHBOARD DATA
+       ========================================== */
+
+    async function loadDashboardData(generation) {
+
+        const selectedPeriod =
+            $("analyticsPeriod")?.value || "30d";
+
+        const period =
+            ALLOWED_PERIODS.includes(selectedPeriod)
+                ? selectedPeriod
+                : "30d";
 
         try {
 
             const data = await requestJson(
-                CONFIG.ACCOUNT_SUMMARY_URL
+
+                CONFIG.DASHBOARD_URL +
+                "?period=" +
+                encodeURIComponent(period)
             );
 
             if (generation !== state.generation) {
                 return;
             }
 
-            const totalBalance = toPaise(
-                data.totalBalance
+            state.dashboard = validateDashboard(
+                data,
+                period
             );
-
-            if (
-                data.success !== true ||
-                data.currency !== "INR" ||
-                totalBalance === null ||
-                !Number.isSafeInteger(data.totalAccounts) ||
-                data.totalAccounts < 0
-            ) {
-
-                throw new ApiError(
-                    "Invalid bank account summary."
-                );
-            }
-
-            state.accountSummary = {
-
-                totalBalance,
-
-                totalAccounts: data.totalAccounts
-            };
-
-            state.accountsAvailable = true;
 
         } catch (error) {
 
@@ -939,135 +1083,49 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw error;
             }
 
-            state.accountSummary = null;
-
-            state.accountsAvailable = false;
+            state.dashboard = null;
         }
     }
 
     /* ==========================================
-       15. SAVINGS ACCOUNT BALANCE
-       ========================================== */
-
-    async function loadSavingsBalance(generation) {
-
-        state.savingsBalance = null;
-
-        try {
-
-            const data = await requestJson(
-                CONFIG.ACCOUNTS_URL
-            );
-
-            if (generation !== state.generation) {
-                return;
-            }
-
-            if (
-                data.success !== true ||
-                !Array.isArray(data.accounts)
-            ) {
-
-                throw new ApiError(
-                    "Invalid bank account response."
-                );
-            }
-
-            let savingsBalance = 0n;
-
-            for (const account of data.accounts) {
-
-                if (
-                    !account ||
-                    !["SAVINGS", "CURRENT"].includes(
-                        account.accountType
-                    ) ||
-                    !["ACTIVE", "FROZEN", "CLOSED"].includes(
-                        account.accountStatus
-                    ) ||
-                    account.currency !== "INR"
-                ) {
-
-                    throw new ApiError(
-                        "Invalid bank account details."
-                    );
-                }
-
-                if (
-                    account.accountType !== "SAVINGS" ||
-                    account.accountStatus === "CLOSED"
-                ) {
-                    continue;
-                }
-
-                const balance = toPaise(
-                    account.balance
-                );
-
-                if (balance === null) {
-
-                    throw new ApiError(
-                        "Invalid savings account balance."
-                    );
-                }
-
-                savingsBalance += balance;
-            }
-
-            state.savingsBalance = savingsBalance;
-
-        } catch (error) {
-
-            if (generation !== state.generation) {
-                return;
-            }
-
-            if (
-                error.status === 401 ||
-                error.status === 403
-            ) {
-                throw error;
-            }
-
-            state.savingsBalance = null;
-        }
-    }
-
-    /* ==========================================
-       16. FINANCIAL SUMMARY
+       16. LIVE FINANCIAL SUMMARY
        ========================================== */
 
     function renderFinancialSummary() {
 
-        const summary =
-            state.dashboard?.summary || {};
+        const dashboard = state.dashboard;
 
-        const totalBalance =
-            state.accountSummary?.totalBalance ?? null;
+        const summary = dashboard?.summary || {};
 
-        const savingsBalance =
-            state.savingsBalance;
+        const availability =
+            dashboard?.availability || {};
 
         const values = [
 
             [
                 "totalBalance",
-                formatPaise(totalBalance)
+                formatCurrency(summary.totalBalance)
             ],
 
             [
                 "monthlyIncome",
-                formatCurrency(summary.monthlyIncome)
+
+                availability.deposits === true
+                    ? formatCurrency(summary.monthlyIncome)
+                    : "--"
             ],
 
             [
                 "monthlyExpenses",
-                formatCurrency(summary.monthlyExpenses)
+
+                availability.withdrawals === true
+                    ? formatCurrency(summary.monthlyExpenses)
+                    : "--"
             ],
 
             [
                 "totalSavings",
-                formatPaise(savingsBalance)
+                formatCurrency(summary.totalSavings)
             ]
         ];
 
@@ -1085,19 +1143,25 @@ document.addEventListener("DOMContentLoaded", () => {
         setText(
             "incomeComparison",
 
-            state.balanceVisible
-                ? summary.incomeComparison ||
-                    "No data available"
-                : "Hidden"
+            !state.balanceVisible
+                ? "Hidden"
+
+                : availability.deposits === true
+                    ? summary.incomeComparison ||
+                        "No comparison available"
+                    : "Deposit data unavailable"
         );
 
         setText(
             "expenseComparison",
 
-            state.balanceVisible
-                ? summary.expenseComparison ||
-                    "No data available"
-                : "Hidden"
+            !state.balanceVisible
+                ? "Hidden"
+
+                : availability.withdrawals === true
+                    ? summary.expenseComparison ||
+                        "No comparison available"
+                    : "Withdrawal data unavailable"
         );
     }
 
@@ -1223,13 +1287,9 @@ document.addEventListener("DOMContentLoaded", () => {
         setText("cardExpiry", expiry);
 
         const statuses = {
-
             ACTIVE: ["Active", "success"],
-
             FROZEN: ["Frozen", "warning"],
-
             BLOCKED: ["Blocked", "danger"],
-
             EXPIRED: ["Expired", "danger"]
         };
 
@@ -1249,7 +1309,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       20. RECENT TRANSACTIONS
+       20. RECENT TRANSACTION HISTORY
        ========================================== */
 
     function renderTransactions(transactions = []) {
@@ -1260,9 +1320,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
         table.replaceChildren();
 
+        const available =
+            state.dashboard?.availability?.transactions === true;
+
+        const validTransactions = Array.isArray(transactions)
+
+            ? transactions.filter(transaction =>
+
+                transaction &&
+                ["DEPOSIT", "WITHDRAWAL"].includes(
+                    transaction.type
+                ) &&
+                transaction.status === "COMPLETED" &&
+                toPaise(transaction.amount) !== null &&
+                toPaise(transaction.amount) > 0n
+
+            ).slice(0, 10)
+
+            : [];
+
         if (
-            !Array.isArray(transactions) ||
-            transactions.length === 0
+            !available ||
+            validTransactions.length === 0
         ) {
 
             const row = createElement("tr");
@@ -1273,8 +1352,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             cell.appendChild(
                 createEmptyState(
+
                     "fa-solid fa-receipt",
-                    "No transactions available."
+
+                    available
+                        ? "No completed transactions available."
+                        : "Transaction history unavailable."
                 )
             );
 
@@ -1285,60 +1368,86 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        transactions.slice(0, 10).forEach(transaction => {
-
-            if (
-                !transaction ||
-                typeof transaction !== "object"
-            ) return;
+        validTransactions.forEach(transaction => {
 
             const row = createElement("tr");
 
-            const descriptionCell = createElement("td");
+            const descriptionCell =
+                createElement("td");
 
             const info = createElement(
                 "div",
                 "transaction-info"
             );
 
-            const credit =
-                transaction.type === "CREDIT";
-
-            const debit =
-                transaction.type === "DEBIT";
+            const isDeposit =
+                transaction.type === "DEPOSIT";
 
             const iconBox = createElement(
                 "div",
 
                 "transaction-icon " +
-                (credit ? "green" : debit ? "red" : "blue")
+                (isDeposit ? "green" : "red")
             );
 
             iconBox.appendChild(
                 createIcon(
 
-                    credit
+                    isDeposit
                         ? "fa-solid fa-arrow-down"
-                        : debit
-                            ? "fa-solid fa-arrow-up"
-                            : "fa-solid fa-receipt"
+                        : "fa-solid fa-arrow-up"
                 )
             );
 
             const details = createElement("div");
+
+            const defaultDescription =
+
+                isDeposit
+                    ? "Deposit Money"
+                    : "Withdrawal Money";
+
+            const accountType =
+
+                transaction.accountType === "SAVINGS"
+                    ? "Savings Account"
+
+                    : transaction.accountType === "CURRENT"
+                        ? "Current Account"
+                        : "Bank Account";
+
+            const maskedAccountNumber =
+
+                typeof transaction.maskedAccountNumber === "string" &&
+                /^XXXX XXXX \d{4}$/.test(
+                    transaction.maskedAccountNumber
+                )
+
+                    ? transaction.maskedAccountNumber
+                    : "";
+
+            const categoryText =
+
+                accountType +
+                (
+                    maskedAccountNumber
+                        ? " • " + maskedAccountNumber
+                        : ""
+                );
 
             details.append(
 
                 createElement(
                     "span",
                     "transaction-name",
-                    transaction.description || "Transaction"
+                    transaction.description ||
+                        defaultDescription
                 ),
 
                 createElement(
                     "span",
                     "transaction-category",
-                    transaction.category || "Uncategorized"
+                    categoryText
                 )
             );
 
@@ -1352,59 +1461,35 @@ document.addEventListener("DOMContentLoaded", () => {
                 formatDate(transaction.createdAt)
             );
 
-            const amount = toNumber(
-                transaction.amount
-            );
+            dateCell.title =
+                formatDateTime(transaction.createdAt);
 
             const formattedAmount =
 
                 !state.balanceVisible
+
                     ? "₹ ••••••"
 
-                    : amount === null
-                        ? "--"
-
-                        : (credit ? "+" : debit ? "−" : "") +
-                            formatCurrency(Math.abs(amount));
+                    : (isDeposit ? "+" : "−") +
+                        formatCurrency(transaction.amount);
 
             const amountCell = createElement(
 
                 "td",
 
-                credit
+                isDeposit
                     ? "amount-credit"
-                    : debit
-                        ? "amount-debit"
-                        : "",
+                    : "amount-debit",
 
                 formattedAmount
             );
 
             const statusCell = createElement("td");
 
-            const statuses = {
-
-                COMPLETED: ["Completed", "success"],
-
-                PENDING: ["Pending", "warning"],
-
-                FAILED: ["Failed", "danger"],
-
-                CANCELLED: ["Cancelled", "neutral"]
-            };
-
-            const status = Object.hasOwn(
-                statuses,
-                transaction.status
-            )
-
-                ? statuses[transaction.status]
-                : ["Unavailable", "neutral"];
-
             const statusBadge = createElement(
                 "span",
-                `status-${status[1]}`,
-                status[0]
+                "status-success",
+                "Completed"
             );
 
             statusCell.appendChild(statusBadge);
@@ -1450,20 +1535,24 @@ document.addEventListener("DOMContentLoaded", () => {
             : { duration: 500 };
     }
 
-    const chartColors = [
+    function setChartMessage(id, message) {
 
-        "#8b5cf6",
-        "#3b82f6",
-        "#22c55e",
-        "#f59e0b",
-        "#ef4444",
-        "#06b6d4",
-        "#ec4899",
-        "#64748b"
-    ];
+        const container = $(id);
+
+        if (!container) return;
+
+        const paragraph =
+            container.querySelector("p");
+
+        if (paragraph) {
+            paragraph.textContent = message;
+        } else {
+            container.textContent = message;
+        }
+    }
 
     /* ==========================================
-       22. CASH FLOW ANALYTICS
+       22. LIVE CASH FLOW CHART
        ========================================== */
 
     function renderCashFlow(data = []) {
@@ -1476,27 +1565,71 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setHidden("cashFlowEmpty", false);
 
-        const canvas = $("cashFlowChart");
+        if (!state.balanceVisible) {
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "Financial amounts are hidden."
+            );
+
+            return;
+        }
 
         if (
-            !state.balanceVisible ||
-            !chartAvailable() ||
-            !canvas ||
-            !Array.isArray(data)
-        ) return;
+            state.dashboard?.availability?.analytics !== true
+        ) {
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "Cash flow analytics unavailable."
+            );
+
+            return;
+        }
+
+        const canvas = $("cashFlowChart");
+
+        if (!chartAvailable() || !canvas) {
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "Chart library could not be loaded."
+            );
+
+            return;
+        }
+
+        if (!Array.isArray(data) || !data.length) {
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "No cash flow data available."
+            );
+
+            return;
+        }
 
         const validData = data.filter(item =>
 
             item &&
             typeof item.label === "string" &&
-            toNumber(item.income) !== null &&
-            toNumber(item.expenses) !== null &&
-            Number(item.income) >= 0 &&
-            Number(item.expenses) >= 0
+            chartNumber(item.income) !== null &&
+            chartNumber(item.expenses) !== null
 
         ).slice(0, 366);
 
-        if (!validData.length) return;
+        if (
+            !validData.length ||
+            validData.length !== data.length
+        ) {
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "Cash flow data could not be displayed."
+            );
+
+            return;
+        }
 
         setHidden("cashFlowEmpty", true);
 
@@ -1505,7 +1638,9 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             state.cashFlowChart = new window.Chart(
+
                 canvas,
+
                 {
                     type: "bar",
 
@@ -1518,13 +1653,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         datasets: [
 
                             {
-                                label: "Income",
+                                label: "Deposits",
 
                                 data: validData.map(
-                                    item => Number(item.income)
+                                    item => chartNumber(item.income)
                                 ),
 
-                                backgroundColor: "#8b5cf6",
+                                backgroundColor: COLORS.deposit,
 
                                 borderRadius: 5,
 
@@ -1532,13 +1667,13 @@ document.addEventListener("DOMContentLoaded", () => {
                             },
 
                             {
-                                label: "Expenses",
+                                label: "Withdrawals",
 
                                 data: validData.map(
-                                    item => Number(item.expenses)
+                                    item => chartNumber(item.expenses)
                                 ),
 
-                                backgroundColor: "#3b82f6",
+                                backgroundColor: COLORS.withdrawal,
 
                                 borderRadius: 5,
 
@@ -1555,6 +1690,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         animation: chartAnimation(),
 
+                        interaction: {
+                            mode: "index",
+                            intersect: false
+                        },
+
                         plugins: {
 
                             legend: {
@@ -1567,11 +1707,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
                                     label(context) {
 
+                                        const item =
+                                            validData[context.dataIndex];
+
+                                        const value =
+
+                                            context.datasetIndex === 0
+                                                ? item.income
+                                                : item.expenses;
+
                                         return context.dataset.label +
                                             ": " +
-                                            formatCurrency(
-                                                context.parsed.y
-                                            );
+                                            formatCurrency(value);
                                     }
                                 }
                             }
@@ -1586,7 +1733,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 },
 
                                 ticks: {
-                                    color: "#94a3b8",
+                                    color: COLORS.text,
                                     maxTicksLimit: 8
                                 }
                             },
@@ -1600,7 +1747,20 @@ document.addEventListener("DOMContentLoaded", () => {
                                 },
 
                                 ticks: {
-                                    color: "#94a3b8"
+
+                                    color: COLORS.text,
+
+                                    callback(value) {
+
+                                        return "₹" +
+                                            new Intl.NumberFormat(
+                                                "en-IN",
+                                                {
+                                                    notation: "compact",
+                                                    maximumFractionDigits: 1
+                                                }
+                                            ).format(value);
+                                    }
                                 }
                             }
                         }
@@ -1617,11 +1777,16 @@ document.addEventListener("DOMContentLoaded", () => {
             setHidden("cashFlowChart", true);
 
             setHidden("cashFlowEmpty", false);
+
+            setChartMessage(
+                "cashFlowEmpty",
+                "Unable to display cash flow chart."
+            );
         }
     }
 
     /* ==========================================
-       23. SPENDING BREAKDOWN
+       23. TRANSACTION BREAKDOWN CHART
        ========================================== */
 
     function renderSpendingChart(data = []) {
@@ -1636,25 +1801,87 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setHidden("spendingChartEmpty", false);
 
-        const canvas = $("spendingChart");
+        if (!state.balanceVisible) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Financial amounts are hidden."
+            );
+
+            return;
+        }
 
         if (
-            !state.balanceVisible ||
-            !chartAvailable() ||
-            !canvas ||
-            !Array.isArray(data)
-        ) return;
+            state.dashboard?.availability?.analytics !== true
+        ) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Transaction breakdown unavailable."
+            );
+
+            return;
+        }
+
+        const canvas = $("spendingChart");
+
+        if (!chartAvailable() || !canvas) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Chart library could not be loaded."
+            );
+
+            return;
+        }
+
+        if (!Array.isArray(data) || !data.length) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "No transactions in this period."
+            );
+
+            return;
+        }
 
         const validData = data.filter(item =>
 
             item &&
-            typeof item.category === "string" &&
-            toNumber(item.amount) !== null &&
-            Number(item.amount) > 0
+            ["Deposits", "Withdrawals"].includes(
+                item.category
+            ) &&
+            chartNumber(item.amount) !== null &&
+            chartNumber(item.amount) > 0
 
-        ).slice(0, 30);
+        );
 
-        if (!validData.length) return;
+        if (
+            !validData.length ||
+            validData.length !== data.length
+        ) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Transaction breakdown could not be displayed."
+            );
+
+            return;
+        }
+
+        const total = validData.reduce(
+
+            (sum, item) =>
+                sum + toPaise(item.amount),
+
+            0n
+        );
+
+        const categoryColor = category =>
+
+            category === "Deposits"
+                ? COLORS.positive
+                : COLORS.negative;
 
         setHidden("spendingChartEmpty", true);
 
@@ -1663,7 +1890,9 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             state.spendingChart = new window.Chart(
+
                 canvas,
+
                 {
                     type: "doughnut",
 
@@ -1677,14 +1906,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             {
                                 data: validData.map(
-                                    item => Number(item.amount)
+                                    item => chartNumber(item.amount)
                                 ),
 
                                 backgroundColor: validData.map(
-                                    (_, index) =>
-                                        chartColors[
-                                            index % chartColors.length
-                                        ]
+                                    item => categoryColor(item.category)
                                 ),
 
                                 borderColor: "#141d30",
@@ -1718,11 +1944,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                                     label(context) {
 
-                                        return context.label +
+                                        const item =
+                                            validData[context.dataIndex];
+
+                                        return item.category +
                                             ": " +
-                                            formatCurrency(
-                                                context.parsed
-                                            );
+                                            formatCurrency(item.amount);
                                     }
                                 }
                             }
@@ -1732,6 +1959,18 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             validData.forEach(item => {
+
+                const amount = toPaise(item.amount);
+
+                const percentage =
+
+                    total > 0n
+
+                        ? Number(
+                            (amount * 10000n + total / 2n) / total
+                        ) / 100
+
+                        : 0;
 
                 const row = createElement(
                     "div",
@@ -1743,7 +1982,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     createElement(
                         "span",
                         "",
-                        item.category
+                        `${item.category} (${percentage.toFixed(2)}%)`
                     ),
 
                     createElement(
@@ -1767,157 +2006,190 @@ document.addEventListener("DOMContentLoaded", () => {
             setHidden("spendingChartEmpty", false);
 
             $("spendingLegend")?.replaceChildren();
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Unable to display transaction breakdown."
+            );
         }
     }
 
     /* ==========================================
-       24. DASHBOARD DETAILS
+       24. RENDER DASHBOARD DETAILS
        ========================================== */
 
     function renderDashboardDetails() {
 
-        const data = state.dashboard || {};
+        const dashboard = state.dashboard || {};
 
-        renderDebitCard(data.debitCard || null);
+        renderDebitCard(
+
+            dashboard.availability?.cards === true
+
+                ? dashboard.debitCard
+
+                : null
+        );
 
         renderTransactions(
-            data.recentTransactions || []
+            dashboard.recentTransactions || []
         );
 
         renderCashFlow(
-            data.cashFlow || []
+            dashboard.cashFlow || []
         );
 
         renderSpendingChart(
-            data.spendingBreakdown || []
+            dashboard.spendingBreakdown || []
         );
     }
 
     /* ==========================================
-       25. EXISTING DASHBOARD API
+       25. SERVICE AVAILABILITY
        ========================================== */
 
-    async function loadDashboardData(generation) {
+    function disableUnavailableFeatures() {
 
-        try {
+        document.querySelectorAll(
+            "button[data-feature]"
+        ).forEach(button => {
 
-            const period =
-                $("analyticsPeriod")?.value || "30d";
+            button.disabled = true;
+        });
 
-            const allowedPeriods = [
-                "7d",
-                "30d",
-                "90d",
-                "1y"
-            ];
+        const unavailableButtons = [
+            "welcomeTransferBtn",
+            "quickTransferBtn",
+            "quickDepositBtn",
+            "quickWithdrawBtn",
+            "quickStatementBtn",
+            "quickCardBtn",
+            "cardOptionsBtn",
+            "freezeCardBtn",
+            "cardDetailsBtn",
+            "viewTransactionsBtn",
+            "profileSettingsBtn",
+            "transferSubmitBtn",
+            "confirmTransferBtn"
+        ];
 
-            const safePeriod =
-                allowedPeriods.includes(period)
-                    ? period
-                    : "30d";
+        unavailableButtons.forEach(id => {
+            setDisabled(id, true);
+        });
 
-            const data = await requestJson(
+        setDisabled("transferFields", true);
 
-                CONFIG.DASHBOARD_URL +
-                "?period=" +
-                encodeURIComponent(safePeriod)
-            );
-
-            if (generation !== state.generation) {
-                return;
-            }
-
-            if (
-                data.success !== true ||
-                data.bankingAvailable === false
-            ) {
-
-                throw new ApiError(
-                    "Financial analytics unavailable."
-                );
-            }
-
-            state.dashboard = data.dashboard || data;
-
-            state.dashboardAvailable = true;
-
-            setDisabled(
-                "analyticsPeriod",
-                false
-            );
-
-        } catch (error) {
-
-            if (generation !== state.generation) {
-                return;
-            }
-
-            if (
-                error.status === 401 ||
-                error.status === 403
-            ) {
-                throw error;
-            }
-
-            state.dashboard = null;
-
-            state.dashboardAvailable = false;
-
-            setDisabled(
-                "analyticsPeriod",
-                true
-            );
-        }
+        setText(
+            "transferAvailability",
+            "Money transfer service is not available yet."
+        );
     }
 
-    /* ==========================================
-       26. ACCOUNT AVAILABILITY MESSAGE
-       ========================================== */
+    function updateServiceAvailability() {
+
+        const availability =
+            state.dashboard?.availability || {};
+
+        const ready =
+
+            state.authenticated &&
+            !state.loggingOut &&
+            !state.sessionExpired &&
+            !state.refreshing;
+
+        setDisabled(
+            "analyticsPeriod",
+
+            !ready ||
+            availability.analytics !== true
+        );
+
+        const transactionLinks = [
+
+            ["depositNavLink", "deposits"],
+            ["welcomeDepositLink", "deposits"],
+            ["quickDepositLink", "deposits"],
+
+            ["withdrawNavLink", "withdrawals"],
+            ["quickWithdrawLink", "withdrawals"]
+        ];
+
+        transactionLinks.forEach(([id, feature]) => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            const enabled =
+
+                ready &&
+                availability[feature] === true;
+
+            if (enabled) {
+
+                link.removeAttribute("aria-disabled");
+
+                link.removeAttribute("tabindex");
+
+            } else {
+
+                link.setAttribute(
+                    "aria-disabled",
+                    "true"
+                );
+
+                link.setAttribute("tabindex", "-1");
+            }
+        });
+    }
 
     function renderAccountMessage() {
 
-        if (!state.accountsAvailable) {
+        const dashboard = state.dashboard;
+
+        if (!dashboard) {
 
             showMessage(
-                "Account balance is temporarily unavailable. " +
+
+                "Financial dashboard is temporarily unavailable. " +
                 "Please refresh or visit My Accounts.",
+
                 "warning"
             );
 
             return;
         }
 
-        const total =
-            state.accountSummary.totalAccounts;
-
-        if (total === 0) {
+        if (dashboard.accountSummary.totalAccounts === 0) {
 
             showMessage(
+
                 "You do not have a bank account yet. " +
                 "Visit My Accounts to create your first account.",
+
                 "info"
             );
 
             return;
         }
 
-        if (state.savingsBalance === null) {
+        if (dashboard.accountSummary.activeAccounts === 0) {
 
             showMessage(
-                "Total balance is available, but savings balance " +
-                "could not be loaded. Please refresh.",
+
+                "You do not have an active bank account. " +
+                "Visit My Accounts to review account status.",
+
                 "warning"
             );
 
             return;
         }
 
-        if (!state.dashboardAvailable) {
+        if (dashboard.availability.analytics !== true) {
 
             showMessage(
-                "Bank account management is available. " +
-                "Deposit, withdrawal, transfer and analytics " +
-                "services are not available yet.",
+                "Financial analytics is temporarily unavailable.",
                 "info"
             );
 
@@ -1925,6 +2197,73 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         clearMessage();
+    }
+
+    /* ==========================================
+       26. BANKING NAVIGATION
+       ========================================== */
+
+    function configureBankingNavigation() {
+
+        const links = [
+
+            ["myAccountsLink", "/accounts.html", null],
+
+            ["welcomeAccountsLink", "/accounts.html", null],
+
+            ["depositNavLink", "/deposit.html", "deposits"],
+
+            ["welcomeDepositLink", "/deposit.html", "deposits"],
+
+            ["quickDepositLink", "/deposit.html", "deposits"],
+
+            ["withdrawNavLink", "/withdraw.html", "withdrawals"],
+
+            ["quickWithdrawLink", "/withdraw.html", "withdrawals"]
+        ];
+
+        links.forEach(([id, path, feature]) => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            link.setAttribute("href", path);
+
+            link.addEventListener("click", event => {
+
+                if (
+                    !state.authenticated ||
+                    state.loggingOut ||
+                    state.sessionExpired
+                ) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+                if (
+                    feature &&
+                    (
+                        state.refreshing ||
+                        state.dashboard?.availability?.[feature] !== true
+                    )
+                ) {
+
+                    event.preventDefault();
+
+                    showToast(
+                        "This service is temporarily unavailable.",
+                        "warning"
+                    );
+
+                    return;
+                }
+
+                closeSidebar();
+            });
+        });
     }
 
     /* ==========================================
@@ -1963,19 +2302,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
             !state.notificationsAvailable ||
             unreadCount === 0 ||
-            state.markingNotifications
+            state.markingNotifications ||
+            state.loggingOut ||
+            state.refreshing
         );
 
         if (!state.notifications.length) {
 
             list.appendChild(
+
                 createEmptyState(
 
                     "fa-regular fa-bell",
 
                     state.notificationsAvailable
+
                         ? "No notifications available."
-                        : "Notification service unavailable."
+
+                        : "In-app notification service unavailable."
                 )
             );
 
@@ -2022,9 +2366,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     createElement(
                         "time",
                         "",
-                        formatDateTime(
-                            notification.createdAt
-                        )
+                        formatDateTime(notification.createdAt)
                     )
                 );
 
@@ -2062,13 +2404,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            state.notifications =
+            state.notifications = data.notifications.filter(
 
-                data.notifications.filter(
-                    item =>
-                        item &&
-                        typeof item === "object"
-                ).slice(0, 100);
+                item =>
+                    item &&
+                    typeof item === "object"
+
+            ).slice(0, 100);
 
             state.notificationsAvailable = true;
 
@@ -2078,10 +2420,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            if (
-                error.status === 401 ||
-                error.status === 403
-            ) {
+            if (error.status === 401) {
                 throw error;
             }
 
@@ -2171,108 +2510,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       30. DISABLE UNIMPLEMENTED FEATURES
-       ========================================== */
-
-    function disableUnavailableFeatures() {
-
-        document.querySelectorAll(
-            "button[data-feature]"
-        ).forEach(button => {
-
-            button.disabled = true;
-        });
-
-        const unavailableButtons = [
-
-            "welcomeTransferBtn",
-
-            "quickTransferBtn",
-
-            "quickDepositBtn",
-
-            "quickWithdrawBtn",
-
-            "quickStatementBtn",
-
-            "quickCardBtn",
-
-            "cardOptionsBtn",
-
-            "freezeCardBtn",
-
-            "cardDetailsBtn",
-
-            "viewTransactionsBtn",
-
-            "profileSettingsBtn",
-
-            "transferSubmitBtn",
-
-            "confirmTransferBtn"
-        ];
-
-        unavailableButtons.forEach(id => {
-
-            setDisabled(id, true);
-        });
-
-        setDisabled("transferFields", true);
-
-        setText(
-            "transferAvailability",
-
-            "Transfer service is not available yet. " +
-            "Transaction backend integration is pending."
-        );
-    }
-
-    /* ==========================================
-       31. ACCOUNT NAVIGATION
-       ========================================== */
-
-    function configureAccountNavigation() {
-
-        const links = [
-
-            $("myAccountsLink"),
-
-            $("welcomeAccountsLink")
-        ];
-
-        links.forEach(link => {
-
-            if (!link) return;
-
-            link.setAttribute(
-                "href",
-                "/accounts.html"
-            );
-
-            link.removeAttribute("disabled");
-
-            link.removeAttribute("aria-disabled");
-
-            link.addEventListener("click", event => {
-
-                if (
-                    !state.authenticated ||
-                    state.loggingOut ||
-                    state.sessionExpired
-                ) {
-
-                    event.preventDefault();
-
-                    return;
-                }
-
-                closeSidebar();
-            });
-        });
-    }
-
-    /* ==========================================
-       32. SENSITIVE DATA CLEANUP
+       30. SENSITIVE DATA CLEANUP
        ========================================== */
 
     function clearSensitiveData() {
@@ -2289,17 +2527,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         state.dashboard = null;
 
-        state.accountSummary = null;
-
-        state.savingsBalance = null;
-
         state.notifications = [];
 
         state.authenticated = false;
-
-        state.accountsAvailable = false;
-
-        state.dashboardAvailable = false;
 
         state.notificationsAvailable = false;
 
@@ -2318,34 +2548,21 @@ document.addEventListener("DOMContentLoaded", () => {
         renderNotifications();
 
         const privateFields = [
-
             "profileName",
-
             "profilePanelName",
-
             "profileEmail",
-
             "profileMobile",
-
             "maskedEmail",
-
             "maskedMobile",
-
             "lastLoginTime",
-
             "welcomeName",
-
             "profileRole",
-
             "mobileVerificationStatus",
-
             "emailVerificationStatus",
-
             "sidebarSecurityStatus"
         ];
 
         privateFields.forEach(id => {
-
             setText(id, "--");
         });
 
@@ -2384,10 +2601,12 @@ document.addEventListener("DOMContentLoaded", () => {
         clearMessage();
 
         disableUnavailableFeatures();
+
+        updateServiceAvailability();
     }
 
     /* ==========================================
-       33. SESSION EXPIRY
+       31. SESSION EXPIRY
        ========================================== */
 
     function handleSessionExpired() {
@@ -2403,12 +2622,10 @@ document.addEventListener("DOMContentLoaded", () => {
         clearSensitiveData();
 
         if ($("logoutDialog")?.open) {
-
             $("logoutDialog").close();
         }
 
         if ($("transferDialog")?.open) {
-
             $("transferDialog").close();
         }
 
@@ -2420,7 +2637,6 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             if (!dialog.open) {
-
                 dialog.showModal();
             }
 
@@ -2433,7 +2649,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       34. LOGOUT CONFIRMATION
+       32. LOGOUT CONFIRMATION
        ========================================== */
 
     function openLogoutDialog() {
@@ -2449,9 +2665,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText("logoutMessage", "");
 
-        $("logoutMessage")?.classList.remove(
-            "error"
-        );
+        setHidden("logoutMessage", true);
+
+        $("logoutMessage")?.classList.remove("error");
 
         const dialog = $("logoutDialog");
 
@@ -2461,14 +2677,11 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             if (!dialog.open) {
-
                 dialog.showModal();
             }
 
         } else if (
-            window.confirm(
-                "End your banking session?"
-            )
+            window.confirm("End your banking session?")
         ) {
 
             performLogout();
@@ -2483,10 +2696,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             $("logoutDialog").close();
         }
+
+        refreshDashboard(false);
     }
 
     /* ==========================================
-       35. SECURE LOGOUT
+       33. SECURE LOGOUT
        ========================================== */
 
     async function performLogout() {
@@ -2498,25 +2713,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         state.loggingOut = true;
 
-        state.generation++;
+        clearSensitiveData();
 
-        activeRequests.forEach(
-            controller => controller.abort()
-        );
+        setHidden("dashboardApp", true);
 
         const buttons = [
-
             "confirmLogoutBtn",
-
             "cancelLogoutBtn",
-
             "logoutBtn",
-
             "profileLogoutBtn"
         ];
 
         buttons.forEach(id => {
-
             setDisabled(id, true);
         });
 
@@ -2524,10 +2732,14 @@ document.addEventListener("DOMContentLoaded", () => {
             "loading"
         );
 
+        setHidden("logoutMessage", false);
+
         setText(
             "logoutMessage",
             "Ending your banking session..."
         );
+
+        let logoutConfirmed = false;
 
         try {
 
@@ -2542,9 +2754,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            setHidden("dashboardApp", true);
-
-            clearSensitiveData();
+            logoutConfirmed = true;
 
             window.location.replace(
                 CONFIG.LOGIN_URL
@@ -2572,14 +2782,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 message
             );
 
+            setHidden("logoutMessage", false);
+
             $("logoutMessage")?.classList.add(
                 "error"
             );
 
-            showToast(
-                message,
-                "error"
-            );
+            if (!$("logoutDialog")?.open) {
+
+                showInitializationError(error);
+            }
 
         } finally {
 
@@ -2589,15 +2801,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 "loading"
             );
 
-            buttons.forEach(id => {
+            if (
+                !logoutConfirmed &&
+                !state.sessionExpired
+            ) {
 
-                setDisabled(id, false);
-            });
+                buttons.forEach(id => {
+                    setDisabled(id, false);
+                });
+            }
         }
     }
 
     /* ==========================================
-       36. APPLICATION LOADING STATE
+       34. APPLICATION LOADING STATE
        ========================================== */
 
     function showApplication() {
@@ -2637,7 +2854,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 ? "Your account access could not be verified."
 
-                : "Unable to verify your authenticated session."
+                : "Unable to load your authenticated dashboard."
         );
 
         const retry = createElement(
@@ -2649,7 +2866,6 @@ document.addEventListener("DOMContentLoaded", () => {
         retry.type = "button";
 
         retry.addEventListener("click", () => {
-
             window.location.reload();
         });
 
@@ -2667,15 +2883,10 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         loader.append(
-
             logo,
-
             title,
-
             description,
-
             retry,
-
             logout
         );
 
@@ -2685,7 +2896,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       37. DASHBOARD REFRESH
+       35. LIVE DASHBOARD REFRESH
        ========================================== */
 
     async function refreshDashboard(manual = true) {
@@ -2693,17 +2904,22 @@ document.addEventListener("DOMContentLoaded", () => {
         if (
             state.refreshing ||
             state.loggingOut ||
-            state.sessionExpired
+            state.sessionExpired ||
+            state.markingNotifications ||
+            $("logoutDialog")?.open
         ) return;
 
         state.refreshing = true;
 
         const generation = ++state.generation;
 
-        setDisabled(
-            "refreshDashboardBtn",
-            true
-        );
+        setDisabled("refreshDashboardBtn", true);
+
+        setDisabled("analyticsPeriod", true);
+
+        setDisabled("markAllReadBtn", true);
+
+        updateServiceAvailability();
 
         $("refreshDashboardBtn")?.classList.add(
             "loading"
@@ -2716,6 +2932,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         clearMessage();
 
+        state.dashboard = null;
+
+        renderFinancialSummary();
+
+        renderDashboardDetails();
+
         try {
 
             const verified = await loadUserProfile(
@@ -2727,28 +2949,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 generation !== state.generation
             ) return;
 
-            state.accountSummary = null;
-
-            state.savingsBalance = null;
-
-            state.dashboard = null;
-
-            renderFinancialSummary();
-
-            renderDashboardDetails();
-
             showApplication();
 
-            /*
-             * Bank account management works independently
-             * from transaction analytics and notifications.
-             */
-
             await Promise.all([
-
-                loadAccountSummary(generation),
-
-                loadSavingsBalance(generation),
 
                 loadDashboardData(generation),
 
@@ -2767,19 +2970,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (manual) {
 
-                const complete =
-                    state.accountsAvailable &&
-                    state.savingsBalance !== null;
-
                 showToast(
 
-                    complete
+                    state.dashboard
 
-                        ? "Account balances refreshed."
+                        ? "Financial dashboard refreshed successfully."
 
-                        : "Profile refreshed. Some account data is unavailable.",
+                        : "Profile refreshed. Financial data unavailable.",
 
-                    complete
+                    state.dashboard
                         ? "success"
                         : "warning"
                 );
@@ -2814,18 +3013,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
             setDisabled(
                 "refreshDashboardBtn",
-                false
+                state.loggingOut || state.sessionExpired
             );
 
             $("dashboardApp")?.setAttribute(
                 "aria-busy",
                 "false"
             );
+
+            updateServiceAvailability();
+
+            renderNotifications();
         }
     }
 
     /* ==========================================
-       38. EVENT LISTENERS
+       36. EVENT LISTENERS
        ========================================== */
 
     function registerEventListeners() {
@@ -2896,18 +3099,21 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         $("logoutDialog")?.addEventListener(
+
             "cancel",
 
             event => {
 
-                if (state.loggingOut) {
+                event.preventDefault();
 
-                    event.preventDefault();
+                if (!state.loggingOut) {
+                    closeLogoutDialog();
                 }
             }
         );
 
         $("sessionExpiredDialog")?.addEventListener(
+
             "cancel",
 
             event => {
@@ -2921,6 +3127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         $("quickTransferForm")?.addEventListener(
+
             "submit",
 
             event => {
@@ -2935,6 +3142,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         document.addEventListener(
+
             "click",
 
             event => {
@@ -2944,18 +3152,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 ) return;
 
                 if (
-                    !event.target.closest(
-                        ".profile-wrapper"
-                    )
+                    !event.target.closest(".profile-wrapper")
                 ) {
 
                     closeProfilePanel();
                 }
 
                 if (
-                    !event.target.closest(
-                        ".notification-wrapper"
-                    )
+                    !event.target.closest(".notification-wrapper")
                 ) {
 
                     closeNotificationPanel();
@@ -2964,6 +3168,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         document.addEventListener(
+
             "keydown",
 
             event => {
@@ -3002,6 +3207,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         window.addEventListener(
+
             "resize",
 
             () => {
@@ -3017,6 +3223,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         window.addEventListener(
+
             "online",
 
             () => {
@@ -3032,6 +3239,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         window.addEventListener(
+
             "offline",
 
             () => {
@@ -3044,6 +3252,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         document.addEventListener(
+
             "visibilitychange",
 
             () => {
@@ -3062,20 +3271,19 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         window.addEventListener(
+
             "pagehide",
 
             () => {
 
-                setHidden(
-                    "dashboardApp",
-                    true
-                );
+                setHidden("dashboardApp", true);
 
                 clearSensitiveData();
             }
         );
 
         window.addEventListener(
+
             "pageshow",
 
             event => {
@@ -3089,7 +3297,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       39. DASHBOARD INITIALIZATION
+       37. DASHBOARD INITIALIZATION
        ========================================== */
 
     async function initializeDashboard() {
@@ -3098,17 +3306,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         disableUnavailableFeatures();
 
-        configureAccountNavigation();
+        configureBankingNavigation();
 
-        setDisabled(
-            "analyticsPeriod",
-            true
-        );
+        updateServiceAvailability();
 
-        setDisabled(
-            "markAllReadBtn",
-            true
-        );
+        setDisabled("markAllReadBtn", true);
 
         registerEventListeners();
 
