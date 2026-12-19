@@ -1,47 +1,85 @@
 
 package com.nexabank.controller;
 
+// ==========================================
+// NEXA BANK - AUTHENTICATION REST CONTROLLER
+// ==========================================
+
 import com.nexabank.service.AuthService;
-
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.CacheControl;
-
-import org.springframework.security.web.csrf.CsrfToken;
-
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-
-import org.springframework.dao.DataIntegrityViolationException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
-import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessException;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.http.converter.HttpMessageNotReadableException;
+
+import org.springframework.security.web.csrf.CsrfToken;
+
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// ==========================================
-// NEXA BANK - AUTHENTICATION CONTROLLER
-// ==========================================
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping(
+    value = "/api/auth",
+    produces = MediaType.APPLICATION_JSON_VALUE
+)
 public class AuthController {
 
+    // ======================================
+    // LOGGER
+    // ======================================
+
     private static final Logger logger =
-            LoggerFactory.getLogger(AuthController.class);
+        LoggerFactory.getLogger(AuthController.class);
+
+    // ======================================
+    // VALIDATION PATTERNS
+    // ======================================
+
+    private static final String MOBILE_PATTERN =
+        "^(\\+91)?[6-9][0-9]{9}$";
+
+    private static final String OTP_PATTERN =
+        "^[0-9]{6}$";
+
+    private static final String TOKEN_PATTERN =
+        "^[A-Za-z0-9_-]{43}$";
+
+    private static final String CHALLENGE_PATTERN =
+        "^[0-9a-fA-F]{8}-"
+        + "[0-9a-fA-F]{4}-"
+        + "[0-9a-fA-F]{4}-"
+        + "[0-9a-fA-F]{4}-"
+        + "[0-9a-fA-F]{12}$";
+
+    // ======================================
+    // AUTHENTICATION SERVICE
+    // ======================================
 
     private final AuthService authService;
-
-    // ======================================
-    // CONSTRUCTOR
-    // ======================================
 
     public AuthController(AuthService authService) {
 
@@ -50,552 +88,997 @@ public class AuthController {
     }
 
     // ======================================
-    // SEND OTP REQUEST MODEL
+    // 1. SEND OTP REQUEST DTO
     // ======================================
 
     public record SendOtpRequest(
 
-            @NotBlank(message = "Full name is required.")
-            @Size(
-                    min = 2,
-                    max = 100,
-                    message = "Enter a valid full name."
-            )
-            String fullName,
+        @NotBlank(message = "Full name is required.")
 
-            @NotBlank(message = "Email is required.")
-            @Email(message = "Enter a valid email address.")
-            @Size(max = 254)
-            String email,
+        @Size(
+            min = 2,
+            max = 100,
+            message = "Full name must contain 2 to 100 characters."
+        )
 
-            @NotBlank(message = "Mobile number is required.")
-            @Pattern(
-                    regexp = "^(\\+91)?[6-9][0-9]{9}$",
-                    message = "Enter a valid Indian mobile number."
-            )
-            String mobile,
+        String fullName,
 
-            @AssertTrue(
-                    message = "Accept the terms and conditions."
-            )
-            boolean termsAccepted
+        @NotBlank(message = "Email address is required.")
+
+        @Email(message = "Enter a valid email address.")
+
+        @Size(
+            max = 254,
+            message = "Email address is too long."
+        )
+
+        String email,
+
+        @NotBlank(message = "Mobile number is required.")
+
+        @Pattern(
+            regexp = MOBILE_PATTERN,
+            message = "Enter a valid Indian mobile number."
+        )
+
+        String mobile,
+
+        @AssertTrue(
+            message = "Terms and conditions must be accepted."
+        )
+
+        boolean termsAccepted
 
     ) {}
 
     // ======================================
-    // RESEND OTP REQUEST MODEL
+    // 2. RESEND OTP REQUEST DTO
     // ======================================
 
     public record ResendOtpRequest(
 
-            @NotBlank(message = "Mobile number is required.")
-            @Pattern(
-                    regexp = "^(\\+91)?[6-9][0-9]{9}$",
-                    message = "Invalid mobile number."
-            )
-            String mobile,
+        @NotBlank(message = "Mobile number is required.")
 
-            @NotBlank(message = "Challenge ID is required.")
-            @Size(max = 36)
-            String challengeId
+        @Pattern(
+            regexp = MOBILE_PATTERN,
+            message = "Invalid mobile number."
+        )
+
+        String mobile,
+
+        @NotBlank(message = "OTP challenge is required.")
+
+        @Pattern(
+            regexp = CHALLENGE_PATTERN,
+            message = "Invalid OTP challenge."
+        )
+
+        String challengeId
 
     ) {}
 
     // ======================================
-    // VERIFY OTP REQUEST MODEL
+    // 3. VERIFY OTP REQUEST DTO
     // ======================================
 
     public record VerifyOtpRequest(
 
-            @NotBlank(message = "Mobile number is required.")
-            @Pattern(
-                    regexp = "^(\\+91)?[6-9][0-9]{9}$",
-                    message = "Invalid mobile number."
-            )
-            String mobile,
+        @NotBlank(message = "Mobile number is required.")
 
-            @NotBlank(message = "Challenge ID is required.")
-            @Size(max = 36)
-            String challengeId,
+        @Pattern(
+            regexp = MOBILE_PATTERN,
+            message = "Invalid mobile number."
+        )
 
-            @NotBlank(message = "OTP is required.")
-            @Pattern(
-                    regexp = "^[0-9]{6}$",
-                    message = "Enter a valid 6-digit OTP."
-            )
-            String otp
+        String mobile,
+
+        @NotBlank(message = "OTP challenge is required.")
+
+        @Pattern(
+            regexp = CHALLENGE_PATTERN,
+            message = "Invalid OTP challenge."
+        )
+
+        String challengeId,
+
+        @NotBlank(message = "OTP is required.")
+
+        @Pattern(
+            regexp = OTP_PATTERN,
+            message = "Enter a valid 6-digit OTP."
+        )
+
+        String otp
 
     ) {}
 
     // ======================================
-    // EMAIL VERIFICATION REQUEST MODEL
+    // 4. EMAIL VERIFICATION REQUEST DTO
     // ======================================
 
     public record VerifyEmailRequest(
 
-            @NotNull(message = "User ID is required.")
-            @Positive(message = "Invalid user ID.")
-            Long userId,
+        @NotNull(message = "User ID is required.")
 
-            @NotBlank(message = "Verification token is required.")
-            @Pattern(
-                    regexp = "^[A-Za-z0-9_-]{43}$",
-                    message = "Invalid verification token."
-            )
-            String token
+        @Positive(message = "Invalid user ID.")
+
+        Long userId,
+
+        @NotBlank(
+            message = "Verification token is required."
+        )
+
+        @Pattern(
+            regexp = TOKEN_PATTERN,
+            message = "Invalid verification token."
+        )
+
+        String token
 
     ) {}
 
     // ======================================
-    // 1. GET CSRF SECURITY TOKEN
+    // 5. GET CSRF TOKEN
     // ======================================
 
     @GetMapping("/csrf")
-    public ResponseEntity<Map<String, Object>> getCsrfToken(
-            CsrfToken csrfToken
-    ) {
+    public ResponseEntity<Map<String, Object>>
+        getCsrfToken(CsrfToken csrfToken) {
 
-        return createResponse(
-                Map.of(
-                        "success", true,
-                        "token", csrfToken.getToken(),
-                        "headerName", csrfToken.getHeaderName(),
-                        "parameterName", csrfToken.getParameterName()
-                ),
-                HttpStatus.OK
+        return respond(
+
+            HttpStatus.OK,
+
+            Map.of(
+
+                "success", true,
+
+                "token", csrfToken.getToken(),
+
+                "headerName", csrfToken.getHeaderName(),
+
+                "parameterName", csrfToken.getParameterName()
+
+            )
+
         );
 
     }
 
     // ======================================
-    // 2. SEND MOBILE SMS OTP
+    // 6. SEND REAL MOBILE OTP
     // ======================================
 
-    @PostMapping("/send-otp")
+    @PostMapping(
+        value = "/send-otp",
+        consumes = MediaType.APPLICATION_JSON_VALUE
+    )
     public ResponseEntity<Map<String, Object>> sendOtp(
 
-            @Valid @RequestBody SendOtpRequest data,
+        @Valid @RequestBody SendOtpRequest body,
 
-            HttpServletRequest request
+        HttpServletRequest request
 
     ) {
 
         Map<String, Object> result =
-                authService.sendOtp(
-                        data.fullName(),
-                        data.email(),
-                        data.mobile(),
-                        data.termsAccepted(),
-                        request
-                );
 
-        return createResponse(
-                result,
-                HttpStatus.OK
+            authService.sendOtp(
+
+                body.fullName(),
+
+                body.email(),
+
+                body.mobile(),
+
+                body.termsAccepted(),
+
+                request
+
+            );
+
+        return respond(
+
+            isSuccessful(result)
+
+                ? HttpStatus.OK
+
+                : HttpStatus.BAD_REQUEST,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // 3. RESEND MOBILE SMS OTP
+    // 7. RESEND REAL MOBILE OTP
     // ======================================
 
-    @PostMapping("/resend-otp")
+    @PostMapping(
+        value = "/resend-otp",
+        consumes = MediaType.APPLICATION_JSON_VALUE
+    )
     public ResponseEntity<Map<String, Object>> resendOtp(
 
-            @Valid @RequestBody ResendOtpRequest data,
+        @Valid @RequestBody ResendOtpRequest body,
 
-            HttpServletRequest request
+        HttpServletRequest request
 
     ) {
 
         Map<String, Object> result =
-                authService.resendOtp(
-                        data.mobile(),
-                        data.challengeId(),
-                        request
-                );
 
-        return createResponse(
-                result,
-                HttpStatus.OK
+            authService.resendOtp(
+
+                body.mobile(),
+
+                body.challengeId(),
+
+                request
+
+            );
+
+        return respond(
+
+            isSuccessful(result)
+
+                ? HttpStatus.OK
+
+                : HttpStatus.BAD_REQUEST,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // 4. VERIFY MOBILE SMS OTP
+    // 8. VERIFY MOBILE OTP
     // ======================================
 
-    @PostMapping("/verify-otp")
+    @PostMapping(
+        value = "/verify-otp",
+        consumes = MediaType.APPLICATION_JSON_VALUE
+    )
     public ResponseEntity<Map<String, Object>> verifyOtp(
 
-            @Valid @RequestBody VerifyOtpRequest data,
+        @Valid @RequestBody VerifyOtpRequest body,
 
-            HttpServletRequest request,
+        HttpServletRequest request,
 
-            HttpServletResponse response
+        HttpServletResponse response
 
     ) {
 
         Map<String, Object> result =
-                authService.verifyOtp(
-                        data.mobile(),
-                        data.challengeId(),
-                        data.otp(),
-                        request,
-                        response
+
+            authService.verifyOtp(
+
+                body.mobile(),
+
+                body.challengeId(),
+
+                body.otp(),
+
+                request,
+
+                response
+
+            );
+
+        if (!isSuccessful(result)) {
+
+            Object remaining =
+                result.get("attemptsRemaining");
+
+            if (
+
+                remaining instanceof Number number
+
+                && number.intValue() == 0
+
+            ) {
+
+                return respond(
+
+                    HttpStatus.TOO_MANY_REQUESTS,
+
+                    result
+
                 );
 
-        boolean success = Boolean.TRUE.equals(
-                result.get("success")
-        );
+            }
 
-        return createResponse(
-                result,
-                success
-                        ? HttpStatus.OK
-                        : HttpStatus.BAD_REQUEST
+            return respond(
+
+                HttpStatus.BAD_REQUEST,
+
+                result
+
+            );
+
+        }
+
+        // A successful OTP does not necessarily
+        // mean the user is fully authenticated.
+        //
+        // First-time users must verify their email.
+
+        return respond(
+
+            HttpStatus.OK,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // 5. VERIFY EMAIL ADDRESS
+    // 9. VERIFY EMAIL ADDRESS
     // ======================================
 
-    @PostMapping("/verify-email")
+    @PostMapping(
+        value = "/verify-email",
+        consumes = MediaType.APPLICATION_JSON_VALUE
+    )
     public ResponseEntity<Map<String, Object>> verifyEmail(
 
-            @Valid @RequestBody VerifyEmailRequest data
+        @Valid @RequestBody VerifyEmailRequest body
 
     ) {
 
         Map<String, Object> result =
-                authService.verifyEmail(
-                        data.userId(),
-                        data.token()
-                );
 
-        boolean success = Boolean.TRUE.equals(
-                result.get("success")
-        );
+            authService.verifyEmail(
 
-        return createResponse(
-                result,
-                success
-                        ? HttpStatus.OK
-                        : HttpStatus.BAD_REQUEST
+                body.userId(),
+
+                body.token()
+
+            );
+
+        // Email verification alone never creates
+        // an authenticated user session.
+
+        return respond(
+
+            isSuccessful(result)
+
+                ? HttpStatus.OK
+
+                : HttpStatus.BAD_REQUEST,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // 6. RESEND EMAIL VERIFICATION LINK
+    // 10. RESEND VERIFICATION EMAIL
     // ======================================
 
     @PostMapping("/resend-email")
-    public ResponseEntity<Map<String, Object>> resendEmail(
+    public ResponseEntity<Map<String, Object>>
+        resendVerificationEmail(
 
             HttpServletRequest request
 
-    ) {
+        ) {
+
+        // The user ID is obtained from the
+        // verified pending session by AuthService.
+        //
+        // Never accept an arbitrary user ID
+        // or email address from the frontend.
 
         Map<String, Object> result =
-                authService.resendVerificationEmail(
-                        request
-                );
 
-        return createResponse(
-                result,
-                HttpStatus.OK
+            authService.resendVerificationEmail(
+                request
+            );
+
+        return respond(
+
+            isSuccessful(result)
+
+                ? HttpStatus.OK
+
+                : HttpStatus.BAD_REQUEST,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // 7. COMPLETE AUTHENTICATION
+    // 11. COMPLETE AUTHENTICATION
     // ======================================
 
     @PostMapping("/complete-login")
     public ResponseEntity<Map<String, Object>> completeLogin(
 
-            HttpServletRequest request,
+        HttpServletRequest request,
 
-            HttpServletResponse response
+        HttpServletResponse response
 
     ) {
 
         Map<String, Object> result =
-                authService.completeLogin(
-                        request,
-                        response
-                );
 
-        boolean authenticated = Boolean.TRUE.equals(
+            authService.completeLogin(
+
+                request,
+
+                response
+
+            );
+
+        boolean authenticated =
+
+            Boolean.TRUE.equals(
+
                 result.get("authenticated")
-        );
 
-        return createResponse(
-                result,
-                authenticated
-                        ? HttpStatus.OK
-                        : HttpStatus.FORBIDDEN
+            );
+
+        if (
+
+            isSuccessful(result)
+
+            && authenticated
+
+        ) {
+
+            return respond(
+
+                HttpStatus.OK,
+
+                result
+
+            );
+
+        }
+
+        return respond(
+
+            HttpStatus.FORBIDDEN,
+
+            result
+
         );
 
     }
 
     // ======================================
-    // SECURE RESPONSE GENERATOR
+    // 12. CHECK AUTHENTICATION RESULT
     // ======================================
 
-    private ResponseEntity<Map<String, Object>> createResponse(
+    private boolean isSuccessful(
 
-            Map<String, Object> body,
+        Map<String, Object> result
 
-            HttpStatus status
+    ) {
+
+        return Boolean.TRUE.equals(
+
+            result.get("success")
+
+        );
+
+    }
+
+    // ======================================
+    // 13. SECURE RESPONSE BUILDER
+    // ======================================
+
+    private ResponseEntity<Map<String, Object>> respond(
+
+        HttpStatus status,
+
+        Map<String, Object> body
 
     ) {
 
         return ResponseEntity
-                .status(status)
-                .cacheControl(CacheControl.noStore())
-                .body(body);
+
+            .status(status)
+
+            .contentType(MediaType.APPLICATION_JSON)
+
+            .cacheControl(CacheControl.noStore())
+
+            .header("Pragma", "no-cache")
+
+            .header("Expires", "0")
+
+            .body(body);
 
     }
 
     // ======================================
-    // ERROR RESPONSE GENERATOR
+    // 14. STANDARD ERROR RESPONSE
     // ======================================
 
-    private ResponseEntity<Map<String, Object>> errorResponse(
+    private ResponseEntity<Map<String, Object>> error(
 
-            String message,
+        HttpStatus status,
 
-            HttpStatus status
+        String errorCode,
+
+        String message
 
     ) {
 
-        return createResponse(
+        return respond(
 
-                Map.of(
-                        "success", false,
-                        "message", message,
-                        "status", status.value()
-                ),
+            status,
 
-                status
+            Map.of(
+
+                "success", false,
+
+                "errorCode", errorCode,
+
+                "message", message
+
+            )
 
         );
 
     }
 
     // ======================================
-    // INPUT VALIDATION EXCEPTION
+    // 15. REQUEST VALIDATION EXCEPTION
     // ======================================
 
     @ExceptionHandler(
-            MethodArgumentNotValidException.class
+        MethodArgumentNotValidException.class
     )
     public ResponseEntity<Map<String, Object>>
-    handleValidationException(
+        handleValidationException(
 
             MethodArgumentNotValidException exception
 
-    ) {
+        ) {
 
-        String message = exception
-                .getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .findFirst()
-                .map(error -> error.getDefaultMessage())
-                .orElse("Invalid request data.");
+        Map<String, String> fieldErrors =
+            new LinkedHashMap<>();
 
-        return errorResponse(
-                message,
-                HttpStatus.BAD_REQUEST
+        exception.getBindingResult()
+
+            .getFieldErrors()
+
+            .forEach(fieldError -> {
+
+                String message =
+                    fieldError.getDefaultMessage();
+
+                fieldErrors.putIfAbsent(
+
+                    fieldError.getField(),
+
+                    message == null
+
+                        ? "Invalid field value."
+
+                        : message
+
+                );
+
+            });
+
+        return respond(
+
+            HttpStatus.BAD_REQUEST,
+
+            Map.of(
+
+                "success", false,
+
+                "errorCode", "VALIDATION_FAILED",
+
+                "message",
+                "Please check the information you entered.",
+
+                "errors", fieldErrors
+
+            )
+
         );
 
     }
 
     // ======================================
-    // INVALID JSON EXCEPTION
+    // 16. INVALID JSON REQUEST
     // ======================================
 
     @ExceptionHandler(
-            HttpMessageNotReadableException.class
+        HttpMessageNotReadableException.class
     )
     public ResponseEntity<Map<String, Object>>
-    handleInvalidJson(
+        handleInvalidJson(
 
             HttpMessageNotReadableException exception
 
-    ) {
+        ) {
 
-        return errorResponse(
-                "Invalid request format.",
-                HttpStatus.BAD_REQUEST
+        // Never return the raw request body,
+        // parser details, OTP or verification token.
+
+        return error(
+
+            HttpStatus.BAD_REQUEST,
+
+            "INVALID_REQUEST",
+
+            "Invalid request data."
+
         );
 
     }
 
     // ======================================
-    // INVALID ARGUMENT EXCEPTION
+    // 17. INVALID ARGUMENT EXCEPTION
     // ======================================
 
     @ExceptionHandler(
-            IllegalArgumentException.class
+        IllegalArgumentException.class
     )
     public ResponseEntity<Map<String, Object>>
-    handleIllegalArgument(
+        handleIllegalArgument(
 
             IllegalArgumentException exception
 
-    ) {
+        ) {
 
-        return errorResponse(
-                "Invalid verification request or input.",
-                HttpStatus.BAD_REQUEST
+        return error(
+
+            HttpStatus.BAD_REQUEST,
+
+            "INVALID_INPUT",
+
+            "Invalid authentication information."
+
         );
 
     }
 
     // ======================================
-    // AUTHENTICATION STATE EXCEPTION
+    // 18. AUTHENTICATION STATE EXCEPTION
     // ======================================
 
     @ExceptionHandler(
-            IllegalStateException.class
+        IllegalStateException.class
     )
     public ResponseEntity<Map<String, Object>>
-    handleIllegalState(
+        handleIllegalState(
 
             IllegalStateException exception
 
-    ) {
+        ) {
 
         String message = exception.getMessage();
 
         if (message == null) {
 
-            message = "";
+            return internalServerError();
 
         }
 
-        // Handle rate limiting and cooldown
+        // ==================================
+        // RATE LIMIT EXCEEDED
+        // ==================================
 
-        if (message.startsWith("Too many")
-                || message.startsWith("Please wait")
-                || message.startsWith("Maximum")) {
+        if (
 
-            return errorResponse(
-                    "Request limit reached. Please try again later.",
-                    HttpStatus.TOO_MANY_REQUESTS
+            message.startsWith("Too many")
+
+            || message.startsWith("Maximum")
+
+        ) {
+
+            return error(
+
+                HttpStatus.TOO_MANY_REQUESTS,
+
+                "RATE_LIMIT_EXCEEDED",
+
+                "Too many requests or attempts. Please try again later."
+
             );
 
         }
 
-        // Handle expired verification sessions
+        // ==================================
+        // RESEND COOLDOWN
+        // ==================================
 
-        if (message.contains("expired")
-                || message.contains("Request a new OTP")) {
+        if (message.startsWith("Please wait")) {
 
-            return errorResponse(
-                    "Verification expired. Please request a new OTP.",
-                    HttpStatus.BAD_REQUEST
+            return error(
+
+                HttpStatus.TOO_MANY_REQUESTS,
+
+                "RESEND_COOLDOWN",
+
+                "Please wait before requesting another code or email."
+
             );
 
         }
 
-        // Handle blocked or unavailable accounts
+        // ==================================
+        // OTP SESSION EXPIRED
+        // ==================================
 
-        if (message.contains("account is unavailable")
-                || message.contains("Account unavailable")
-                || message.contains("Account is unavailable")
-                || message.contains("verification is incomplete")) {
+        if (message.startsWith("OTP session expired")) {
 
-            return errorResponse(
-                    "Account access is unavailable.",
-                    HttpStatus.FORBIDDEN
+            return error(
+
+                HttpStatus.BAD_REQUEST,
+
+                "OTP_SESSION_EXPIRED",
+
+                "OTP session expired. Please request a new OTP."
+
             );
 
         }
 
-        // Handle SMS and Email provider failures
+        // ==================================
+        // PENDING LOGIN SESSION EXPIRED
+        // ==================================
 
-        if (message.startsWith("Unable")
-                || message.startsWith("Email could not")) {
+        if (message.startsWith("Login session expired")) {
 
-            return errorResponse(
-                    "Verification service is temporarily unavailable.",
-                    HttpStatus.SERVICE_UNAVAILABLE
+            return error(
+
+                HttpStatus.BAD_REQUEST,
+
+                "LOGIN_SESSION_EXPIRED",
+
+                "Login session expired. Please start again."
+
             );
 
         }
 
-        logger.warn(
-                "Authentication state error."
-        );
+        // ==================================
+        // BLOCKED OR INACTIVE ACCOUNT
+        // ==================================
 
-        return errorResponse(
-                "Unable to complete authentication.",
-                HttpStatus.BAD_REQUEST
-        );
+        if (message.equals("Account is unavailable.")) {
+
+            return error(
+
+                HttpStatus.FORBIDDEN,
+
+                "ACCOUNT_UNAVAILABLE",
+
+                "Account access is unavailable."
+
+            );
+
+        }
+
+        // ==================================
+        // ALREADY AUTHENTICATED
+        // ==================================
+
+        if (message.startsWith("Please logout")) {
+
+            return error(
+
+                HttpStatus.CONFLICT,
+
+                "ALREADY_AUTHENTICATED",
+
+                "Please logout before starting a new login."
+
+            );
+
+        }
+
+        // ==================================
+        // EMAIL ALREADY VERIFIED
+        // ==================================
+
+        if (message.equals("Email is already verified.")) {
+
+            return error(
+
+                HttpStatus.CONFLICT,
+
+                "EMAIL_ALREADY_VERIFIED",
+
+                "Email is already verified. Please complete your login."
+
+            );
+
+        }
+
+        // ==================================
+        // VERIFICATION REQUIREMENTS
+        // ==================================
+
+        if (
+
+            message.equals("Mobile verification is required.")
+
+            || message.equals("Terms acceptance is required.")
+
+        ) {
+
+            return error(
+
+                HttpStatus.FORBIDDEN,
+
+                "VERIFICATION_REQUIRED",
+
+                "Complete the required account verification."
+
+            );
+
+        }
+
+        // ==================================
+        // SMS OR EMAIL PROVIDER FAILURE
+        // ==================================
+
+        if (
+
+            message.startsWith("Unable")
+
+            || message.startsWith("Email could not")
+
+        ) {
+
+            return error(
+
+                HttpStatus.SERVICE_UNAVAILABLE,
+
+                "SERVICE_UNAVAILABLE",
+
+                "Authentication service is temporarily unavailable. Please try again later."
+
+            );
+
+        }
+
+        // Unknown internal errors must not
+        // expose configuration or security details.
+
+        return internalServerError();
 
     }
 
     // ======================================
-    // DATABASE CONFLICT EXCEPTION
+    // 19. DATABASE CONSTRAINT EXCEPTION
     // ======================================
 
     @ExceptionHandler(
-            DataIntegrityViolationException.class
+        DataIntegrityViolationException.class
     )
     public ResponseEntity<Map<String, Object>>
-    handleDatabaseConflict(
+        handleDatabaseConflict(
 
             DataIntegrityViolationException exception
 
-    ) {
+        ) {
 
         logger.warn(
-                "Authentication database conflict."
+
+            "Authentication database constraint conflict."
+
         );
 
-        return errorResponse(
-                "Account request could not be completed. Please retry.",
-                HttpStatus.CONFLICT
+        return error(
+
+            HttpStatus.CONFLICT,
+
+            "DATABASE_CONFLICT",
+
+            "The request could not be completed. Please try again."
+
         );
 
     }
 
     // ======================================
-    // GLOBAL CONTROLLER EXCEPTION
+    // 20. DATABASE SERVICE FAILURE
+    // ======================================
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Map<String, Object>>
+        handleDatabaseFailure(
+
+            DataAccessException exception
+
+        ) {
+
+        logger.warn(
+
+            "Authentication database operation failed."
+
+        );
+
+        return error(
+
+            HttpStatus.SERVICE_UNAVAILABLE,
+
+            "DATABASE_UNAVAILABLE",
+
+            "Authentication service is temporarily unavailable."
+
+        );
+
+    }
+
+    // ======================================
+    // 21. INTERNAL SERVER ERROR
+    // ======================================
+
+    private ResponseEntity<Map<String, Object>>
+        internalServerError() {
+
+        String requestId =
+            UUID.randomUUID().toString();
+
+        logger.error(
+
+            "Authentication operation failed. Reference: {}",
+
+            requestId
+
+        );
+
+        return respond(
+
+            HttpStatus.INTERNAL_SERVER_ERROR,
+
+            Map.of(
+
+                "success", false,
+
+                "errorCode", "INTERNAL_SERVER_ERROR",
+
+                "message",
+                "Something went wrong. Please try again later.",
+
+                "requestId", requestId
+
+            )
+
+        );
+
+    }
+
+    // ======================================
+    // 22. UNEXPECTED EXCEPTION HANDLER
     // ======================================
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>>
-    handleUnexpectedException(
+        handleUnexpectedException(
 
             Exception exception
 
-    ) {
+        ) {
 
-        logger.error(
-                "Unexpected authentication error: {}",
-                exception.getClass().getSimpleName()
-        );
+        // Do not expose stack traces, database
+        // queries, SMTP credentials, mobile numbers,
+        // OTP values or verification tokens.
 
-        return errorResponse(
-                "Something went wrong. Please try again later.",
-                HttpStatus.INTERNAL_SERVER_ERROR
-        );
+        return internalServerError();
 
     }
 
 }
 
 // ==========================================
-// END OF NEXA BANK AUTHENTICATION CONTROLLER
+// END OF NEXA BANK AUTH CONTROLLER
 // ==========================================
