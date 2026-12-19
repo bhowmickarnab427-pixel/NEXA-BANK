@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>NEXA BANK | Secure Login</title>
+
+    <link rel="stylesheet" href="css/login.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+</head>
+
+<body>
+
+    <div class="background-glow"></div>
+    <div class="background-glow second-glow"></div>
+
+    <main class="login-container">
+
+        <!-- Left Section -->
+
+        <section class="brand-section">
+
+            <div class="brand-logo">
+
+                <i class="fa-solid fa-building-columns"></i>
+
+                <h1>NEXA <span>BANK</span></h1>
+
+            </div>
+
+            <div class="brand-content">
+
+                <span class="brand-tag">
+                    NEXT GENERATION BANKING
+                </span>
+
+                <h2>
+                    Your Money.<br>
+                    Your Future.<br>
+                    <span>Your Bank.</span>
+                </h2>
+
+                <p>
+                    Experience a smarter digital banking
+                    simulation with a modern interface.
+                </p>
+
+                <div class="feature">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    <div>
+                        <h3>OTP Authentication</h3>
+                        <p>Passwordless login system</p>
+                    </div>
+
+                </div>
+
+                <div class="feature">
+
+                    <i class="fa-solid fa-bolt"></i>
+
+                    <div>
+                        <h3>Instant Transactions</h3>
+                        <p>Simulated money transfers</p>
+                    </div>
+
+                </div>
+
+                <div class="feature">
+
+                    <i class="fa-solid fa-chart-line"></i>
+
+                    <div>
+                        <h3>Smart Analytics</h3>
+                        <p>Track your financial activity</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <footer class="brand-footer">
+
+                &copy; 2026 NEXA BANK
+
+            </footer>
+
+        </section>
+
+        <!-- Right Section -->
+
+        <section class="login-section">
+
+            <div class="login-card">
+
+                <div class="security-icon">
+
+                    <i class="fa-solid fa-fingerprint"></i>
+
+                </div>
+
+                <h2>Welcome to Nexa Bank</h2>
+
+                <p class="subtitle">
+                    Login or create your account
+                </p>
+
+                <!-- Login Form -->
+
+                <form id="loginForm">
+
+                    <!-- Full Name -->
+
+                    <div class="form-group">
+
+                        <label for="fullName">
+                            Full Name
+                        </label>
+
+                        <div class="input-box">
+
+                            <i class="fa-solid fa-user"></i>
+
+                            <input
+                                type="text"
+                                id="fullName"
+                                name="fullName"
+                                placeholder="Enter your full name"
+                                autocomplete="name"
+                                minlength="2"
+                                maxlength="100"
+                                required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Email Address -->
+
+                    <div class="form-group">
+
+                        <label for="email">
+                            Email Address
+                        </label>
+
+                        <div class="input-box">
+
+                            <i class="fa-solid fa-envelope"></i>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                placeholder="Enter your email address"
+                                autocomplete="email"
+                                maxlength="254"
+                                required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Mobile Number -->
+
+                    <div class="form-group">
+
+                        <label for="mobile">
+                            Mobile Number
+                        </label>
+
+                        <div class="input-box">
+
+                            <i class="fa-solid fa-mobile-screen"></i>
+
+                            <span class="country-code">
+                                +91
+                            </span>
+
+                            <input
+                                type="tel"
+                                id="mobile"
+                                name="mobile"
+                                placeholder="Enter mobile number"
+                                autocomplete="tel-national"
+                                inputmode="numeric"
+                                pattern="[6-9][0-9]{9}"
+                                maxlength="10"
+                                required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Terms and Conditions -->
+
+                    <div class="terms">
+
+                        <input
+                            type="checkbox"
+                            id="terms"
+                            name="terms"
+                            required>
+
+                        <label for="terms">
+
+                            I understand this is an
+                            educational banking simulation.
+
+                        </label>
+
+                    </div>
+
+                    <!-- Send OTP Button -->
+
+                    <button
+                        type="button"
+                        id="sendOtpBtn"
+                        class="primary-btn"
+                        disabled>
+
+                        <i class="fa-solid fa-paper-plane"></i>
+
+                        Send OTP
+
+                    </button>
+
+                    <!-- OTP Verification Section -->
+
+                    <div id="otpSection" hidden>
+
+                        <div class="otp-heading">
+
+                            <h3>OTP Verification</h3>
+
+                            <p>
+                                Enter the 6-digit OTP
+                                sent to your email.
+                            </p>
+
+                        </div>
+
+                        <div class="otp-inputs">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 1"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   autocomplete="one-time-code"
+                                   maxlength="1">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 2"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   maxlength="1">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 3"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   maxlength="1">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 4"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   maxlength="1">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 5"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   maxlength="1">
+
+                            <input type="text"
+                                   class="otp-input"
+                                   aria-label="OTP digit 6"
+                                   inputmode="numeric"
+                                   pattern="[0-9]"
+                                   maxlength="1">
+
+                        </div>
+
+                        <!-- Resend OTP -->
+
+                        <div class="resend-section">
+
+                            <span id="timer">
+                                Resend OTP in 60s
+                            </span>
+
+                            <button
+                                type="button"
+                                id="resendOtpBtn"
+                                class="resend-btn"
+                                disabled>
+
+                                Resend OTP
+
+                            </button>
+
+                        </div>
+
+                        <!-- Verify OTP Button -->
+
+                        <button
+                            type="button"
+                            id="verifyOtpBtn"
+                            class="primary-btn"
+                            disabled>
+
+                            <i class="fa-solid fa-shield-check"></i>
+
+                            Verify &amp; Login
+
+                        </button>
+
+                    </div>
+
+                    <!-- Success and Error Messages -->
+
+                    <div id="message"
+                         role="status"
+                         aria-live="polite">
+
+                    </div>
+
+                </form>
+
+                <!-- Security Information -->
+
+                <div class="security-footer">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    <span>
+                        Passwordless OTP Authentication
+                    </span>
+
+                </div>
+
+                <div class="back-link">
+
+                    <a href="index.html">
+
+                        <i class="fa-solid fa-arrow-left"></i>
+
+                        Back to Home
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="js/login.js"></script>
+
+</body>
+
+</html>
