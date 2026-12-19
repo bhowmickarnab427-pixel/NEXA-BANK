@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <title>Withdraw Money | NEXA BANK</title>
+
+    <link rel="stylesheet"
+          href="/css/withdraw.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <script src="/js/withdraw.js" defer></script>
+
+</head>
+
+<body>
+
+<!-- ==========================================
+     PAGE LOADER
+=========================================== -->
+
+<div class="page-loader" id="pageLoader">
+
+    <div class="loader-spinner"></div>
+
+    <h2>NEXA BANK</h2>
+
+    <p>Establishing secure connection...</p>
+
+</div>
+
+
+<!-- ==========================================
+     MAIN APPLICATION
+=========================================== -->
+
+<div class="banking-app" id="withdrawApp" hidden>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+
+                <i class="fa-solid fa-building-columns"></i>
+
+            </div>
+
+            <div>
+
+                <h2>NEXA BANK</h2>
+
+                <span>Digital Banking</span>
+
+            </div>
+
+        </div>
+
+
+        <div class="sidebar-profile">
+
+            <div class="profile-avatar" id="profileAvatar">
+
+                <i class="fa-solid fa-user"></i>
+
+            </div>
+
+            <div class="profile-information">
+
+                <h3 id="profileName">Customer</h3>
+
+                <p id="profileRole">Customer</p>
+
+            </div>
+
+        </div>
+
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="/dashboard.html" class="nav-link">
+
+                <i class="fa-solid fa-house"></i>
+
+                <span>Dashboard</span>
+
+            </a>
+
+            <a href="/accounts.html" class="nav-link">
+
+                <i class="fa-solid fa-wallet"></i>
+
+                <span>My Accounts</span>
+
+            </a>
+
+
+            <p class="nav-heading">BANKING SERVICES</p>
+
+            <a href="/deposit.html" class="nav-link">
+
+                <i class="fa-solid fa-circle-plus"></i>
+
+                <span>Deposit Money</span>
+
+            </a>
+
+            <a href="/withdraw.html"
+               class="nav-link active"
+               aria-current="page">
+
+                <i class="fa-solid fa-money-bill-transfer"></i>
+
+                <span>Withdraw Money</span>
+
+            </a>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-clock-rotate-left"></i>
+
+                <span>Transactions</span>
+
+            </button>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-right-left"></i>
+
+                <span>Transfer Money</span>
+
+            </button>
+
+            <button class="nav-link" type="button" disabled>
+
+                <i class="fa-solid fa-credit-card"></i>
+
+                <span>My Cards</span>
+
+            </button>
+
+        </nav>
+
+
+        <div class="sidebar-footer">
+
+            <div class="secure-status">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <span>Secure Banking Session</span>
+
+            </div>
+
+            <button type="button"
+                    class="logout-button"
+                    id="logoutBtn">
+
+                <i class="fa-solid fa-right-from-bracket"></i>
+
+                Secure Logout
+
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MOBILE SIDEBAR OVERLAY -->
+
+    <div class="sidebar-overlay"
+         id="sidebarOverlay"
+         hidden>
+    </div>
+
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button type="button"
+                        class="menu-toggle"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+
+                    <i class="fa-solid fa-bars"></i>
+
+                </button>
+
+                <div>
+
+                    <h1>Withdraw Money</h1>
+
+                    <p>Manage your simulated bank funds</p>
+
+                </div>
+
+            </div>
+
+            <a href="/dashboard.html"
+               class="secondary-button">
+
+                <i class="fa-solid fa-arrow-left"></i>
+
+                Dashboard
+
+            </a>
+
+        </header>
+
+
+        <!-- PAGE MESSAGE -->
+
+        <div class="message"
+             id="pageMessage"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+
+        <!-- ==================================
+             HERO SECTION
+        =================================== -->
+
+        <section class="withdraw-hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    SECURE WITHDRAWAL
+
+                </span>
+
+                <h2>Withdraw Money from Your Account</h2>
+
+                <p>
+
+                    Select your bank account and enter
+                    the amount you wish to withdraw.
+
+                </p>
+
+                <span class="simulation-label">
+
+                    <i class="fa-solid fa-circle-info"></i>
+
+                    Educational Banking Simulation
+
+                </span>
+
+            </div>
+
+            <div class="hero-icon" aria-hidden="true">
+
+                <i class="fa-solid fa-money-bill-transfer"></i>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             WITHDRAWAL GRID
+        =================================== -->
+
+        <div class="withdraw-grid">
+
+            <section class="panel withdraw-panel">
+
+                <div class="panel-header">
+
+                    <div class="panel-icon">
+
+                        <i class="fa-solid fa-money-bill-transfer"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h2>Withdrawal Details</h2>
+
+                        <p>Enter your transaction information</p>
+
+                    </div>
+
+                </div>
+
+
+                <form id="withdrawForm" method="post">
+
+                    <fieldset id="withdrawFields" disabled>
+
+                        <!-- ACCOUNT SELECTION -->
+
+                        <div class="form-group">
+
+                            <label for="accountSelect">
+
+                                Select Bank Account
+
+                            </label>
+
+                            <select id="accountSelect"
+                                    name="accountId"
+                                    required>
+
+                                <option value="">
+
+                                    Loading your accounts...
+
+                                </option>
+
+                            </select>
+
+                            <small>
+
+                                Only active accounts can perform withdrawals.
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- AVAILABLE BALANCE -->
+
+                        <div class="account-balance-card"
+                             id="accountBalanceCard"
+                             hidden>
+
+                            <span>Available Account Balance</span>
+
+                            <h3 id="currentBalance">--</h3>
+
+                            <p id="selectedAccountNumber">--</p>
+
+                        </div>
+
+
+                        <!-- WITHDRAWAL AMOUNT -->
+
+                        <div class="form-group">
+
+                            <label for="withdrawAmount">
+
+                                Withdrawal Amount
+
+                            </label>
+
+                            <div class="amount-input">
+
+                                <span class="currency-symbol">₹</span>
+
+                                <input type="text"
+                                       id="withdrawAmount"
+                                       name="amount"
+                                       inputmode="decimal"
+                                       placeholder="0.00"
+                                       maxlength="10"
+                                       autocomplete="off"
+                                       required>
+
+                            </div>
+
+                            <small>
+
+                                Minimum ₹0.01 · Maximum ₹10,00,000
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- QUICK AMOUNTS -->
+
+                        <div class="quick-amounts">
+
+                            <button type="button"
+                                    data-amount="500">
+
+                                ₹500
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="1000">
+
+                                ₹1,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="2000">
+
+                                ₹2,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="5000">
+
+                                ₹5,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="10000">
+
+                                ₹10,000
+
+                            </button>
+
+                            <button type="button"
+                                    data-amount="50000">
+
+                                ₹50,000
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- MAXIMUM WITHDRAWAL -->
+
+                        <button type="button"
+                                class="secondary-button max-amount-button"
+                                id="maxWithdrawBtn"
+                                disabled>
+
+                            <i class="fa-solid fa-wallet"></i>
+
+                            Use Maximum Available Amount
+
+                        </button>
+
+
+                        <!-- INSUFFICIENT BALANCE -->
+
+                        <div class="message warning"
+                             id="insufficientBalanceMessage"
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+
+                            Insufficient account balance.
+                            Enter a smaller withdrawal amount.
+
+                        </div>
+
+
+                        <!-- DESCRIPTION -->
+
+                        <div class="form-group">
+
+                            <label for="withdrawDescription">
+
+                                Description (Optional)
+
+                            </label>
+
+                            <textarea id="withdrawDescription"
+                                      name="description"
+                                      maxlength="255"
+                                      rows="3"
+                                      placeholder="Add a note for this withdrawal"></textarea>
+
+                            <small>
+
+                                <span id="descriptionCount">0</span>/255 characters
+
+                            </small>
+
+                        </div>
+
+
+                        <!-- CONFIRMATION CHECKBOX -->
+
+                        <label class="confirmation-checkbox">
+
+                            <input type="checkbox"
+                                   id="withdrawTerms"
+                                   required>
+
+                            <span>
+
+                                I confirm that this is a simulated
+                                withdrawal and does not involve real money.
+
+                            </span>
+
+                        </label>
+
+
+                        <!-- FORM MESSAGE -->
+
+                        <div class="message"
+                             id="withdrawMessage"
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+                        </div>
+
+
+                        <!-- REVIEW BUTTON -->
+
+                        <button type="submit"
+                                class="primary-button"
+                                id="reviewWithdrawBtn"
+                                disabled>
+
+                            <i class="fa-solid fa-arrow-right"></i>
+
+                            Review Withdrawal
+
+                        </button>
+
+                    </fieldset>
+
+                </form>
+
+
+                <!-- NO ACTIVE ACCOUNTS -->
+
+                <div class="no-accounts"
+                     id="noAccounts"
+                     hidden>
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                    <h3>No Active Bank Accounts</h3>
+
+                    <p>
+
+                        You need an active bank account
+                        to withdraw money.
+
+                    </p>
+
+                    <a href="/accounts.html"
+                       class="secondary-button">
+
+                        Manage Accounts
+
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- ==================================
+                 RIGHT SIDE
+            =================================== -->
+
+            <div class="withdraw-side">
+
+                <!-- WITHDRAWAL SUMMARY -->
+
+                <section class="panel summary-panel">
+
+                    <div class="panel-header">
+
+                        <div class="panel-icon">
+
+                            <i class="fa-solid fa-receipt"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h2>Withdrawal Summary</h2>
+
+                            <p>Review your estimated balance</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="summary-row">
+
+                        <span>Account Type</span>
+
+                        <strong id="summaryAccountType">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Current Balance</span>
+
+                        <strong id="summaryCurrentBalance">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Withdrawal Amount</span>
+
+                        <strong id="summaryWithdrawAmount">--</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Transaction Fee</span>
+
+                        <strong>₹0.00</strong>
+
+                    </div>
+
+                    <div class="summary-divider"></div>
+
+                    <div class="summary-total">
+
+                        <span>Estimated Remaining Balance</span>
+
+                        <h2 id="summaryNewBalance">--</h2>
+
+                    </div>
+
+                    <p class="summary-note">
+
+                        Final balance will be confirmed
+                        by the banking server.
+
+                    </p>
+
+                </section>
+
+
+                <!-- WITHDRAWAL RULES -->
+
+                <section class="panel withdrawal-rules">
+
+                    <h3>
+
+                        <i class="fa-solid fa-circle-info"></i>
+
+                        Withdrawal Information
+
+                    </h3>
+
+                    <div class="summary-row">
+
+                        <span>Minimum Amount</span>
+
+                        <strong>₹0.01</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Maximum Per Transaction</span>
+
+                        <strong>₹10,00,000</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Transaction Fee</span>
+
+                        <strong>₹0.00</strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Processing</span>
+
+                        <strong>Simulated</strong>
+
+                    </div>
+
+                    <p class="summary-note">
+
+                        Withdrawals cannot exceed the
+                        available account balance.
+
+                    </p>
+
+                </section>
+
+
+                <!-- SECURITY INFORMATION -->
+
+                <section class="panel security-panel">
+
+                    <h3>
+
+                        <i class="fa-solid fa-shield-halved"></i>
+
+                        Banking Security
+
+                    </h3>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <div>
+
+                            <strong>Account Protection</strong>
+
+                            <p>
+
+                                Withdrawals require an authenticated
+                                banking session and account ownership.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-wallet"></i>
+
+                        <div>
+
+                            <strong>Balance Protection</strong>
+
+                            <p>
+
+                                Withdrawal requests cannot exceed
+                                the available account balance.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-fingerprint"></i>
+
+                        <div>
+
+                            <strong>Duplicate Prevention</strong>
+
+                            <p>
+
+                                Each withdrawal request uses
+                                a unique transaction request ID.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="security-item">
+
+                        <i class="fa-solid fa-user-shield"></i>
+
+                        <div>
+
+                            <strong>Privacy Protection</strong>
+
+                            <p>
+
+                                Never share your login OTP
+                                or personal credentials.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================
+             RECENT WITHDRAWALS
+        =================================== -->
+
+        <section class="panel recent-withdrawals-panel">
+
+            <div class="panel-header">
+
+                <div class="panel-icon">
+
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+
+                </div>
+
+                <div>
+
+                    <h2>Recent Withdrawals</h2>
+
+                    <p>Your latest completed withdrawals</p>
+
+                </div>
+
+                <button type="button"
+                        class="icon-button"
+                        id="refreshWithdrawalsBtn"
+                        aria-label="Refresh recent withdrawals">
+
+                    <i class="fa-solid fa-rotate"></i>
+
+                </button>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table class="transaction-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Reference</th>
+
+                            <th scope="col">Account</th>
+
+                            <th scope="col">Amount</th>
+
+                            <th scope="col">Date & Time</th>
+
+                            <th scope="col">Status</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="recentWithdrawalsBody">
+
+                        <tr>
+
+                            <td colspan="5">
+
+                                Loading recent withdrawals...
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="page-footer">
+
+            <p>
+
+                &copy; 2026 NEXA BANK.
+                Educational Banking Simulation.
+
+            </p>
+
+            <p>
+
+                No real money or payment processing is involved.
+
+            </p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ==========================================
+     REVIEW WITHDRAWAL DIALOG
+=========================================== -->
+
+<dialog class="modal"
+        id="reviewWithdrawDialog"
+        aria-labelledby="reviewWithdrawTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-money-bill-transfer"></i>
+
+        </div>
+
+        <h2 id="reviewWithdrawTitle">
+
+            Confirm Your Withdrawal
+
+        </h2>
+
+        <p>
+
+            Please review your transaction before confirming.
+
+        </p>
+
+
+        <div class="review-details">
+
+            <div class="summary-row">
+
+                <span>Account</span>
+
+                <strong id="reviewAccount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Withdrawal Amount</span>
+
+                <strong id="reviewAmount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Transaction Fee</span>
+
+                <strong>₹0.00</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Estimated Remaining Balance</span>
+
+                <strong id="reviewNewBalance">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Description</span>
+
+                <strong id="reviewDescription">--</strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="message warning">
+
+            <i class="fa-solid fa-circle-exclamation"></i>
+
+            The withdrawal amount will be deducted
+            from your simulated account balance.
+
+        </div>
+
+
+        <div class="message"
+             id="reviewMessage"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="cancelWithdrawBtn">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    class="primary-button"
+                    id="confirmWithdrawBtn"
+                    disabled>
+
+                <i class="fa-solid fa-check"></i>
+
+                Confirm Withdrawal
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     SUCCESS RECEIPT DIALOG
+=========================================== -->
+
+<dialog class="modal success-modal"
+        id="withdrawSuccessDialog"
+        aria-labelledby="withdrawSuccessTitle">
+
+    <div class="modal-content">
+
+        <div class="success-icon">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+        </div>
+
+        <h2 id="withdrawSuccessTitle">
+
+            Withdrawal Successful!
+
+        </h2>
+
+        <p>
+
+            Your simulated withdrawal has been completed.
+
+        </p>
+
+
+        <div class="receipt-amount">
+
+            <span>Amount Withdrawn</span>
+
+            <h2 id="receiptAmount">--</h2>
+
+        </div>
+
+
+        <div class="receipt-details">
+
+            <div class="summary-row">
+
+                <span>Transaction Reference</span>
+
+                <strong id="receiptReference">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Account</span>
+
+                <strong id="receiptAccount">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Balance After Withdrawal</span>
+
+                <strong id="receiptBalance">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Date & Time</span>
+
+                <strong id="receiptDate">--</strong>
+
+            </div>
+
+            <div class="summary-row">
+
+                <span>Status</span>
+
+                <strong id="receiptStatus">--</strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="copyReferenceBtn"
+                    disabled>
+
+                <i class="fa-solid fa-copy"></i>
+
+                Copy Reference
+
+            </button>
+
+            <button type="button"
+                    class="primary-button"
+                    id="doneWithdrawBtn">
+
+                Done
+
+            </button>
+
+        </div>
+
+
+        <a href="/dashboard.html"
+           class="receipt-dashboard-link">
+
+            Return to Dashboard
+
+        </a>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     LOGOUT CONFIRMATION
+=========================================== -->
+
+<dialog class="modal"
+        id="logoutDialog"
+        aria-labelledby="logoutTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+        </div>
+
+        <h2 id="logoutTitle">Secure Logout</h2>
+
+        <p>
+
+            Are you sure you want to end
+            your banking session?
+
+        </p>
+
+        <div class="message"
+             id="logoutMessage"
+             role="status"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    id="cancelLogoutBtn">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    class="danger-button"
+                    id="confirmLogoutBtn">
+
+                Logout
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     SESSION EXPIRED DIALOG
+=========================================== -->
+
+<dialog class="modal"
+        id="sessionExpiredDialog"
+        aria-labelledby="sessionExpiredTitle">
+
+    <div class="modal-content">
+
+        <div class="modal-icon">
+
+            <i class="fa-solid fa-lock"></i>
+
+        </div>
+
+        <h2 id="sessionExpiredTitle">Session Expired</h2>
+
+        <p>
+
+            Please log in again to continue secure banking.
+
+        </p>
+
+        <a href="/login.html"
+           class="primary-button">
+
+            Login Again
+
+        </a>
+
+    </div>
+
+</dialog>
+
+
+<!-- TOAST NOTIFICATIONS -->
+
+<div class="toast-container"
+     id="toastContainer"
+     aria-live="polite">
+</div>
+
+</body>
+
+</html>
