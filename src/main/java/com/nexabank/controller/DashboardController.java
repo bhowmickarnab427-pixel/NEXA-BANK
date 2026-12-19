@@ -1,10 +1,14 @@
-
 package com.nexabank.controller;
 
 import com.nexabank.model.User;
 import com.nexabank.repository.UserRepository;
+
 import com.nexabank.service.BankAccountService;
 import com.nexabank.service.BankAccountService.AccountResponse;
+
+import com.nexabank.service.TransactionService;
+import com.nexabank.service.TransactionService.TransactionResponse;
+import com.nexabank.service.TransactionService.PeriodSummary;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -24,6 +28,8 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,16 +37,28 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+
 /* ==========================================
    NEXA BANK - FINANCIAL DASHBOARD CONTROLLER
-   Version: 3.0
-   Email OTP and Bank Account Integration
+   Version: 4.0
+
+   Account Management
+   Deposit and Withdrawal Integration
+   Transaction History
+   Financial Analytics
+   Secure Session Authentication
    ========================================== */
 
 @RestController
@@ -49,6 +67,7 @@ import java.util.UUID;
         produces = MediaType.APPLICATION_JSON_VALUE
 )
 public class DashboardController {
+
 
     /* ==========================================
        1. CONFIGURATION
@@ -67,33 +86,62 @@ public class DashboardController {
     private static final BigDecimal ZERO_BALANCE =
             new BigDecimal("0.00");
 
+    private static final int RECENT_TRANSACTION_LIMIT = 10;
+
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern(
+                    "dd MMM",
+                    Locale.ENGLISH
+            );
+
+    private static final DateTimeFormatter MONTH_FORMATTER =
+            DateTimeFormatter.ofPattern(
+                    "MMM yyyy",
+                    Locale.ENGLISH
+            );
+
+
+    /* ==========================================
+       2. SERVICE DEPENDENCIES
+       ========================================== */
+
     private final UserRepository userRepository;
 
     private final BankAccountService bankAccountService;
 
+    private final TransactionService transactionService;
+
 
     /* ==========================================
-       2. CONSTRUCTOR
+       3. CONSTRUCTOR
        ========================================== */
 
     public DashboardController(
+
             UserRepository userRepository,
-            BankAccountService bankAccountService
+
+            BankAccountService bankAccountService,
+
+            TransactionService transactionService
+
     ) {
 
         this.userRepository = userRepository;
 
         this.bankAccountService = bankAccountService;
+
+        this.transactionService = transactionService;
     }
 
 
     /* ==========================================
-       3. FINANCIAL DASHBOARD API
+       4. FINANCIAL DASHBOARD API
 
        GET /api/user/dashboard?period=30d
        ========================================== */
 
     @GetMapping("/dashboard")
+    @Transactional(readOnly = true)
     public ResponseEntity<?> getDashboard(
 
             @RequestParam(
@@ -105,14 +153,17 @@ public class DashboardController {
             Authentication authentication,
 
             HttpServletRequest request
+
     ) {
 
-        // Validate authenticated session.
+
+        /* Validate authenticated session. */
 
         if (!isAuthenticated(authentication)) {
 
             return unauthorizedResponse();
         }
+
 
         HttpSession session =
                 request.getSession(false);
@@ -123,7 +174,7 @@ public class DashboardController {
         }
 
 
-        // Extract authenticated email.
+        /* Validate authenticated email. */
 
         String email = authentication.getName();
 
@@ -138,7 +189,7 @@ public class DashboardController {
                 .toLowerCase(Locale.ROOT);
 
 
-        // Retrieve actual authenticated user.
+        /* Retrieve authenticated customer. */
 
         List<User> matchingUsers =
                 userRepository.findByEmailIgnoreCase(
@@ -155,7 +206,7 @@ public class DashboardController {
         User user = matchingUsers.get(0);
 
 
-        // Validate account status.
+        /* Validate account status. */
 
         if (!user.isAccountActive()) {
 
@@ -165,7 +216,7 @@ public class DashboardController {
         }
 
 
-        // Validate email verification and terms.
+        /* Validate email and login eligibility. */
 
         if (!user.isEmailVerified()
                 || !user.canLogin()) {
@@ -176,7 +227,7 @@ public class DashboardController {
         }
 
 
-        // Validate authenticated role.
+        /* Validate authenticated role. */
 
         if (!hasValidRole(authentication, user)) {
 
@@ -186,7 +237,7 @@ public class DashboardController {
         }
 
 
-        // Validate analytics period.
+        /* Validate analytics period. */
 
         if (!isValidPeriod(period)) {
 
@@ -205,30 +256,32 @@ public class DashboardController {
         }
 
 
-        /*
-         * Retrieve accounts belonging only to the
-         * currently authenticated customer.
-         *
-         * BankAccountService performs its own
-         * authentication and ownership validation.
-         */
+        /* Retrieve customer's actual bank accounts. */
 
         List<AccountResponse> accounts =
                 bankAccountService.getMyAccounts();
 
 
-        // Calculate actual financial summary.
-
         AccountSummary accountSummary =
                 calculateAccountSummary(accounts);
 
 
-        // Build dashboard response.
+        /* Capture one reference time. */
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+
+        /* Build complete financial dashboard. */
 
         DashboardData dashboard =
                 createDashboard(
+
                         period,
-                        accountSummary
+
+                        accountSummary,
+
+                        now
                 );
 
 
@@ -243,8 +296,7 @@ public class DashboardController {
 
                         null,
 
-                        "Bank account dashboard retrieved successfully. "
-                        + "Transaction services are not available yet.",
+                        "Financial dashboard retrieved successfully.",
 
                         dashboard
                 );
@@ -260,11 +312,13 @@ public class DashboardController {
 
 
     /* ==========================================
-       4. ACCOUNT SUMMARY CALCULATION
+       5. ACCOUNT SUMMARY CALCULATION
        ========================================== */
 
     private AccountSummary calculateAccountSummary(
+
             List<AccountResponse> accounts
+
     ) {
 
         if (accounts == null) {
@@ -274,11 +328,13 @@ public class DashboardController {
             );
         }
 
+
         BigDecimal totalBalance = ZERO_BALANCE;
 
         BigDecimal savingsBalance = ZERO_BALANCE;
 
         BigDecimal currentBalance = ZERO_BALANCE;
+
 
         long totalAccounts = 0;
 
@@ -302,6 +358,7 @@ public class DashboardController {
                 );
             }
 
+
             String accountType =
                     account.accountType();
 
@@ -312,7 +369,7 @@ public class DashboardController {
                     account.balance();
 
 
-            // Validate account currency.
+            /* Validate currency. */
 
             if (!CURRENCY.equals(account.currency())) {
 
@@ -322,7 +379,7 @@ public class DashboardController {
             }
 
 
-            // Validate balance.
+            /* Validate balance. */
 
             if (balance == null
                     || balance.signum() < 0) {
@@ -333,7 +390,7 @@ public class DashboardController {
             }
 
 
-            // Validate account type.
+            /* Validate account type. */
 
             if (!"SAVINGS".equals(accountType)
                     && !"CURRENT".equals(accountType)) {
@@ -344,7 +401,7 @@ public class DashboardController {
             }
 
 
-            // Validate account status.
+            /* Validate account status. */
 
             if (!"ACTIVE".equals(accountStatus)
                     && !"FROZEN".equals(accountStatus)
@@ -356,12 +413,8 @@ public class DashboardController {
             }
 
 
-            // Count all accounts.
-
             totalAccounts++;
 
-
-            // Count accounts by type.
 
             if ("SAVINGS".equals(accountType)) {
 
@@ -372,8 +425,6 @@ public class DashboardController {
                 currentAccounts++;
             }
 
-
-            // Count accounts by status.
 
             switch (accountStatus) {
 
@@ -393,8 +444,7 @@ public class DashboardController {
              * Closed accounts are excluded from
              * financial balance calculations.
              *
-             * Frozen accounts remain included because
-             * their funds still belong to the customer.
+             * Frozen account balances remain included.
              */
 
             if ("CLOSED".equals(accountStatus)) {
@@ -446,61 +496,172 @@ public class DashboardController {
 
 
     /* ==========================================
-       5. CREATE FINANCIAL DASHBOARD
+       6. CREATE COMPLETE FINANCIAL DASHBOARD
        ========================================== */
 
     private DashboardData createDashboard(
 
             String period,
 
-            AccountSummary accountSummary
+            AccountSummary accountSummary,
+
+            LocalDateTime now
 
     ) {
 
+
+        /* Calculate current calendar month. */
+
+        LocalDateTime monthStart =
+                now.toLocalDate()
+                        .withDayOfMonth(1)
+                        .atStartOfDay();
+
+
+        LocalDateTime previousMonthStart =
+                monthStart.minusMonths(1);
+
+
         /*
-         * Only account balances are available.
-         *
-         * Monthly income and expenses remain null
-         * until transaction services are implemented.
+         * Calculate current and previous month
+         * using actual completed transactions.
          */
+
+        PeriodSummary currentMonth =
+                getValidatedPeriodSummary(
+
+                        monthStart,
+
+                        now
+                );
+
+
+        PeriodSummary previousMonth =
+                getValidatedPeriodSummary(
+
+                        previousMonthStart,
+
+                        monthStart
+                );
+
+
+        BigDecimal monthlyDeposits =
+                currentMonth.totalDeposits();
+
+        BigDecimal monthlyWithdrawals =
+                currentMonth.totalWithdrawals();
+
+
+        /* Calculate monthly comparison messages. */
+
+        String depositComparison =
+                createComparison(
+
+                        monthlyDeposits,
+
+                        previousMonth.totalDeposits()
+                );
+
+
+        String withdrawalComparison =
+                createComparison(
+
+                        monthlyWithdrawals,
+
+                        previousMonth.totalWithdrawals()
+                );
+
+
+        /* Build financial summary. */
 
         FinancialSummary summary =
                 new FinancialSummary(
 
                         accountSummary.totalBalance(),
 
-                        null,
+                        monthlyDeposits,
 
-                        null,
+                        monthlyWithdrawals,
 
                         accountSummary.savingsBalance(),
 
-                        "Transaction data unavailable",
+                        depositComparison,
 
-                        "Transaction data unavailable"
+                        withdrawalComparison
                 );
 
 
-        // Actual backend service availability.
+        /* Retrieve recent transactions. */
+
+        List<TransactionSummary> recentTransactions =
+                getRecentTransactions();
+
+
+        /* Calculate selected analytics period. */
+
+        LocalDateTime periodStart =
+                calculatePeriodStart(
+
+                        period,
+
+                        now
+                );
+
+
+        /* Generate actual cash flow analytics. */
+
+        List<CashFlowPoint> cashFlow =
+                generateCashFlow(
+
+                        period,
+
+                        periodStart,
+
+                        now
+                );
+
+
+        /* Calculate actual period totals. */
+
+        PeriodSummary selectedPeriod =
+                getValidatedPeriodSummary(
+
+                        periodStart,
+
+                        now
+                );
+
+
+        /* Generate transaction breakdown. */
+
+        List<SpendingCategory> spendingBreakdown =
+                generateTransactionBreakdown(
+                        selectedPeriod
+                );
+
+
+        /* Configure service availability. */
 
         ServiceAvailability availability =
                 new ServiceAvailability(
 
                         true,   // Accounts
 
-                        false,  // Transactions
+                        true,   // Transactions
 
                         false,  // Transfers
 
-                        false,  // Deposits
+                        true,   // Deposits
 
-                        false,  // Withdrawals
+                        true,   // Withdrawals
 
                         false,  // Cards
 
-                        false   // Analytics
+                        true    // Analytics
                 );
 
+
+        /* Return complete dashboard data. */
 
         return new DashboardData(
 
@@ -516,11 +677,11 @@ public class DashboardController {
 
                 null,
 
-                List.of(),
+                recentTransactions,
 
-                List.of(),
+                cashFlow,
 
-                List.of(),
+                spendingBreakdown,
 
                 accountSummary
         );
@@ -528,11 +689,522 @@ public class DashboardController {
 
 
     /* ==========================================
-       6. AUTHENTICATION VALIDATION
+       7. VALIDATED PERIOD SUMMARY
+       ========================================== */
+
+    private PeriodSummary getValidatedPeriodSummary(
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        if (startDate == null
+                || endDate == null
+                || !startDate.isBefore(endDate)) {
+
+            throw new IllegalStateException(
+                    "Invalid financial analytics period."
+            );
+        }
+
+
+        PeriodSummary summary =
+                transactionService.getPeriodSummary(
+
+                        startDate,
+
+                        endDate
+                );
+
+
+        if (summary == null) {
+
+            throw new IllegalStateException(
+                    "Transaction summary unavailable."
+            );
+        }
+
+
+        if (!CURRENCY.equals(summary.currency())) {
+
+            throw new IllegalStateException(
+                    "Unsupported transaction currency."
+            );
+        }
+
+
+        if (summary.totalDeposits() == null
+
+                || summary.totalWithdrawals() == null
+
+                || summary.totalDeposits().signum() < 0
+
+                || summary.totalWithdrawals().signum() < 0) {
+
+            throw new IllegalStateException(
+                    "Invalid transaction summary."
+            );
+        }
+
+
+        return summary;
+    }
+
+
+    /* ==========================================
+       8. MONTHLY COMPARISON
+       ========================================== */
+
+    private String createComparison(
+
+            BigDecimal currentAmount,
+
+            BigDecimal previousAmount
+
+    ) {
+
+        if (currentAmount == null
+                || previousAmount == null) {
+
+            return "Comparison unavailable";
+        }
+
+
+        if (previousAmount.signum() == 0) {
+
+            if (currentAmount.signum() == 0) {
+
+                return "No activity this month";
+            }
+
+            return "New activity this month";
+        }
+
+
+        int comparison =
+                currentAmount.compareTo(
+                        previousAmount
+                );
+
+
+        if (comparison > 0) {
+
+            return "Higher than last month's total";
+        }
+
+
+        if (comparison < 0) {
+
+            return "Lower than last month's total";
+        }
+
+
+        return "Same as last month's total";
+    }
+
+
+    /* ==========================================
+       9. RECENT TRANSACTIONS
+       ========================================== */
+
+    private List<TransactionSummary>
+            getRecentTransactions() {
+
+
+        List<TransactionResponse> transactions =
+                transactionService.getMyTransactions(
+
+                        0,
+
+                        RECENT_TRANSACTION_LIMIT
+
+                ).getContent();
+
+
+        List<TransactionSummary> recentTransactions =
+                new ArrayList<>();
+
+
+        for (TransactionResponse transaction
+                : transactions) {
+
+
+            if (transaction == null) {
+
+                throw new IllegalStateException(
+                        "Invalid transaction information."
+                );
+            }
+
+
+            if (!CURRENCY.equals(
+                    transaction.currency()
+            )) {
+
+                throw new IllegalStateException(
+                        "Unsupported transaction currency."
+                );
+            }
+
+
+            if (!"COMPLETED".equals(
+                    transaction.transactionStatus()
+            )) {
+
+                continue;
+            }
+
+
+            if (transaction.amount() == null
+
+                    || transaction.amount().signum() <= 0
+
+                    || transaction.createdAt() == null) {
+
+                throw new IllegalStateException(
+                        "Invalid transaction data."
+                );
+            }
+
+
+            String transactionType =
+                    transaction.transactionType();
+
+
+            String category;
+
+            String defaultDescription;
+
+
+            switch (transactionType) {
+
+                case "DEPOSIT" -> {
+
+                    category = "Deposit";
+
+                    defaultDescription = "Deposit Money";
+                }
+
+                case "WITHDRAWAL" -> {
+
+                    category = "Withdrawal";
+
+                    defaultDescription = "Withdrawal Money";
+                }
+
+                default -> throw new IllegalStateException(
+                        "Unsupported transaction type."
+                );
+            }
+
+
+            String description =
+                    transaction.description();
+
+
+            if (description == null
+                    || description.isBlank()) {
+
+                description = defaultDescription;
+            }
+
+
+            recentTransactions.add(
+
+                    new TransactionSummary(
+
+                            transaction.transactionReference(),
+
+                            description,
+
+                            category,
+
+                            transactionType,
+
+                            transaction.amount(),
+
+                            transaction.transactionStatus(),
+
+                            transaction.createdAt(),
+
+                            transaction.maskedAccountNumber(),
+
+                            transaction.accountType()
+                    )
+            );
+        }
+
+
+        return List.copyOf(
+                recentTransactions
+        );
+    }
+
+
+    /* ==========================================
+       10. ANALYTICS PERIOD CALCULATION
+       ========================================== */
+
+    private LocalDateTime calculatePeriodStart(
+
+            String period,
+
+            LocalDateTime now
+
+    ) {
+
+        LocalDate today =
+                now.toLocalDate();
+
+
+        return switch (period) {
+
+            case "7d" ->
+                    today.minusDays(6)
+                            .atStartOfDay();
+
+            case "30d" ->
+                    today.minusDays(29)
+                            .atStartOfDay();
+
+            case "90d" ->
+                    today.minusDays(89)
+                            .atStartOfDay();
+
+            case "1y" ->
+                    today.minusYears(1)
+                            .plusDays(1)
+                            .atStartOfDay();
+
+            default -> throw new IllegalStateException(
+                    "Unsupported analytics period."
+            );
+        };
+    }
+
+
+    /* ==========================================
+       11. CASH FLOW ANALYTICS
+       ========================================== */
+
+    private List<CashFlowPoint> generateCashFlow(
+
+            String period,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        List<CashFlowPoint> cashFlow =
+                new ArrayList<>();
+
+
+        LocalDateTime cursor = startDate;
+
+
+        while (cursor.isBefore(endDate)) {
+
+
+            LocalDateTime nextDate =
+                    calculateNextBucket(
+
+                            period,
+
+                            cursor
+                    );
+
+
+            if (nextDate.isAfter(endDate)) {
+
+                nextDate = endDate;
+            }
+
+
+            PeriodSummary bucketSummary =
+                    getValidatedPeriodSummary(
+
+                            cursor,
+
+                            nextDate
+                    );
+
+
+            String label =
+                    createBucketLabel(
+
+                            period,
+
+                            cursor,
+
+                            nextDate
+                    );
+
+
+            cashFlow.add(
+
+                    new CashFlowPoint(
+
+                            label,
+
+                            bucketSummary.totalDeposits(),
+
+                            bucketSummary.totalWithdrawals()
+                    )
+            );
+
+
+            cursor = nextDate;
+        }
+
+
+        return List.copyOf(cashFlow);
+    }
+
+
+    /* ==========================================
+       12. ANALYTICS BUCKET CALCULATION
+       ========================================== */
+
+    private LocalDateTime calculateNextBucket(
+
+            String period,
+
+            LocalDateTime cursor
+
+    ) {
+
+        return switch (period) {
+
+            case "7d" ->
+                    cursor.plusDays(1);
+
+            case "30d" ->
+                    cursor.plusDays(5);
+
+            case "90d" ->
+                    cursor.plusDays(7);
+
+            case "1y" ->
+                    cursor.toLocalDate()
+                            .withDayOfMonth(1)
+                            .plusMonths(1)
+                            .atStartOfDay();
+
+            default -> throw new IllegalStateException(
+                    "Unsupported analytics bucket."
+            );
+        };
+    }
+
+
+    /* ==========================================
+       13. ANALYTICS BUCKET LABEL
+       ========================================== */
+
+    private String createBucketLabel(
+
+            String period,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        if ("1y".equals(period)) {
+
+            return startDate.format(
+                    MONTH_FORMATTER
+            );
+        }
+
+
+        String startLabel =
+                startDate.format(
+                        DATE_FORMATTER
+                );
+
+
+        if ("7d".equals(period)) {
+
+            return startLabel;
+        }
+
+
+        String endLabel =
+                endDate.minusNanos(1)
+                        .format(DATE_FORMATTER);
+
+
+        if (startLabel.equals(endLabel)) {
+
+            return startLabel;
+        }
+
+
+        return startLabel + " - " + endLabel;
+    }
+
+
+    /* ==========================================
+       14. TRANSACTION BREAKDOWN
+       ========================================== */
+
+    private List<SpendingCategory>
+            generateTransactionBreakdown(
+
+                    PeriodSummary summary
+
+            ) {
+
+        List<SpendingCategory> categories =
+                new ArrayList<>();
+
+
+        if (summary.totalDeposits().signum() > 0) {
+
+            categories.add(
+
+                    new SpendingCategory(
+
+                            "Deposits",
+
+                            summary.totalDeposits()
+                    )
+            );
+        }
+
+
+        if (summary.totalWithdrawals().signum() > 0) {
+
+            categories.add(
+
+                    new SpendingCategory(
+
+                            "Withdrawals",
+
+                            summary.totalWithdrawals()
+                    )
+            );
+        }
+
+
+        return List.copyOf(categories);
+    }
+
+
+    /* ==========================================
+       15. AUTHENTICATION VALIDATION
        ========================================== */
 
     private boolean isAuthenticated(
+
             Authentication authentication
+
     ) {
 
         return authentication != null
@@ -545,11 +1217,13 @@ public class DashboardController {
 
 
     /* ==========================================
-       7. EMAIL PRINCIPAL VALIDATION
+       16. EMAIL PRINCIPAL VALIDATION
        ========================================== */
 
     private boolean isValidPrincipal(
+
             String email
+
     ) {
 
         if (email == null || email.isBlank()) {
@@ -557,10 +1231,12 @@ public class DashboardController {
             return false;
         }
 
+
         if (email.length() > 254) {
 
             return false;
         }
+
 
         return email.matches(
 
@@ -570,7 +1246,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       8. ROLE VALIDATION
+       17. ROLE VALIDATION
        ========================================== */
 
     private boolean hasValidRole(
@@ -596,7 +1272,6 @@ public class DashboardController {
 
 
         String expectedAuthority =
-
                 "ROLE_" + user.getRole().name();
 
 
@@ -610,20 +1285,22 @@ public class DashboardController {
 
                     .anyMatch(authority ->
 
-                        expectedAuthority.equals(
+                            expectedAuthority.equals(
 
-                                authority.getAuthority()
-                        )
+                                    authority.getAuthority()
+                            )
                     );
     }
 
 
     /* ==========================================
-       9. ANALYTICS PERIOD VALIDATION
+       18. ANALYTICS PERIOD VALIDATION
        ========================================== */
 
     private boolean isValidPeriod(
+
             String period
+
     ) {
 
         return period != null
@@ -633,17 +1310,21 @@ public class DashboardController {
 
 
     /* ==========================================
-       10. SESSION INVALIDATION
+       19. SESSION INVALIDATION
        ========================================== */
 
     private void invalidateSession(
+
             HttpServletRequest request
+
     ) {
 
         SecurityContextHolder.clearContext();
 
+
         HttpSession session =
                 request.getSession(false);
+
 
         if (session != null) {
 
@@ -660,7 +1341,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       11. UNAUTHORIZED RESPONSE
+       20. UNAUTHORIZED RESPONSE
        ========================================== */
 
     private ResponseEntity<ErrorResponse>
@@ -682,7 +1363,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       12. STANDARD ERROR RESPONSE
+       21. STANDARD ERROR RESPONSE
        ========================================== */
 
     private ResponseEntity<ErrorResponse> errorResponse(
@@ -724,7 +1405,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       13. SECURE JSON RESPONSE
+       22. SECURE JSON RESPONSE
        ========================================== */
 
     private <T> ResponseEntity<T> secureResponse(
@@ -772,7 +1453,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       14. ACCESS DENIED EXCEPTION
+       23. ACCESS DENIED EXCEPTION
        ========================================== */
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -799,7 +1480,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       15. DATABASE EXCEPTION HANDLING
+       24. DATABASE EXCEPTION HANDLING
        ========================================== */
 
     @ExceptionHandler(DataAccessException.class)
@@ -813,8 +1494,6 @@ public class DashboardController {
         String requestId =
                 UUID.randomUUID().toString();
 
-
-        // Never log sensitive account information.
 
         logger.error(
 
@@ -842,12 +1521,12 @@ public class DashboardController {
 
 
     /* ==========================================
-       16. ACCOUNT SERVICE EXCEPTION
+       25. FINANCIAL SERVICE EXCEPTION
        ========================================== */
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse>
-            handleAccountServiceException(
+            handleFinancialServiceException(
 
                     IllegalStateException exception
 
@@ -859,7 +1538,7 @@ public class DashboardController {
 
         logger.error(
 
-                "Dashboard account service error. Request ID: {}, Type: {}",
+                "Dashboard financial service error. Request ID: {}, Type: {}",
 
                 requestId,
 
@@ -873,9 +1552,9 @@ public class DashboardController {
 
                 null,
 
-                "ACCOUNT_SERVICE_UNAVAILABLE",
+                "FINANCIAL_SERVICE_UNAVAILABLE",
 
-                "Account information is temporarily unavailable.",
+                "Financial information is temporarily unavailable.",
 
                 requestId
         );
@@ -883,7 +1562,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       17. GENERAL EXCEPTION HANDLING
+       26. GENERAL EXCEPTION HANDLING
        ========================================== */
 
     @ExceptionHandler(Exception.class)
@@ -924,7 +1603,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       18. ACCOUNT SUMMARY DTO
+       27. ACCOUNT SUMMARY DTO
        ========================================== */
 
     public record AccountSummary(
@@ -953,7 +1632,13 @@ public class DashboardController {
 
 
     /* ==========================================
-       19. FINANCIAL SUMMARY DTO
+       28. FINANCIAL SUMMARY DTO
+
+       Legacy field names retained for frontend
+       compatibility.
+
+       monthlyIncome = Monthly Deposits
+       monthlyExpenses = Monthly Withdrawals
        ========================================== */
 
     public record FinancialSummary(
@@ -974,7 +1659,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       20. RECENT TRANSACTION DTO
+       29. RECENT TRANSACTION DTO
        ========================================== */
 
     public record TransactionSummary(
@@ -991,13 +1676,17 @@ public class DashboardController {
 
             String status,
 
-            Instant createdAt
+            LocalDateTime createdAt,
+
+            String maskedAccountNumber,
+
+            String accountType
 
     ) {}
 
 
     /* ==========================================
-       21. VIRTUAL DEBIT CARD DTO
+       30. VIRTUAL DEBIT CARD DTO
        ========================================== */
 
     public record DebitCardSummary(
@@ -1016,7 +1705,10 @@ public class DashboardController {
 
 
     /* ==========================================
-       22. CASH FLOW ANALYTICS DTO
+       31. CASH FLOW ANALYTICS DTO
+
+       income = Deposits
+       expenses = Withdrawals
        ========================================== */
 
     public record CashFlowPoint(
@@ -1031,7 +1723,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       23. SPENDING BREAKDOWN DTO
+       32. TRANSACTION BREAKDOWN DTO
        ========================================== */
 
     public record SpendingCategory(
@@ -1044,7 +1736,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       24. SERVICE AVAILABILITY DTO
+       33. SERVICE AVAILABILITY DTO
        ========================================== */
 
     public record ServiceAvailability(
@@ -1067,7 +1759,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       25. COMPLETE DASHBOARD DATA DTO
+       34. COMPLETE DASHBOARD DATA DTO
        ========================================== */
 
     public record DashboardData(
@@ -1096,7 +1788,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       26. DASHBOARD RESPONSE DTO
+       35. DASHBOARD RESPONSE DTO
        ========================================== */
 
     public record DashboardResponse(
@@ -1117,7 +1809,7 @@ public class DashboardController {
 
 
     /* ==========================================
-       27. ERROR RESPONSE DTO
+       36. ERROR RESPONSE DTO
        ========================================== */
 
     public record ErrorResponse(
@@ -1134,6 +1826,7 @@ public class DashboardController {
 
     ) {}
 }
+
 
 /* ==========================================
    END OF NEXA BANK DASHBOARD CONTROLLER
