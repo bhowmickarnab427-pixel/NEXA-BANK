@@ -1,15 +1,18 @@
+
 "use strict";
 
-/* NEXA BANK - EMAIL OTP DASHBOARD */
+/* NEXA BANK - SECURE BANKING DASHBOARD */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const CONFIG = Object.freeze({
         LOGIN_URL: "/login.html",
-        CSRF_URL: "/api/auth/csrf",
-        LOGOUT_URL: "/api/auth/logout",
         PROFILE_URL: "/api/user/me",
         DASHBOARD_URL: "/api/user/dashboard",
+        ACCOUNTS_URL: "/api/accounts",
+        ACCOUNT_SUMMARY_URL: "/api/accounts/summary",
+        CSRF_URL: "/api/auth/csrf",
+        LOGOUT_URL: "/api/auth/logout",
         NOTIFICATIONS_URL: "/api/user/notifications",
         MARK_NOTIFICATIONS_URL: "/api/user/notifications/read-all",
         REQUEST_TIMEOUT: 15000,
@@ -19,57 +22,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const $ = id => document.getElementById(id);
 
-    const ids = `
-        appLoader dashboardApp dashboardMessage
-        sidebar sidebarOverlay menuToggleBtn closeSidebarBtn
-        currentDate refreshDashboardBtn welcomeName
-        profileBtn profilePanel profileName profileRole
-        profileAvatar profilePanelAvatar profilePanelName
-        profileEmail profileMobile mobileVerificationStatus
-        emailVerificationStatus adminNavigation adminDashboardLink
-        notificationBtn notificationPanel notificationCount
-        notificationList markAllReadBtn totalBalance
-        monthlyIncome monthlyExpenses totalSavings
-        incomeComparison expenseComparison toggleBalanceBtn
-        balanceVisibilityIcon cashFlowChart cashFlowEmpty
-        spendingChart spendingChartEmpty spendingLegend
-        analyticsPeriod debitCardNumber cardHolderName
-        cardExpiry cardStatus transactionTableBody
-        maskedMobile maskedEmail mobileStatus emailStatus
-        sessionStatus lastLoginTime sidebarSecurityStatus
-        logoutBtn profileLogoutBtn logoutDialog
-        cancelLogoutBtn confirmLogoutBtn logoutMessage
-        sessionExpiredDialog quickTransferForm transferFields
-        transferSubmitBtn confirmTransferBtn toastContainer
-    `.trim().split(/\s+/);
-
-    const elements = Object.fromEntries(
-        ids.map(id => [id, $(id)])
-    );
-
     const state = {
         user: null,
         dashboard: null,
+        accountSummary: null,
+        savingsBalance: null,
+        accountsAvailable: false,
+        dashboardAvailable: false,
+        notificationsAvailable: false,
         notifications: [],
         authenticated: false,
         balanceVisible: true,
         refreshing: false,
         loggingOut: false,
         sessionExpired: false,
-        notificationsAvailable: false,
-        dashboardAvailable: false,
-        cashFlowChartInstance: null,
-        spendingChartInstance: null,
-        generation: 0
+        markingNotifications: false,
+        generation: 0,
+        cashFlowChart: null,
+        spendingChart: null
     };
 
     const activeRequests = new Set();
 
     /* ==========================================
-       1. API ERROR HANDLING
+       1. API ERROR CLASS
        ========================================== */
 
     class ApiError extends Error {
+
         constructor(message, status = 0) {
             super(message);
             this.name = "ApiError";
@@ -81,21 +61,35 @@ document.addEventListener("DOMContentLoaded", () => {
        2. SAFE DOM UTILITIES
        ========================================== */
 
-    function setText(element, value) {
+    function setText(id, value) {
+
+        const element = $(id);
+
         if (element) {
             element.textContent = String(value ?? "--");
         }
     }
 
-    function setHidden(element, hidden) {
-        if (element) element.hidden = hidden;
+    function setHidden(id, hidden) {
+
+        const element = $(id);
+
+        if (element) {
+            element.hidden = hidden;
+        }
     }
 
-    function setDisabled(element, disabled) {
-        if (element) element.disabled = disabled;
+    function setDisabled(id, disabled) {
+
+        const element = $(id);
+
+        if (element) {
+            element.disabled = disabled;
+        }
     }
 
     function createElement(tag, className, text) {
+
         const element = document.createElement(tag);
 
         if (className) {
@@ -110,20 +104,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function createIcon(className) {
+
         const icon = createElement("i", className);
+
         icon.setAttribute("aria-hidden", "true");
+
         return icon;
     }
 
-    function setStatus(element, text, type) {
+    function setStatus(id, text, type = "neutral") {
+
+        const element = $(id);
 
         if (!element) return;
 
         const types = [
-            "neutral", "success", "active",
-            "verified", "pending", "warning",
-            "danger", "error", "frozen",
-            "completed", "failed"
+            "neutral",
+            "success",
+            "active",
+            "verified",
+            "pending",
+            "warning",
+            "danger",
+            "error",
+            "frozen",
+            "completed",
+            "failed"
         ];
 
         element.classList.remove(
@@ -134,11 +140,11 @@ document.addEventListener("DOMContentLoaded", () => {
             `status-${types.includes(type) ? type : "neutral"}`
         );
 
-        setText(element, text);
+        setText(id, text);
     }
 
     /* ==========================================
-       3. CURRENCY AND DATE FORMATTING
+       3. CURRENCY FORMATTING
        ========================================== */
 
     const currencyFormatter = new Intl.NumberFormat(
@@ -156,18 +162,76 @@ document.addEventListener("DOMContentLoaded", () => {
         if (
             typeof value !== "number" &&
             typeof value !== "string"
-        ) return null;
+        ) {
+            return null;
+        }
 
         if (
             typeof value === "string" &&
             !value.trim()
-        ) return null;
+        ) {
+            return null;
+        }
 
         const number = Number(value);
 
         return Number.isFinite(number)
             ? number
             : null;
+    }
+
+    function toPaise(value) {
+
+        if (
+            typeof value !== "number" &&
+            typeof value !== "string"
+        ) {
+            return null;
+        }
+
+        const text = String(value).trim();
+
+        if (!/^\d{1,19}(\.\d{1,2})?$/.test(text)) {
+            return null;
+        }
+
+        const parts = text.split(".");
+
+        const whole = BigInt(parts[0]);
+
+        const fraction = BigInt(
+            (parts[1] || "").padEnd(2, "0")
+        );
+
+        const paise = whole * 100n + fraction;
+
+        if (
+            typeof value === "number" &&
+            paise > BigInt(Number.MAX_SAFE_INTEGER)
+        ) {
+            return null;
+        }
+
+        return paise;
+    }
+
+    function formatPaise(paise) {
+
+        if (typeof paise !== "bigint") {
+            return "--";
+        }
+
+        const rupees = paise / 100n;
+
+        const fraction = String(
+            paise % 100n
+        ).padStart(2, "0");
+
+        const formatted = new Intl.NumberFormat(
+            "en-IN"
+        ).format(rupees);
+
+        return `₹${formatted}.${fraction}`;
     }
 
     function formatCurrency(value) {
@@ -178,6 +242,10 @@ document.addEventListener("DOMContentLoaded", () => {
             ? "--"
             : currencyFormatter.format(number);
     }
+
+    /* ==========================================
+       4. DATE FORMATTING
+       ========================================== */
 
     function formatDate(value) {
 
@@ -215,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateCurrentDate() {
 
         setText(
-            elements.currentDate,
+            "currentDate",
             new Intl.DateTimeFormat("en-IN", {
                 weekday: "short",
                 day: "numeric",
@@ -226,7 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       4. SECURE HTTP REQUESTS
+       5. SECURE API REQUESTS
        ========================================== */
 
     async function requestJson(url, options = {}) {
@@ -243,12 +311,16 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             const response = await fetch(url, {
+
                 ...options,
+
                 credentials: "same-origin",
                 cache: "no-store",
                 redirect: "error",
                 referrerPolicy: "no-referrer",
+
                 signal: controller.signal,
+
                 headers: {
                     Accept: "application/json",
                     ...(options.headers || {})
@@ -257,12 +329,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const errors = {
                 401: "Your session has expired.",
-                403: "Access denied or security token expired.",
-                404: "This service is not available yet.",
+                403: "Access denied.",
+                404: "Service not available.",
                 429: "Too many requests. Try again later."
             };
 
             if (errors[response.status]) {
+
                 throw new ApiError(
                     errors[response.status],
                     response.status
@@ -270,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (response.status >= 500) {
+
                 throw new ApiError(
                     "Server temporarily unavailable.",
                     response.status
@@ -280,6 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 response.headers.get("content-type") || "";
 
             if (!contentType.includes("application/json")) {
+
                 throw new ApiError(
                     "Unexpected server response.",
                     response.status
@@ -289,6 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const data = await response.json();
 
             if (!response.ok) {
+
                 throw new ApiError(
                     "Request could not be completed.",
                     response.status
@@ -300,9 +376,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 typeof data !== "object" ||
                 Array.isArray(data)
             ) {
+
                 throw new ApiError(
-                    "Invalid server response.",
-                    response.status
+                    "Invalid server response."
                 );
             }
 
@@ -315,6 +391,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (error.name === "AbortError") {
+
                 throw new ApiError(
                     "Request cancelled or timed out.",
                     408
@@ -328,17 +405,20 @@ document.addEventListener("DOMContentLoaded", () => {
         } finally {
 
             clearTimeout(timeout);
+
             activeRequests.delete(controller);
         }
     }
 
     /* ==========================================
-       5. CSRF PROTECTION
+       6. CSRF PROTECTION
        ========================================== */
 
     async function loadCsrfToken() {
 
-        const data = await requestJson(CONFIG.CSRF_URL);
+        const data = await requestJson(
+            CONFIG.CSRF_URL
+        );
 
         if (
             typeof data.token !== "string" ||
@@ -346,6 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
             typeof data.headerName !== "string" ||
             data.headerName.toLowerCase() !== "x-csrf-token"
         ) {
+
             throw new ApiError(
                 "Unable to initialize security protection."
             );
@@ -362,13 +443,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const csrf = await loadCsrfToken();
 
         const options = {
+
             method: "POST",
+
             headers: {
                 [csrf.headerName]: csrf.token
             }
         };
 
         if (body !== null) {
+
             options.headers["Content-Type"] =
                 "application/json";
 
@@ -379,44 +463,54 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       6. DASHBOARD MESSAGES
+       7. DASHBOARD MESSAGES
        ========================================== */
 
     function showMessage(message, type = "info") {
 
-        const element = elements.dashboardMessage;
+        const element = $("dashboardMessage");
 
         if (!element) return;
 
         element.classList.remove(
-            "success", "error", "warning", "info"
+            "success",
+            "error",
+            "warning",
+            "info"
         );
 
         element.classList.add(type);
 
-        setText(element, message);
-        setHidden(element, false);
+        element.textContent = message;
+
+        element.hidden = false;
     }
 
     function clearMessage() {
-        setText(elements.dashboardMessage, "");
-        setHidden(elements.dashboardMessage, true);
+
+        setText("dashboardMessage", "");
+
+        setHidden("dashboardMessage", true);
     }
 
     /* ==========================================
-       7. TOAST NOTIFICATIONS
+       8. TOAST NOTIFICATIONS
        ========================================== */
 
     function showToast(message, type = "info") {
 
-        const container = elements.toastContainer;
+        const container = $("toastContainer");
 
         if (!container) return;
 
         const icons = {
+
             success: "fa-solid fa-circle-check",
+
             error: "fa-solid fa-circle-exclamation",
+
             warning: "fa-solid fa-triangle-exclamation",
+
             info: "fa-solid fa-circle-info"
         };
 
@@ -425,21 +519,26 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const toast = createElement(
-            "div", `toast ${type}`
+            "div",
+            `toast ${type}`
         );
 
         const text = createElement(
-            "span", "toast-message", message
+            "span",
+            "toast-message",
+            message
         );
 
         const closeButton = createElement(
-            "button", "toast-close"
+            "button",
+            "toast-close"
         );
 
         closeButton.type = "button";
 
         closeButton.setAttribute(
-            "aria-label", "Dismiss notification"
+            "aria-label",
+            "Dismiss notification"
         );
 
         closeButton.appendChild(
@@ -453,6 +552,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         while (container.children.length >= 4) {
+
             container.firstElementChild.remove();
         }
 
@@ -464,115 +564,131 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         closeButton.addEventListener("click", () => {
+
             clearTimeout(timer);
+
             toast.remove();
         });
     }
 
     /* ==========================================
-       8. RESPONSIVE SIDEBAR
+       9. RESPONSIVE SIDEBAR
        ========================================== */
 
     function openSidebar() {
 
         if (
-            window.innerWidth > CONFIG.MOBILE_BREAKPOINT
+            window.innerWidth >
+            CONFIG.MOBILE_BREAKPOINT
         ) return;
 
-        elements.sidebar?.classList.add("open");
+        $("sidebar")?.classList.add("open");
 
         document.body.classList.add("sidebar-open");
 
-        setHidden(elements.sidebarOverlay, false);
+        setHidden("sidebarOverlay", false);
 
-        elements.menuToggleBtn?.setAttribute(
-            "aria-expanded", "true"
+        $("menuToggleBtn")?.setAttribute(
+            "aria-expanded",
+            "true"
         );
 
-        elements.closeSidebarBtn?.focus();
+        $("closeSidebarBtn")?.focus();
     }
 
     function closeSidebar(restoreFocus = false) {
 
-        const wasOpen = document.body.classList.contains(
-            "sidebar-open"
-        );
+        const wasOpen =
+            document.body.classList.contains(
+                "sidebar-open"
+            );
 
-        elements.sidebar?.classList.remove("open");
+        $("sidebar")?.classList.remove("open");
 
         document.body.classList.remove("sidebar-open");
 
-        setHidden(elements.sidebarOverlay, true);
+        setHidden("sidebarOverlay", true);
 
-        elements.menuToggleBtn?.setAttribute(
-            "aria-expanded", "false"
+        $("menuToggleBtn")?.setAttribute(
+            "aria-expanded",
+            "false"
         );
 
         if (restoreFocus && wasOpen) {
-            elements.menuToggleBtn?.focus();
+
+            $("menuToggleBtn")?.focus();
         }
     }
 
     /* ==========================================
-       9. PROFILE AND NOTIFICATION PANELS
+       10. PROFILE AND NOTIFICATION PANELS
        ========================================== */
 
     function closeProfilePanel() {
 
-        setHidden(elements.profilePanel, true);
+        setHidden("profilePanel", true);
 
-        elements.profileBtn?.setAttribute(
-            "aria-expanded", "false"
+        $("profileBtn")?.setAttribute(
+            "aria-expanded",
+            "false"
         );
     }
 
     function closeNotificationPanel() {
 
-        setHidden(elements.notificationPanel, true);
+        setHidden("notificationPanel", true);
 
-        elements.notificationBtn?.setAttribute(
-            "aria-expanded", "false"
+        $("notificationBtn")?.setAttribute(
+            "aria-expanded",
+            "false"
         );
     }
 
     function toggleProfilePanel() {
 
-        if (!elements.profilePanel) return;
+        const panel = $("profilePanel");
 
-        const shouldOpen = elements.profilePanel.hidden;
+        if (!panel) return;
+
+        const shouldOpen = panel.hidden;
 
         closeNotificationPanel();
 
-        setHidden(elements.profilePanel, !shouldOpen);
+        setHidden("profilePanel", !shouldOpen);
 
-        elements.profileBtn?.setAttribute(
-            "aria-expanded", String(shouldOpen)
+        $("profileBtn")?.setAttribute(
+            "aria-expanded",
+            String(shouldOpen)
         );
     }
 
     function toggleNotificationPanel() {
 
-        if (!elements.notificationPanel) return;
+        const panel = $("notificationPanel");
 
-        const shouldOpen =
-            elements.notificationPanel.hidden;
+        if (!panel) return;
+
+        const shouldOpen = panel.hidden;
 
         closeProfilePanel();
 
-        setHidden(elements.notificationPanel, !shouldOpen);
+        setHidden("notificationPanel", !shouldOpen);
 
-        elements.notificationBtn?.setAttribute(
-            "aria-expanded", String(shouldOpen)
+        $("notificationBtn")?.setAttribute(
+            "aria-expanded",
+            String(shouldOpen)
         );
     }
 
     /* ==========================================
-       10. USER PROFILE UTILITIES
+       11. USER PROFILE UTILITIES
        ========================================== */
 
     function getInitials(name) {
 
-        if (typeof name !== "string") return "U";
+        if (typeof name !== "string") {
+            return "U";
+        }
 
         return name.trim()
             .split(/\s+/)
@@ -616,7 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       11. EMAIL AUTHENTICATED USER PROFILE
+       12. RENDER AUTHENTICATED USER
        ========================================== */
 
     function renderUserProfile(user) {
@@ -632,92 +748,90 @@ document.addEventListener("DOMContentLoaded", () => {
             ? "Administrator"
             : "Customer";
 
-        const maskedMobile = user.maskedMobile ||
+        const maskedMobile =
+            user.maskedMobile ||
             maskMobile(user.mobile);
 
-        const maskedEmail = user.maskedEmail ||
+        const maskedEmail =
+            user.maskedEmail ||
             maskEmail(user.email);
 
-        setText(elements.profileName, fullName);
-        setText(elements.profilePanelName, fullName);
-        setText(elements.welcomeName, firstName);
-        setText(elements.profileRole, role);
+        setText("profileName", fullName);
+        setText("profilePanelName", fullName);
+        setText("welcomeName", firstName);
+        setText("profileRole", role);
 
-        setText(elements.profileAvatar, initials);
-        setText(elements.profilePanelAvatar, initials);
+        setText("profileAvatar", initials);
+        setText("profilePanelAvatar", initials);
 
-        setText(elements.profileEmail, maskedEmail);
-        setText(elements.profileMobile, maskedMobile);
+        setText("profileEmail", maskedEmail);
+        setText("profileMobile", maskedMobile);
 
-        setText(elements.maskedMobile, maskedMobile);
-        setText(elements.maskedEmail, maskedEmail);
-
-        // Mobile verification is optional for login.
+        setText("maskedMobile", maskedMobile);
+        setText("maskedEmail", maskedEmail);
 
         setText(
-            elements.mobileVerificationStatus,
+            "mobileVerificationStatus",
+
             user.mobileVerified === true
                 ? "Mobile number verified"
                 : "Mobile verification not required for login"
         );
 
-        // Email verification remains mandatory.
-
         setText(
-            elements.emailVerificationStatus,
+            "emailVerificationStatus",
+
             user.emailVerified === true
                 ? "Email address verified"
                 : "Email address not verified"
         );
 
         setStatus(
-            elements.mobileStatus,
+            "mobileStatus",
+
             user.mobileVerified === true
                 ? "Verified"
                 : "Not verified (Optional)",
+
             user.mobileVerified === true
                 ? "success"
                 : "neutral"
         );
 
         setStatus(
-            elements.emailStatus,
-            user.emailVerified === true
-                ? "Verified"
-                : "Not verified",
-            user.emailVerified === true
-                ? "success"
-                : "warning"
+            "emailStatus",
+            "Verified",
+            "success"
         );
 
         setStatus(
-            elements.sessionStatus,
+            "sessionStatus",
             "Active",
             "success"
         );
 
         setText(
-            elements.sidebarSecurityStatus,
+            "sidebarSecurityStatus",
             "Email verified | Secure session"
         );
 
         setText(
-            elements.lastLoginTime,
+            "lastLoginTime",
             formatDateTime(user.lastLogin)
         );
 
         setHidden(
-            elements.adminNavigation,
+            "adminNavigation",
             user.role !== "ADMIN"
         );
 
-        // Admin page is not implemented yet.
+        // Admin dashboard is not implemented yet.
 
-        setHidden(elements.adminDashboardLink, true);
+        setHidden("adminDashboardLink", true);
     }
 
     /* ==========================================
-       12. EMAIL OTP SESSION VALIDATION
+       13. SESSION VALIDATION
        ========================================== */
 
     async function loadUserProfile(generation) {
@@ -739,29 +853,26 @@ document.addEventListener("DOMContentLoaded", () => {
             !user.fullName.trim() ||
             !["USER", "ADMIN"].includes(user.role)
         ) {
+
             throw new ApiError(
                 "Invalid authenticated profile response."
             );
         }
-
-        /*
-         * Email OTP authentication:
-         * Email verification is mandatory.
-         * Mobile verification is NOT mandatory.
-         */
 
         if (
             user.emailVerified !== true ||
             user.termsAccepted !== true ||
             user.accountStatus !== "ACTIVE"
         ) {
+
             throw new ApiError(
-                "Email verification or account access is incomplete.",
+                "Account access is unavailable.",
                 403
             );
         }
 
         state.user = user;
+
         state.authenticated = true;
 
         renderUserProfile(user);
@@ -770,68 +881,259 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       13. FINANCIAL SUMMARY
+       14. BANK ACCOUNT SUMMARY API
        ========================================== */
 
-    function renderFinancialSummary(summary = {}) {
+    async function loadAccountSummary(generation) {
 
-        const fields = [
-            [elements.totalBalance, summary.totalBalance],
-            [elements.monthlyIncome, summary.monthlyIncome],
-            [elements.monthlyExpenses, summary.monthlyExpenses],
-            [elements.totalSavings, summary.totalSavings]
+        state.accountSummary = null;
+
+        state.accountsAvailable = false;
+
+        try {
+
+            const data = await requestJson(
+                CONFIG.ACCOUNT_SUMMARY_URL
+            );
+
+            if (generation !== state.generation) {
+                return;
+            }
+
+            const totalBalance = toPaise(
+                data.totalBalance
+            );
+
+            if (
+                data.success !== true ||
+                data.currency !== "INR" ||
+                totalBalance === null ||
+                !Number.isSafeInteger(data.totalAccounts) ||
+                data.totalAccounts < 0
+            ) {
+
+                throw new ApiError(
+                    "Invalid bank account summary."
+                );
+            }
+
+            state.accountSummary = {
+
+                totalBalance,
+
+                totalAccounts: data.totalAccounts
+            };
+
+            state.accountsAvailable = true;
+
+        } catch (error) {
+
+            if (generation !== state.generation) {
+                return;
+            }
+
+            if (
+                error.status === 401 ||
+                error.status === 403
+            ) {
+                throw error;
+            }
+
+            state.accountSummary = null;
+
+            state.accountsAvailable = false;
+        }
+    }
+
+    /* ==========================================
+       15. SAVINGS ACCOUNT BALANCE
+       ========================================== */
+
+    async function loadSavingsBalance(generation) {
+
+        state.savingsBalance = null;
+
+        try {
+
+            const data = await requestJson(
+                CONFIG.ACCOUNTS_URL
+            );
+
+            if (generation !== state.generation) {
+                return;
+            }
+
+            if (
+                data.success !== true ||
+                !Array.isArray(data.accounts)
+            ) {
+
+                throw new ApiError(
+                    "Invalid bank account response."
+                );
+            }
+
+            let savingsBalance = 0n;
+
+            for (const account of data.accounts) {
+
+                if (
+                    !account ||
+                    !["SAVINGS", "CURRENT"].includes(
+                        account.accountType
+                    ) ||
+                    !["ACTIVE", "FROZEN", "CLOSED"].includes(
+                        account.accountStatus
+                    ) ||
+                    account.currency !== "INR"
+                ) {
+
+                    throw new ApiError(
+                        "Invalid bank account details."
+                    );
+                }
+
+                if (
+                    account.accountType !== "SAVINGS" ||
+                    account.accountStatus === "CLOSED"
+                ) {
+                    continue;
+                }
+
+                const balance = toPaise(
+                    account.balance
+                );
+
+                if (balance === null) {
+
+                    throw new ApiError(
+                        "Invalid savings account balance."
+                    );
+                }
+
+                savingsBalance += balance;
+            }
+
+            state.savingsBalance = savingsBalance;
+
+        } catch (error) {
+
+            if (generation !== state.generation) {
+                return;
+            }
+
+            if (
+                error.status === 401 ||
+                error.status === 403
+            ) {
+                throw error;
+            }
+
+            state.savingsBalance = null;
+        }
+    }
+
+    /* ==========================================
+       16. FINANCIAL SUMMARY
+       ========================================== */
+
+    function renderFinancialSummary() {
+
+        const summary =
+            state.dashboard?.summary || {};
+
+        const totalBalance =
+            state.accountSummary?.totalBalance ?? null;
+
+        const savingsBalance =
+            state.savingsBalance;
+
+        const values = [
+
+            [
+                "totalBalance",
+                formatPaise(totalBalance)
+            ],
+
+            [
+                "monthlyIncome",
+                formatCurrency(summary.monthlyIncome)
+            ],
+
+            [
+                "monthlyExpenses",
+                formatCurrency(summary.monthlyExpenses)
+            ],
+
+            [
+                "totalSavings",
+                formatPaise(savingsBalance)
+            ]
         ];
 
-        fields.forEach(([element, value]) => {
+        values.forEach(([id, value]) => {
 
             setText(
-                element,
+                id,
+
                 state.balanceVisible
-                    ? formatCurrency(value)
+                    ? value
                     : "₹ ••••••"
             );
         });
 
         setText(
-            elements.incomeComparison,
+            "incomeComparison",
+
             state.balanceVisible
-                ? summary.incomeComparison || "No data available"
+                ? summary.incomeComparison ||
+                    "No data available"
                 : "Hidden"
         );
 
         setText(
-            elements.expenseComparison,
+            "expenseComparison",
+
             state.balanceVisible
-                ? summary.expenseComparison || "No data available"
+                ? summary.expenseComparison ||
+                    "No data available"
                 : "Hidden"
         );
     }
 
+    /* ==========================================
+       17. BALANCE VISIBILITY
+       ========================================== */
+
     function toggleBalanceVisibility() {
 
-        state.balanceVisible = !state.balanceVisible;
+        if (!state.authenticated) return;
 
-        renderFinancialSummary(
-            state.dashboard?.summary || {}
-        );
+        state.balanceVisible =
+            !state.balanceVisible;
 
-        elements.balanceVisibilityIcon?.classList.toggle(
+        renderFinancialSummary();
+
+        renderDashboardDetails();
+
+        $("balanceVisibilityIcon")?.classList.toggle(
             "fa-eye",
             state.balanceVisible
         );
 
-        elements.balanceVisibilityIcon?.classList.toggle(
+        $("balanceVisibilityIcon")?.classList.toggle(
             "fa-eye-slash",
             !state.balanceVisible
         );
 
-        elements.toggleBalanceBtn?.setAttribute(
+        $("toggleBalanceBtn")?.setAttribute(
             "aria-pressed",
             String(!state.balanceVisible)
         );
 
-        elements.toggleBalanceBtn?.setAttribute(
+        $("toggleBalanceBtn")?.setAttribute(
             "aria-label",
+
             state.balanceVisible
                 ? "Hide account balance"
                 : "Show account balance"
@@ -839,7 +1141,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       14. VIRTUAL DEBIT CARD
+       18. EMPTY STATE
+       ========================================== */
+
+    function createEmptyState(iconClass, message) {
+
+        const container = createElement(
+            "div",
+            "empty-state"
+        );
+
+        container.append(
+
+            createIcon(iconClass),
+
+            createElement(
+                "p",
+                "",
+                message
+            )
+        );
+
+        return container;
+    }
+
+    /* ==========================================
+       19. VIRTUAL DEBIT CARD
        ========================================== */
 
     function renderDebitCard(card) {
@@ -847,15 +1174,19 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!card || card.issued !== true) {
 
             setText(
-                elements.debitCardNumber,
+                "debitCardNumber",
                 "•••• •••• •••• ••••"
             );
 
-            setText(elements.cardHolderName, "NOT ISSUED");
-            setText(elements.cardExpiry, "--/--");
+            setText(
+                "cardHolderName",
+                "NOT ISSUED"
+            );
+
+            setText("cardExpiry", "--/--");
 
             setStatus(
-                elements.cardStatus,
+                "cardStatus",
                 "Not issued",
                 "neutral"
             );
@@ -864,72 +1195,66 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const lastFour =
+
             typeof card.lastFour === "string" &&
             /^\d{4}$/.test(card.lastFour)
+
                 ? card.lastFour
                 : "••••";
 
         setText(
-            elements.debitCardNumber,
+            "debitCardNumber",
             `•••• •••• •••• ${lastFour}`
         );
 
         setText(
-            elements.cardHolderName,
+            "cardHolderName",
             card.holderName || "Unavailable"
         );
 
         const expiry =
+
             typeof card.expiry === "string" &&
             /^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expiry)
+
                 ? card.expiry
                 : "--/--";
 
-        setText(elements.cardExpiry, expiry);
+        setText("cardExpiry", expiry);
 
         const statuses = {
+
             ACTIVE: ["Active", "success"],
+
             FROZEN: ["Frozen", "warning"],
+
             BLOCKED: ["Blocked", "danger"],
+
             EXPIRED: ["Expired", "danger"]
         };
 
-        const status = Object.hasOwn(statuses, card.status)
+        const status = Object.hasOwn(
+            statuses,
+            card.status
+        )
+
             ? statuses[card.status]
             : ["Unavailable", "neutral"];
 
         setStatus(
-            elements.cardStatus,
+            "cardStatus",
             status[0],
             status[1]
         );
     }
 
     /* ==========================================
-       15. EMPTY STATE
-       ========================================== */
-
-    function createEmptyState(iconClass, message) {
-
-        const container = createElement(
-            "div", "empty-state"
-        );
-
-        container.append(
-            createIcon(iconClass),
-            createElement("p", "", message)
-        );
-
-        return container;
-    }
-
-    /* ==========================================
-       16. RECENT TRANSACTIONS
+       20. RECENT TRANSACTIONS
        ========================================== */
 
     function renderTransactions(transactions = []) {
 
-        const table = elements.transactionTableBody;
+        const table = $("transactionTableBody");
 
         if (!table) return;
 
@@ -941,6 +1266,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ) {
 
             const row = createElement("tr");
+
             const cell = createElement("td");
 
             cell.colSpan = 4;
@@ -953,6 +1279,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             row.appendChild(cell);
+
             table.appendChild(row);
 
             return;
@@ -970,20 +1297,26 @@ document.addEventListener("DOMContentLoaded", () => {
             const descriptionCell = createElement("td");
 
             const info = createElement(
-                "div", "transaction-info"
+                "div",
+                "transaction-info"
             );
 
-            const credit = transaction.type === "CREDIT";
-            const debit = transaction.type === "DEBIT";
+            const credit =
+                transaction.type === "CREDIT";
+
+            const debit =
+                transaction.type === "DEBIT";
 
             const iconBox = createElement(
                 "div",
+
                 "transaction-icon " +
                 (credit ? "green" : debit ? "red" : "blue")
             );
 
             iconBox.appendChild(
                 createIcon(
+
                     credit
                         ? "fa-solid fa-arrow-down"
                         : debit
@@ -995,11 +1328,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const details = createElement("div");
 
             details.append(
+
                 createElement(
                     "span",
                     "transaction-name",
                     transaction.description || "Transaction"
                 ),
+
                 createElement(
                     "span",
                     "transaction-category",
@@ -1017,43 +1352,62 @@ document.addEventListener("DOMContentLoaded", () => {
                 formatDate(transaction.createdAt)
             );
 
-            const amount = toNumber(transaction.amount);
+            const amount = toNumber(
+                transaction.amount
+            );
 
-            const formattedAmount = amount === null
-                ? "--"
-                : (credit ? "+" : debit ? "−" : "") +
-                    formatCurrency(Math.abs(amount));
+            const formattedAmount =
+
+                !state.balanceVisible
+                    ? "₹ ••••••"
+
+                    : amount === null
+                        ? "--"
+
+                        : (credit ? "+" : debit ? "−" : "") +
+                            formatCurrency(Math.abs(amount));
 
             const amountCell = createElement(
+
                 "td",
+
                 credit
                     ? "amount-credit"
                     : debit
                         ? "amount-debit"
                         : "",
+
                 formattedAmount
             );
 
             const statusCell = createElement("td");
 
-            const badge = createElement("span");
-
             const statuses = {
+
                 COMPLETED: ["Completed", "success"],
+
                 PENDING: ["Pending", "warning"],
+
                 FAILED: ["Failed", "danger"],
+
                 CANCELLED: ["Cancelled", "neutral"]
             };
 
             const status = Object.hasOwn(
-                statuses, transaction.status
+                statuses,
+                transaction.status
             )
+
                 ? statuses[transaction.status]
                 : ["Unavailable", "neutral"];
 
-            setStatus(badge, status[0], status[1]);
+            const statusBadge = createElement(
+                "span",
+                `status-${status[1]}`,
+                status[0]
+            );
 
-            statusCell.appendChild(badge);
+            statusCell.appendChild(statusBadge);
 
             row.append(
                 descriptionCell,
@@ -1067,30 +1421,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       17. CHART.JS UTILITIES
+       21. CHART UTILITIES
        ========================================== */
 
     function destroyCharts() {
 
-        state.cashFlowChartInstance?.destroy();
-        state.spendingChartInstance?.destroy();
+        state.cashFlowChart?.destroy();
 
-        state.cashFlowChartInstance = null;
-        state.spendingChartInstance = null;
+        state.spendingChart?.destroy();
+
+        state.cashFlowChart = null;
+
+        state.spendingChart = null;
     }
 
     function chartAvailable() {
+
         return typeof window.Chart === "function";
     }
 
-    function validChartNumber(value) {
+    function chartAnimation() {
 
-        const number = toNumber(value);
+        return window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches
 
-        return number !== null && number >= 0;
+            ? false
+            : { duration: 500 };
     }
 
     const chartColors = [
+
         "#8b5cf6",
         "#3b82f6",
         "#22c55e",
@@ -1101,94 +1462,111 @@ document.addEventListener("DOMContentLoaded", () => {
         "#64748b"
     ];
 
-    function chartAnimation() {
-
-        return window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        ).matches
-            ? false
-            : { duration: 500 };
-    }
-
     /* ==========================================
-       18. CASH FLOW CHART
+       22. CASH FLOW ANALYTICS
        ========================================== */
 
-    function renderCashFlow(data) {
+    function renderCashFlow(data = []) {
 
-        state.cashFlowChartInstance?.destroy();
+        state.cashFlowChart?.destroy();
 
-        state.cashFlowChartInstance = null;
+        state.cashFlowChart = null;
 
-        setHidden(elements.cashFlowChart, true);
-        setHidden(elements.cashFlowEmpty, false);
+        setHidden("cashFlowChart", true);
+
+        setHidden("cashFlowEmpty", false);
+
+        const canvas = $("cashFlowChart");
 
         if (
+            !state.balanceVisible ||
             !chartAvailable() ||
-            !elements.cashFlowChart ||
-            !Array.isArray(data) ||
-            data.length === 0
+            !canvas ||
+            !Array.isArray(data)
         ) return;
 
         const validData = data.filter(item =>
+
             item &&
             typeof item.label === "string" &&
-            validChartNumber(item.income) &&
-            validChartNumber(item.expenses)
+            toNumber(item.income) !== null &&
+            toNumber(item.expenses) !== null &&
+            Number(item.income) >= 0 &&
+            Number(item.expenses) >= 0
+
         ).slice(0, 366);
 
         if (!validData.length) return;
 
-        setHidden(elements.cashFlowEmpty, true);
-        setHidden(elements.cashFlowChart, false);
+        setHidden("cashFlowEmpty", true);
+
+        setHidden("cashFlowChart", false);
 
         try {
 
-            state.cashFlowChartInstance = new window.Chart(
-                elements.cashFlowChart,
+            state.cashFlowChart = new window.Chart(
+                canvas,
                 {
                     type: "bar",
 
                     data: {
+
                         labels: validData.map(
                             item => item.label
                         ),
 
                         datasets: [
+
                             {
                                 label: "Income",
+
                                 data: validData.map(
                                     item => Number(item.income)
                                 ),
+
                                 backgroundColor: "#8b5cf6",
+
                                 borderRadius: 5,
+
                                 maxBarThickness: 32
                             },
+
                             {
                                 label: "Expenses",
+
                                 data: validData.map(
                                     item => Number(item.expenses)
                                 ),
+
                                 backgroundColor: "#3b82f6",
+
                                 borderRadius: 5,
+
                                 maxBarThickness: 32
                             }
                         ]
                     },
 
                     options: {
+
                         responsive: true,
+
                         maintainAspectRatio: false,
+
                         animation: chartAnimation(),
 
                         plugins: {
+
                             legend: {
                                 display: false
                             },
 
                             tooltip: {
+
                                 callbacks: {
+
                                     label(context) {
+
                                         return context.dataset.label +
                                             ": " +
                                             formatCurrency(
@@ -1200,10 +1578,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         },
 
                         scales: {
+
                             x: {
+
                                 grid: {
                                     display: false
                                 },
+
                                 ticks: {
                                     color: "#94a3b8",
                                     maxTicksLimit: 8
@@ -1211,6 +1592,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             },
 
                             y: {
+
                                 beginAtZero: true,
 
                                 grid: {
@@ -1218,20 +1600,7 @@ document.addEventListener("DOMContentLoaded", () => {
                                 },
 
                                 ticks: {
-                                    color: "#94a3b8",
-
-                                    callback(value) {
-
-                                        return new Intl.NumberFormat(
-                                            "en-IN",
-                                            {
-                                                style: "currency",
-                                                currency: "INR",
-                                                notation: "compact",
-                                                maximumFractionDigits: 1
-                                            }
-                                        ).format(value);
-                                    }
+                                    color: "#94a3b8"
                                 }
                             }
                         }
@@ -1241,68 +1610,71 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch {
 
-            window.Chart.getChart?.(
-                elements.cashFlowChart
-            )?.destroy();
+            window.Chart.getChart?.(canvas)?.destroy();
 
-            state.cashFlowChartInstance = null;
+            state.cashFlowChart = null;
 
-            setHidden(elements.cashFlowChart, true);
-            setHidden(elements.cashFlowEmpty, false);
+            setHidden("cashFlowChart", true);
 
-            showToast(
-                "Unable to display cash flow analytics.",
-                "warning"
-            );
+            setHidden("cashFlowEmpty", false);
         }
     }
 
     /* ==========================================
-       19. SPENDING BREAKDOWN CHART
+       23. SPENDING BREAKDOWN
        ========================================== */
 
-    function renderSpendingChart(data) {
+    function renderSpendingChart(data = []) {
 
-        state.spendingChartInstance?.destroy();
+        state.spendingChart?.destroy();
 
-        state.spendingChartInstance = null;
+        state.spendingChart = null;
 
-        elements.spendingLegend?.replaceChildren();
+        $("spendingLegend")?.replaceChildren();
 
-        setHidden(elements.spendingChart, true);
-        setHidden(elements.spendingChartEmpty, false);
+        setHidden("spendingChart", true);
+
+        setHidden("spendingChartEmpty", false);
+
+        const canvas = $("spendingChart");
 
         if (
+            !state.balanceVisible ||
             !chartAvailable() ||
-            !elements.spendingChart ||
+            !canvas ||
             !Array.isArray(data)
         ) return;
 
         const validData = data.filter(item =>
+
             item &&
             typeof item.category === "string" &&
-            validChartNumber(item.amount) &&
+            toNumber(item.amount) !== null &&
             Number(item.amount) > 0
+
         ).slice(0, 30);
 
         if (!validData.length) return;
 
-        setHidden(elements.spendingChartEmpty, true);
-        setHidden(elements.spendingChart, false);
+        setHidden("spendingChartEmpty", true);
+
+        setHidden("spendingChart", false);
 
         try {
 
-            state.spendingChartInstance = new window.Chart(
-                elements.spendingChart,
+            state.spendingChart = new window.Chart(
+                canvas,
                 {
                     type: "doughnut",
 
                     data: {
+
                         labels: validData.map(
                             item => item.category
                         ),
 
                         datasets: [
+
                             {
                                 data: validData.map(
                                     item => Number(item.amount)
@@ -1316,26 +1688,36 @@ document.addEventListener("DOMContentLoaded", () => {
                                 ),
 
                                 borderColor: "#141d30",
+
                                 borderWidth: 3,
+
                                 hoverOffset: 5
                             }
                         ]
                     },
 
                     options: {
+
                         responsive: true,
+
                         maintainAspectRatio: false,
+
                         cutout: "72%",
+
                         animation: chartAnimation(),
 
                         plugins: {
+
                             legend: {
                                 display: false
                             },
 
                             tooltip: {
+
                                 callbacks: {
+
                                     label(context) {
+
                                         return context.label +
                                             ": " +
                                             formatCurrency(
@@ -1357,8 +1739,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 row.append(
+
                     createElement(
-                        "span", "", item.category
+                        "span",
+                        "",
+                        item.category
                     ),
 
                     createElement(
@@ -1368,53 +1753,62 @@ document.addEventListener("DOMContentLoaded", () => {
                     )
                 );
 
-                elements.spendingLegend?.appendChild(row);
+                $("spendingLegend")?.appendChild(row);
             });
 
         } catch {
 
-            window.Chart.getChart?.(
-                elements.spendingChart
-            )?.destroy();
+            window.Chart.getChart?.(canvas)?.destroy();
 
-            state.spendingChartInstance = null;
+            state.spendingChart = null;
 
-            setHidden(elements.spendingChart, true);
-            setHidden(elements.spendingChartEmpty, false);
+            setHidden("spendingChart", true);
 
-            showToast(
-                "Unable to display spending analytics.",
-                "warning"
-            );
+            setHidden("spendingChartEmpty", false);
+
+            $("spendingLegend")?.replaceChildren();
         }
     }
 
     /* ==========================================
-       20. DASHBOARD API INTEGRATION
+       24. DASHBOARD DETAILS
        ========================================== */
 
-    function renderDashboard(data) {
+    function renderDashboardDetails() {
 
-        renderFinancialSummary(data.summary || {});
+        const data = state.dashboard || {};
 
         renderDebitCard(data.debitCard || null);
 
-        renderTransactions(data.recentTransactions || []);
+        renderTransactions(
+            data.recentTransactions || []
+        );
 
-        renderCashFlow(data.cashFlow || []);
+        renderCashFlow(
+            data.cashFlow || []
+        );
 
-        renderSpendingChart(data.spendingBreakdown || []);
+        renderSpendingChart(
+            data.spendingBreakdown || []
+        );
     }
+
+    /* ==========================================
+       25. EXISTING DASHBOARD API
+       ========================================== */
 
     async function loadDashboardData(generation) {
 
         try {
 
             const period =
-                elements.analyticsPeriod?.value || "30d";
+                $("analyticsPeriod")?.value || "30d";
 
             const allowedPeriods = [
-                "7d", "30d", "90d", "1y"
+                "7d",
+                "30d",
+                "90d",
+                "1y"
             ];
 
             const safePeriod =
@@ -1423,19 +1817,23 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "30d";
 
             const data = await requestJson(
+
                 CONFIG.DASHBOARD_URL +
                 "?period=" +
                 encodeURIComponent(safePeriod)
             );
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (
                 data.success !== true ||
                 data.bankingAvailable === false
             ) {
+
                 throw new ApiError(
-                    "Unable to load dashboard data."
+                    "Financial analytics unavailable."
                 );
             }
 
@@ -1443,71 +1841,138 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.dashboardAvailable = true;
 
-            renderDashboard(state.dashboard);
-
-            setDisabled(elements.analyticsPeriod, false);
+            setDisabled(
+                "analyticsPeriod",
+                false
+            );
 
         } catch (error) {
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (
                 error.status === 401 ||
                 error.status === 403
-            ) throw error;
+            ) {
+                throw error;
+            }
 
             state.dashboard = null;
+
             state.dashboardAvailable = false;
 
-            renderDashboard({});
-
-            setDisabled(elements.analyticsPeriod, true);
-
-            showMessage(
-                "Financial services are currently unavailable. " +
-                "No simulated account data has been generated.",
-                "info"
+            setDisabled(
+                "analyticsPeriod",
+                true
             );
         }
     }
 
     /* ==========================================
-       21. NOTIFICATION RENDERING
+       26. ACCOUNT AVAILABILITY MESSAGE
+       ========================================== */
+
+    function renderAccountMessage() {
+
+        if (!state.accountsAvailable) {
+
+            showMessage(
+                "Account balance is temporarily unavailable. " +
+                "Please refresh or visit My Accounts.",
+                "warning"
+            );
+
+            return;
+        }
+
+        const total =
+            state.accountSummary.totalAccounts;
+
+        if (total === 0) {
+
+            showMessage(
+                "You do not have a bank account yet. " +
+                "Visit My Accounts to create your first account.",
+                "info"
+            );
+
+            return;
+        }
+
+        if (state.savingsBalance === null) {
+
+            showMessage(
+                "Total balance is available, but savings balance " +
+                "could not be loaded. Please refresh.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if (!state.dashboardAvailable) {
+
+            showMessage(
+                "Bank account management is available. " +
+                "Deposit, withdrawal, transfer and analytics " +
+                "services are not available yet.",
+                "info"
+            );
+
+            return;
+        }
+
+        clearMessage();
+    }
+
+    /* ==========================================
+       27. NOTIFICATION RENDERING
        ========================================== */
 
     function renderNotifications() {
 
-        const list = elements.notificationList;
+        const list = $("notificationList");
 
         if (!list) return;
 
         list.replaceChildren();
 
         const unreadCount = state.notifications.filter(
+
             notification => notification.read === false
+
         ).length;
 
         setText(
-            elements.notificationCount,
-            unreadCount > 99 ? "99+" : unreadCount
+            "notificationCount",
+
+            unreadCount > 99
+                ? "99+"
+                : unreadCount
         );
 
         setHidden(
-            elements.notificationCount,
+            "notificationCount",
             unreadCount === 0
         );
 
         setDisabled(
-            elements.markAllReadBtn,
+            "markAllReadBtn",
+
             !state.notificationsAvailable ||
-            unreadCount === 0
+            unreadCount === 0 ||
+            state.markingNotifications
         );
 
         if (!state.notifications.length) {
 
             list.appendChild(
                 createEmptyState(
+
                     "fa-regular fa-bell",
+
                     state.notificationsAvailable
                         ? "No notifications available."
                         : "Notification service unavailable."
@@ -1521,14 +1986,17 @@ document.addEventListener("DOMContentLoaded", () => {
             notification => {
 
                 const item = createElement(
+
                     "div",
+
                     notification.read === false
                         ? "notification-item unread"
                         : "notification-item"
                 );
 
                 const iconBox = createElement(
-                    "div", "notification-icon"
+                    "div",
+                    "notification-icon"
                 );
 
                 iconBox.appendChild(
@@ -1538,6 +2006,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const content = createElement("div");
 
                 content.append(
+
                     createElement(
                         "h4",
                         "",
@@ -1553,7 +2022,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     createElement(
                         "time",
                         "",
-                        formatDateTime(notification.createdAt)
+                        formatDateTime(
+                            notification.createdAt
+                        )
                     )
                 );
 
@@ -1564,6 +2035,10 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
+    /* ==========================================
+       28. LOAD NOTIFICATIONS
+       ========================================== */
+
     async function loadNotifications(generation) {
 
         try {
@@ -1572,32 +2047,43 @@ document.addEventListener("DOMContentLoaded", () => {
                 CONFIG.NOTIFICATIONS_URL
             );
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (
                 data.success !== true ||
                 data.notificationsAvailable === false ||
                 !Array.isArray(data.notifications)
             ) {
+
                 throw new ApiError(
-                    "Invalid notification response."
+                    "Notification service unavailable."
                 );
             }
 
-            state.notifications = data.notifications.filter(
-                item => item && typeof item === "object"
-            ).slice(0, 100);
+            state.notifications =
+
+                data.notifications.filter(
+                    item =>
+                        item &&
+                        typeof item === "object"
+                ).slice(0, 100);
 
             state.notificationsAvailable = true;
 
         } catch (error) {
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (
                 error.status === 401 ||
                 error.status === 403
-            ) throw error;
+            ) {
+                throw error;
+            }
 
             state.notifications = [];
 
@@ -1608,10 +2094,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       22. MARK NOTIFICATIONS AS READ
+       29. MARK NOTIFICATIONS AS READ
        ========================================== */
-
-    let markingNotifications = false;
 
     async function markAllNotificationsRead() {
 
@@ -1620,14 +2104,14 @@ document.addEventListener("DOMContentLoaded", () => {
             !state.notificationsAvailable ||
             state.loggingOut ||
             state.refreshing ||
-            markingNotifications
+            state.markingNotifications
         ) return;
 
-        markingNotifications = true;
+        state.markingNotifications = true;
 
         const generation = state.generation;
 
-        setDisabled(elements.markAllReadBtn, true);
+        setDisabled("markAllReadBtn", true);
 
         try {
 
@@ -1635,7 +2119,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 CONFIG.MARK_NOTIFICATIONS_URL
             );
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (data.success !== true) {
 
@@ -1646,7 +2132,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await loadNotifications(generation);
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             showToast(
                 "Notifications marked as read.",
@@ -1655,7 +2143,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (error.status === 401) {
 
@@ -1663,12 +2153,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             } else {
 
-                showToast(error.message, "error");
+                showToast(
+                    error.message,
+                    "error"
+                );
             }
 
         } finally {
 
-            markingNotifications = false;
+            state.markingNotifications = false;
 
             if (generation === state.generation) {
 
@@ -1678,51 +2171,108 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /* ==========================================
-       23. DISABLE UNIMPLEMENTED FEATURES
+       30. DISABLE UNIMPLEMENTED FEATURES
        ========================================== */
 
     function disableUnavailableFeatures() {
 
         document.querySelectorAll(
-            "[data-feature]"
+            "button[data-feature]"
         ).forEach(button => {
 
             button.disabled = true;
         });
 
         const unavailableButtons = [
+
             "welcomeTransferBtn",
-            "welcomeAccountsBtn",
+
             "quickTransferBtn",
+
             "quickDepositBtn",
+
             "quickWithdrawBtn",
+
             "quickStatementBtn",
+
             "quickCardBtn",
+
             "cardOptionsBtn",
+
             "freezeCardBtn",
+
             "cardDetailsBtn",
+
             "viewTransactionsBtn",
+
             "profileSettingsBtn",
+
             "transferSubmitBtn",
+
             "confirmTransferBtn"
         ];
 
         unavailableButtons.forEach(id => {
 
-            setDisabled($(id), true);
+            setDisabled(id, true);
         });
 
-        setDisabled(elements.transferFields, true);
+        setDisabled("transferFields", true);
 
         setText(
-            $("transferAvailability"),
+            "transferAvailability",
+
             "Transfer service is not available yet. " +
-            "Banking backend integration is pending."
+            "Transaction backend integration is pending."
         );
     }
 
     /* ==========================================
-       24. SENSITIVE DATA CLEANUP
+       31. ACCOUNT NAVIGATION
+       ========================================== */
+
+    function configureAccountNavigation() {
+
+        const links = [
+
+            $("myAccountsLink"),
+
+            $("welcomeAccountsLink")
+        ];
+
+        links.forEach(link => {
+
+            if (!link) return;
+
+            link.setAttribute(
+                "href",
+                "/accounts.html"
+            );
+
+            link.removeAttribute("disabled");
+
+            link.removeAttribute("aria-disabled");
+
+            link.addEventListener("click", event => {
+
+                if (
+                    !state.authenticated ||
+                    state.loggingOut ||
+                    state.sessionExpired
+                ) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+                closeSidebar();
+            });
+        });
+    }
+
+    /* ==========================================
+       32. SENSITIVE DATA CLEANUP
        ========================================== */
 
     function clearSensitiveData() {
@@ -1736,77 +2286,108 @@ document.addEventListener("DOMContentLoaded", () => {
         activeRequests.clear();
 
         state.user = null;
+
         state.dashboard = null;
+
+        state.accountSummary = null;
+
+        state.savingsBalance = null;
+
         state.notifications = [];
 
         state.authenticated = false;
+
+        state.accountsAvailable = false;
+
         state.dashboardAvailable = false;
+
         state.notificationsAvailable = false;
 
         destroyCharts();
 
         closeSidebar();
+
         closeProfilePanel();
+
         closeNotificationPanel();
 
-        renderDashboard({});
+        renderFinancialSummary();
+
+        renderDashboardDetails();
+
         renderNotifications();
 
         const privateFields = [
-            elements.profileName,
-            elements.profilePanelName,
-            elements.profileEmail,
-            elements.profileMobile,
-            elements.maskedEmail,
-            elements.maskedMobile,
-            elements.lastLoginTime,
-            elements.welcomeName,
-            elements.profileRole,
-            elements.mobileVerificationStatus,
-            elements.emailVerificationStatus,
-            elements.sidebarSecurityStatus
+
+            "profileName",
+
+            "profilePanelName",
+
+            "profileEmail",
+
+            "profileMobile",
+
+            "maskedEmail",
+
+            "maskedMobile",
+
+            "lastLoginTime",
+
+            "welcomeName",
+
+            "profileRole",
+
+            "mobileVerificationStatus",
+
+            "emailVerificationStatus",
+
+            "sidebarSecurityStatus"
         ];
 
-        privateFields.forEach(element => {
+        privateFields.forEach(id => {
 
-            setText(element, "--");
+            setText(id, "--");
         });
 
         setStatus(
-            elements.mobileStatus,
+            "mobileStatus",
             "--",
             "neutral"
         );
 
         setStatus(
-            elements.emailStatus,
+            "emailStatus",
             "--",
             "neutral"
         );
 
         setStatus(
-            elements.sessionStatus,
+            "sessionStatus",
             "Inactive",
             "neutral"
         );
 
-        setText(elements.profileAvatar, "U");
-        setText(elements.profilePanelAvatar, "U");
+        setText("profileAvatar", "U");
 
-        setHidden(elements.adminNavigation, true);
-        setHidden(elements.adminDashboardLink, true);
+        setText("profilePanelAvatar", "U");
 
-        elements.spendingLegend?.replaceChildren();
+        setHidden("adminNavigation", true);
 
-        elements.quickTransferForm?.reset();
+        setHidden("adminDashboardLink", true);
 
-        elements.toastContainer?.replaceChildren();
+        $("spendingLegend")?.replaceChildren();
+
+        $("quickTransferForm")?.reset();
+
+        $("toastContainer")?.replaceChildren();
+
+        clearMessage();
 
         disableUnavailableFeatures();
     }
 
     /* ==========================================
-       25. SESSION EXPIRY
+       33. SESSION EXPIRY
        ========================================== */
 
     function handleSessionExpired() {
@@ -1815,40 +2396,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
         state.sessionExpired = true;
 
-        setHidden(elements.dashboardApp, true);
-        setHidden(elements.appLoader, true);
+        setHidden("dashboardApp", true);
+
+        setHidden("appLoader", true);
 
         clearSensitiveData();
 
-        if (elements.logoutDialog?.open) {
-            elements.logoutDialog.close();
+        if ($("logoutDialog")?.open) {
+
+            $("logoutDialog").close();
         }
 
-        const transferDialog = $("transferDialog");
+        if ($("transferDialog")?.open) {
 
-        if (transferDialog?.open) {
-            transferDialog.close();
+            $("transferDialog").close();
         }
+
+        const dialog = $("sessionExpiredDialog");
 
         if (
-            elements.sessionExpiredDialog &&
-            typeof elements.sessionExpiredDialog.showModal
-                === "function"
+            dialog &&
+            typeof dialog.showModal === "function"
         ) {
 
-            if (!elements.sessionExpiredDialog.open) {
+            if (!dialog.open) {
 
-                elements.sessionExpiredDialog.showModal();
+                dialog.showModal();
             }
 
         } else {
 
-            window.location.replace(CONFIG.LOGIN_URL);
+            window.location.replace(
+                CONFIG.LOGIN_URL
+            );
         }
     }
 
     /* ==========================================
-       26. LOGOUT CONFIRMATION
+       34. LOGOUT CONFIRMATION
        ========================================== */
 
     function openLogoutDialog() {
@@ -1859,25 +2444,31 @@ document.addEventListener("DOMContentLoaded", () => {
         ) return;
 
         closeProfilePanel();
+
         closeNotificationPanel();
 
-        setText(elements.logoutMessage, "");
+        setText("logoutMessage", "");
 
-        elements.logoutMessage?.classList.remove("error");
+        $("logoutMessage")?.classList.remove(
+            "error"
+        );
+
+        const dialog = $("logoutDialog");
 
         if (
-            elements.logoutDialog &&
-            typeof elements.logoutDialog.showModal
-                === "function"
+            dialog &&
+            typeof dialog.showModal === "function"
         ) {
 
-            if (!elements.logoutDialog.open) {
+            if (!dialog.open) {
 
-                elements.logoutDialog.showModal();
+                dialog.showModal();
             }
 
         } else if (
-            window.confirm("End your banking session?")
+            window.confirm(
+                "End your banking session?"
+            )
         ) {
 
             performLogout();
@@ -1888,14 +2479,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (state.loggingOut) return;
 
-        if (elements.logoutDialog?.open) {
+        if ($("logoutDialog")?.open) {
 
-            elements.logoutDialog.close();
+            $("logoutDialog").close();
         }
     }
 
     /* ==========================================
-       27. SECURE LOGOUT
+       35. SECURE LOGOUT
        ========================================== */
 
     async function performLogout() {
@@ -1913,17 +2504,28 @@ document.addEventListener("DOMContentLoaded", () => {
             controller => controller.abort()
         );
 
-        setDisabled(elements.confirmLogoutBtn, true);
-        setDisabled(elements.cancelLogoutBtn, true);
-        setDisabled(elements.logoutBtn, true);
-        setDisabled(elements.profileLogoutBtn, true);
+        const buttons = [
 
-        elements.confirmLogoutBtn?.classList.add(
+            "confirmLogoutBtn",
+
+            "cancelLogoutBtn",
+
+            "logoutBtn",
+
+            "profileLogoutBtn"
+        ];
+
+        buttons.forEach(id => {
+
+            setDisabled(id, true);
+        });
+
+        $("confirmLogoutBtn")?.classList.add(
             "loading"
         );
 
         setText(
-            elements.logoutMessage,
+            "logoutMessage",
             "Ending your banking session..."
         );
 
@@ -1940,11 +2542,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            setHidden(elements.dashboardApp, true);
+            setHidden("dashboardApp", true);
 
             clearSensitiveData();
 
-            window.location.replace(CONFIG.LOGIN_URL);
+            window.location.replace(
+                CONFIG.LOGIN_URL
+            );
 
         } catch (error) {
 
@@ -1955,64 +2559,84 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const message = error.status === 403
-                ? "Security token rejected. Please try logout again."
-                : "Logout could not be confirmed. Please try again.";
+            const message =
 
-            setText(elements.logoutMessage, message);
+                error.status === 403
 
-            elements.logoutMessage?.classList.add(
+                    ? "Security token rejected. Please try again."
+
+                    : "Logout could not be confirmed. Please try again.";
+
+            setText(
+                "logoutMessage",
+                message
+            );
+
+            $("logoutMessage")?.classList.add(
                 "error"
             );
 
-            showToast(message, "error");
+            showToast(
+                message,
+                "error"
+            );
 
         } finally {
 
             state.loggingOut = false;
 
-            elements.confirmLogoutBtn?.classList.remove(
+            $("confirmLogoutBtn")?.classList.remove(
                 "loading"
             );
 
-            setDisabled(elements.confirmLogoutBtn, false);
-            setDisabled(elements.cancelLogoutBtn, false);
-            setDisabled(elements.logoutBtn, false);
-            setDisabled(elements.profileLogoutBtn, false);
+            buttons.forEach(id => {
+
+                setDisabled(id, false);
+            });
         }
     }
 
     /* ==========================================
-       28. DASHBOARD LOADING STATE
+       36. APPLICATION LOADING STATE
        ========================================== */
 
     function showApplication() {
 
-        setHidden(elements.appLoader, true);
-        setHidden(elements.dashboardApp, false);
+        setHidden("appLoader", true);
+
+        setHidden("dashboardApp", false);
     }
 
     function showInitializationError(error) {
 
-        const loader = elements.appLoader;
+        const loader = $("appLoader");
 
         if (!loader) return;
 
         loader.replaceChildren();
 
         const logo = createElement(
-            "div", "loader-logo", "N"
+            "div",
+            "loader-logo",
+            "N"
         );
 
         const title = createElement(
-            "h2", "", "Dashboard Unavailable"
+            "h2",
+            "",
+            "Dashboard Unavailable"
         );
 
         const description = createElement(
+
             "p",
+
             "",
-            error.status === 404
-                ? "Authenticated profile API is unavailable."
+
+            error.status === 403
+
+                ? "Your account access could not be verified."
+
                 : "Unable to verify your authenticated session."
         );
 
@@ -2043,19 +2667,25 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         loader.append(
+
             logo,
+
             title,
+
             description,
+
             retry,
+
             logout
         );
 
-        setHidden(loader, false);
-        setHidden(elements.dashboardApp, true);
+        setHidden("appLoader", false);
+
+        setHidden("dashboardApp", true);
     }
 
     /* ==========================================
-       29. DASHBOARD REFRESH
+       37. DASHBOARD REFRESH
        ========================================== */
 
     async function refreshDashboard(manual = true) {
@@ -2070,22 +2700,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const generation = ++state.generation;
 
-        setDisabled(elements.refreshDashboardBtn, true);
+        setDisabled(
+            "refreshDashboardBtn",
+            true
+        );
 
-        elements.refreshDashboardBtn?.classList.add(
+        $("refreshDashboardBtn")?.classList.add(
             "loading"
         );
 
-        elements.dashboardApp?.setAttribute(
-            "aria-busy", "true"
+        $("dashboardApp")?.setAttribute(
+            "aria-busy",
+            "true"
         );
 
         clearMessage();
 
         try {
-
-            // Backend must confirm the authenticated
-            // email-based session before showing data.
 
             const verified = await loadUserProfile(
                 generation
@@ -2096,30 +2727,69 @@ document.addEventListener("DOMContentLoaded", () => {
                 generation !== state.generation
             ) return;
 
+            state.accountSummary = null;
+
+            state.savingsBalance = null;
+
+            state.dashboard = null;
+
+            renderFinancialSummary();
+
+            renderDashboardDetails();
+
             showApplication();
 
+            /*
+             * Bank account management works independently
+             * from transaction analytics and notifications.
+             */
+
             await Promise.all([
+
+                loadAccountSummary(generation),
+
+                loadSavingsBalance(generation),
+
                 loadDashboardData(generation),
+
                 loadNotifications(generation)
             ]);
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
+
+            renderFinancialSummary();
+
+            renderDashboardDetails();
+
+            renderAccountMessage();
 
             if (manual) {
 
+                const complete =
+                    state.accountsAvailable &&
+                    state.savingsBalance !== null;
+
                 showToast(
-                    state.dashboardAvailable
-                        ? "Dashboard refreshed."
-                        : "Profile refreshed. Financial services unavailable.",
-                    state.dashboardAvailable
+
+                    complete
+
+                        ? "Account balances refreshed."
+
+                        : "Profile refreshed. Some account data is unavailable.",
+
+                    complete
                         ? "success"
-                        : "info"
+                        : "warning"
                 );
             }
 
         } catch (error) {
 
-            if (generation !== state.generation) return;
+            if (generation !== state.generation) {
+                return;
+            }
 
             if (error.status === 401) {
 
@@ -2128,9 +2798,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Fail closed when access cannot be verified.
-
-            setHidden(elements.dashboardApp, true);
+            setHidden("dashboardApp", true);
 
             clearSensitiveData();
 
@@ -2140,78 +2808,96 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.refreshing = false;
 
-            elements.refreshDashboardBtn?.classList.remove(
+            $("refreshDashboardBtn")?.classList.remove(
                 "loading"
             );
 
-            setDisabled(elements.refreshDashboardBtn, false);
+            setDisabled(
+                "refreshDashboardBtn",
+                false
+            );
 
-            elements.dashboardApp?.setAttribute(
-                "aria-busy", "false"
+            $("dashboardApp")?.setAttribute(
+                "aria-busy",
+                "false"
             );
         }
     }
 
     /* ==========================================
-       30. EVENT LISTENERS
+       38. EVENT LISTENERS
        ========================================== */
 
     function registerEventListeners() {
 
-        elements.menuToggleBtn?.addEventListener(
-            "click", openSidebar
+        $("menuToggleBtn")?.addEventListener(
+            "click",
+            openSidebar
         );
 
-        elements.closeSidebarBtn?.addEventListener(
-            "click", () => closeSidebar(true)
+        $("closeSidebarBtn")?.addEventListener(
+            "click",
+            () => closeSidebar(true)
         );
 
-        elements.sidebarOverlay?.addEventListener(
-            "click", () => closeSidebar(true)
+        $("sidebarOverlay")?.addEventListener(
+            "click",
+            () => closeSidebar(true)
         );
 
-        elements.profileBtn?.addEventListener(
-            "click", toggleProfilePanel
+        $("profileBtn")?.addEventListener(
+            "click",
+            toggleProfilePanel
         );
 
-        elements.notificationBtn?.addEventListener(
-            "click", toggleNotificationPanel
+        $("notificationBtn")?.addEventListener(
+            "click",
+            toggleNotificationPanel
         );
 
-        elements.toggleBalanceBtn?.addEventListener(
-            "click", toggleBalanceVisibility
+        $("toggleBalanceBtn")?.addEventListener(
+            "click",
+            toggleBalanceVisibility
         );
 
-        elements.refreshDashboardBtn?.addEventListener(
-            "click", () => refreshDashboard(true)
+        $("refreshDashboardBtn")?.addEventListener(
+            "click",
+            () => refreshDashboard(true)
         );
 
-        elements.analyticsPeriod?.addEventListener(
-            "change", () => refreshDashboard(false)
+        $("analyticsPeriod")?.addEventListener(
+            "change",
+            () => refreshDashboard(false)
         );
 
-        elements.markAllReadBtn?.addEventListener(
-            "click", markAllNotificationsRead
+        $("markAllReadBtn")?.addEventListener(
+            "click",
+            markAllNotificationsRead
         );
 
-        elements.logoutBtn?.addEventListener(
-            "click", openLogoutDialog
+        $("logoutBtn")?.addEventListener(
+            "click",
+            openLogoutDialog
         );
 
-        elements.profileLogoutBtn?.addEventListener(
-            "click", openLogoutDialog
+        $("profileLogoutBtn")?.addEventListener(
+            "click",
+            openLogoutDialog
         );
 
-        elements.cancelLogoutBtn?.addEventListener(
-            "click", closeLogoutDialog
+        $("cancelLogoutBtn")?.addEventListener(
+            "click",
+            closeLogoutDialog
         );
 
-        elements.confirmLogoutBtn?.addEventListener(
-            "click", performLogout
+        $("confirmLogoutBtn")?.addEventListener(
+            "click",
+            performLogout
         );
 
-        elements.logoutDialog?.addEventListener(
+        $("logoutDialog")?.addEventListener(
             "cancel",
+
             event => {
 
                 if (state.loggingOut) {
@@ -2221,18 +2907,22 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-        elements.sessionExpiredDialog?.addEventListener(
+        $("sessionExpiredDialog")?.addEventListener(
             "cancel",
+
             event => {
 
                 event.preventDefault();
 
-                window.location.replace(CONFIG.LOGIN_URL);
+                window.location.replace(
+                    CONFIG.LOGIN_URL
+                );
             }
         );
 
-        elements.quickTransferForm?.addEventListener(
+        $("quickTransferForm")?.addEventListener(
             "submit",
+
             event => {
 
                 event.preventDefault();
@@ -2244,84 +2934,94 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-        document.addEventListener("click", event => {
+        document.addEventListener(
+            "click",
 
-            if (!(event.target instanceof Element)) {
-                return;
+            event => {
+
+                if (
+                    !(event.target instanceof Element)
+                ) return;
+
+                if (
+                    !event.target.closest(
+                        ".profile-wrapper"
+                    )
+                ) {
+
+                    closeProfilePanel();
+                }
+
+                if (
+                    !event.target.closest(
+                        ".notification-wrapper"
+                    )
+                ) {
+
+                    closeNotificationPanel();
+                }
             }
-
-            if (!event.target.closest(".profile-wrapper")) {
-
-                closeProfilePanel();
-            }
-
-            if (!event.target.closest(".notification-wrapper")) {
-
-                closeNotificationPanel();
-            }
-        });
-
-        document.addEventListener("keydown", event => {
-
-            if (event.key !== "Escape") return;
-
-            if (
-                elements.logoutDialog?.open ||
-                elements.sessionExpiredDialog?.open
-            ) return;
-
-            closeSidebar(true);
-
-            if (!elements.profilePanel?.hidden) {
-
-                closeProfilePanel();
-
-                elements.profileBtn?.focus();
-            }
-
-            if (!elements.notificationPanel?.hidden) {
-
-                closeNotificationPanel();
-
-                elements.notificationBtn?.focus();
-            }
-        });
-
-        window.addEventListener("resize", () => {
-
-            if (
-                window.innerWidth > CONFIG.MOBILE_BREAKPOINT
-            ) {
-
-                closeSidebar();
-            }
-        });
-
-        window.addEventListener("online", () => {
-
-            if (
-                !state.sessionExpired &&
-                !state.loggingOut
-            ) {
-
-                refreshDashboard(false);
-            }
-        });
-
-        window.addEventListener("offline", () => {
-
-            showToast(
-                "Internet connection unavailable.",
-                "warning"
-            );
-        });
+        );
 
         document.addEventListener(
-            "visibilitychange",
+            "keydown",
+
+            event => {
+
+                if (event.key !== "Escape") {
+                    return;
+                }
+
+                if (
+                    $("logoutDialog")?.open ||
+                    $("sessionExpiredDialog")?.open
+                ) return;
+
+                closeSidebar(true);
+
+                if (
+                    $("profilePanel") &&
+                    !$("profilePanel").hidden
+                ) {
+
+                    closeProfilePanel();
+
+                    $("profileBtn")?.focus();
+                }
+
+                if (
+                    $("notificationPanel") &&
+                    !$("notificationPanel").hidden
+                ) {
+
+                    closeNotificationPanel();
+
+                    $("notificationBtn")?.focus();
+                }
+            }
+        );
+
+        window.addEventListener(
+            "resize",
+
             () => {
 
                 if (
-                    document.visibilityState === "visible" &&
+                    window.innerWidth >
+                    CONFIG.MOBILE_BREAKPOINT
+                ) {
+
+                    closeSidebar();
+                }
+            }
+        );
+
+        window.addEventListener(
+            "online",
+
+            () => {
+
+                if (
                     !state.sessionExpired &&
                     !state.loggingOut
                 ) {
@@ -2331,24 +3031,65 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-        window.addEventListener("pagehide", () => {
+        window.addEventListener(
+            "offline",
 
-            setHidden(elements.dashboardApp, true);
+            () => {
 
-            clearSensitiveData();
-        });
-
-        window.addEventListener("pageshow", event => {
-
-            if (event.persisted) {
-
-                window.location.reload();
+                showToast(
+                    "Network connection unavailable.",
+                    "warning"
+                );
             }
-        });
+        );
+
+        document.addEventListener(
+            "visibilitychange",
+
+            () => {
+
+                if (
+                    document.visibilityState === "visible" &&
+                    !state.sessionExpired &&
+                    !state.loggingOut
+                ) {
+
+                    updateCurrentDate();
+
+                    refreshDashboard(false);
+                }
+            }
+        );
+
+        window.addEventListener(
+            "pagehide",
+
+            () => {
+
+                setHidden(
+                    "dashboardApp",
+                    true
+                );
+
+                clearSensitiveData();
+            }
+        );
+
+        window.addEventListener(
+            "pageshow",
+
+            event => {
+
+                if (event.persisted) {
+
+                    window.location.reload();
+                }
+            }
+        );
     }
 
     /* ==========================================
-       31. DASHBOARD INITIALIZATION
+       39. DASHBOARD INITIALIZATION
        ========================================== */
 
     async function initializeDashboard() {
@@ -2357,9 +3098,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         disableUnavailableFeatures();
 
-        setDisabled(elements.analyticsPeriod, true);
+        configureAccountNavigation();
 
-        setDisabled(elements.markAllReadBtn, true);
+        setDisabled(
+            "analyticsPeriod",
+            true
+        );
+
+        setDisabled(
+            "markAllReadBtn",
+            true
+        );
 
         registerEventListeners();
 
@@ -2371,5 +3120,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================
-   END OF NEXA BANK EMAIL OTP DASHBOARD
+   END OF NEXA BANK SECURE BANKING DASHBOARD
    ========================================== */
