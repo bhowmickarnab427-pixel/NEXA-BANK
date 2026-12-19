@@ -1,0 +1,892 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <title>My Accounts | NEXA BANK</title>
+
+    <link rel="stylesheet" href="css/accounts.css">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <script src="js/accounts.js" defer></script>
+
+</head>
+
+<body>
+
+    <!-- Page Loader -->
+
+    <div id="pageLoader" class="page-loader">
+
+        <div class="spinner"></div>
+
+        <h2>NEXA BANK</h2>
+
+        <p>Loading your bank accounts...</p>
+
+    </div>
+
+
+    <!-- Main Application -->
+
+    <div id="accountsApp" class="app-container" hidden>
+
+
+        <!-- Sidebar -->
+
+        <aside class="sidebar" id="sidebar">
+
+            <div class="brand">
+
+                <i class="fa-solid fa-building-columns"></i>
+
+                <div>
+
+                    <h2>NEXA BANK</h2>
+
+                    <span>Digital Banking</span>
+
+                </div>
+
+            </div>
+
+
+            <div class="sidebar-profile">
+
+                <div class="profile-avatar">
+
+                    <i class="fa-solid fa-user"></i>
+
+                </div>
+
+                <h3 id="profileName">Customer</h3>
+
+                <p id="profileRole">Customer</p>
+
+            </div>
+
+
+            <nav class="navigation">
+
+                <span class="nav-heading">BANKING</span>
+
+                <a href="dashboard.html">
+
+                    <i class="fa-solid fa-house"></i>
+
+                    Dashboard
+
+                </a>
+
+                <a href="accounts.html"
+                   class="active"
+                   aria-current="page">
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                    My Accounts
+
+                </a>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+
+                    Money Transfer
+
+                </button>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+
+                    Transactions
+
+                </button>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-credit-card"></i>
+
+                    Debit Cards
+
+                </button>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-chart-line"></i>
+
+                    Analytics
+
+                </button>
+
+
+                <div id="adminNavigation" hidden>
+
+                    <span class="nav-heading">
+                        ADMINISTRATION
+                    </span>
+
+                    <button type="button" disabled>
+
+                        <i class="fa-solid fa-user-shield"></i>
+
+                        Admin Panel
+
+                    </button>
+
+                </div>
+
+            </nav>
+
+
+            <div class="sidebar-footer">
+
+                <div class="secure-status">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    Secure Banking Session
+
+                </div>
+
+                <button id="logoutBtn"
+                        class="logout-btn"
+                        type="button">
+
+                    <i class="fa-solid fa-right-from-bracket"></i>
+
+                    Secure Logout
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <div id="sidebarOverlay"
+             class="sidebar-overlay"
+             hidden>
+        </div>
+
+
+        <!-- Main Content -->
+
+        <main class="main-content">
+
+
+            <!-- Header -->
+
+            <header class="topbar">
+
+                <div class="header-left">
+
+                    <button id="menuToggleBtn"
+                            class="icon-btn"
+                            type="button"
+                            aria-label="Toggle navigation"
+                            aria-controls="sidebar"
+                            aria-expanded="false">
+
+                        <i class="fa-solid fa-bars"></i>
+
+                    </button>
+
+                    <div>
+
+                        <h1>My Accounts</h1>
+
+                        <p>Manage your NEXA BANK accounts</p>
+
+                    </div>
+
+                </div>
+
+                <button id="refreshBtn"
+                        class="secondary-btn"
+                        type="button">
+
+                    <i class="fa-solid fa-rotate"></i>
+
+                    Refresh
+
+                </button>
+
+            </header>
+
+
+            <!-- Status Message -->
+
+            <div id="pageMessage"
+                 class="message"
+                 role="status"
+                 aria-live="polite"
+                 hidden>
+            </div>
+
+
+            <!-- Welcome Banner -->
+
+            <section class="welcome-banner">
+
+                <div>
+
+                    <span class="eyebrow">
+                        PERSONAL BANKING
+                    </span>
+
+                    <h2>
+                        Your Money. Your Control.
+                    </h2>
+
+                    <p>
+                        Open and manage your digital
+                        bank accounts securely.
+                    </p>
+
+                    <button id="openCreateAccountBtn"
+                            class="primary-btn"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        Open New Account
+
+                    </button>
+
+                </div>
+
+                <div class="banner-icon">
+
+                    <i class="fa-solid fa-building-columns"></i>
+
+                </div>
+
+            </section>
+
+
+            <!-- Account Summary -->
+
+            <section class="summary-grid"
+                     aria-label="Account summary">
+
+
+                <article class="summary-card">
+
+                    <div class="summary-icon purple">
+
+                        <i class="fa-solid fa-wallet"></i>
+
+                    </div>
+
+                    <p>Total Balance</p>
+
+                    <h2 id="totalBalance">--</h2>
+
+                    <span>Combined account balance</span>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-icon blue">
+
+                        <i class="fa-solid fa-building-columns"></i>
+
+                    </div>
+
+                    <p>Total Accounts</p>
+
+                    <h2 id="totalAccounts">--</h2>
+
+                    <span>Registered bank accounts</span>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-icon green">
+
+                        <i class="fa-solid fa-circle-check"></i>
+
+                    </div>
+
+                    <p>Active Accounts</p>
+
+                    <h2 id="activeAccounts">--</h2>
+
+                    <span>Available for banking</span>
+
+                </article>
+
+
+                <article class="summary-card">
+
+                    <div class="summary-icon orange">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                    </div>
+
+                    <p>Frozen Accounts</p>
+
+                    <h2 id="frozenAccounts">--</h2>
+
+                    <span>Transactions restricted</span>
+
+                </article>
+
+            </section>
+
+
+            <!-- Account List -->
+
+            <section class="accounts-section">
+
+                <div class="section-header">
+
+                    <div>
+
+                        <h2>Your Bank Accounts</h2>
+
+                        <p>
+                            View and manage your registered accounts.
+                        </p>
+
+                    </div>
+
+                    <button id="createAccountBtn"
+                            class="primary-btn"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        New Account
+
+                    </button>
+
+                </div>
+
+
+                <!-- Account Loading -->
+
+                <div id="accountsLoading"
+                     class="loading-state"
+                     role="status">
+
+                    <div class="spinner"></div>
+
+                    <p>Fetching your accounts...</p>
+
+                </div>
+
+
+                <!-- Empty State -->
+
+                <div id="emptyState"
+                     class="empty-state"
+                     hidden>
+
+                    <div class="empty-icon">
+
+                        <i class="fa-solid fa-building-columns"></i>
+
+                    </div>
+
+                    <h2>No Bank Accounts Yet</h2>
+
+                    <p>
+                        Create your first NEXA BANK account
+                        to get started.
+                    </p>
+
+                    <button id="emptyCreateAccountBtn"
+                            class="primary-btn"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-plus"></i>
+
+                        Create Your First Account
+
+                    </button>
+
+                </div>
+
+
+                <!-- Dynamic Accounts -->
+
+                <div id="accountsGrid"
+                     class="accounts-grid"
+                     aria-live="polite">
+                </div>
+
+            </section>
+
+
+            <!-- Security Information -->
+
+            <section class="security-notice">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>
+
+                    <h3>Your Security Matters</h3>
+
+                    <p>
+                        Never share your OTP or login
+                        credentials with anyone, including
+                        bank administrators.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <footer class="page-footer">
+
+                <p>
+                    NEXA BANK | Educational Banking Simulation
+                </p>
+
+                <p>
+                    No real money or regulated banking
+                    services are provided.
+                </p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- Account Card Template -->
+
+    <template id="accountCardTemplate">
+
+        <article class="bank-account-card">
+
+            <div class="account-card-header">
+
+                <div class="account-brand">
+
+                    <i class="fa-solid fa-building-columns"></i>
+
+                    <span>NEXA BANK</span>
+
+                </div>
+
+                <span data-field="status"
+                      class="account-status">
+                </span>
+
+            </div>
+
+
+            <p data-field="accountType"
+               class="account-type">
+            </p>
+
+
+            <div class="account-balance">
+
+                <span>Account Balance</span>
+
+                <h2 data-field="balance">--</h2>
+
+            </div>
+
+
+            <div class="account-number">
+
+                <span>Account Number</span>
+
+                <h3 data-field="accountNumber">--</h3>
+
+            </div>
+
+
+            <div class="account-information">
+
+                <div>
+
+                    <span>Account Holder</span>
+
+                    <strong data-field="holderName"></strong>
+
+                </div>
+
+                <div>
+
+                    <span>Demo IFSC Code</span>
+
+                    <strong data-field="ifscCode"></strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="account-actions">
+
+                <button type="button"
+                        data-action="details">
+
+                    <i class="fa-solid fa-circle-info"></i>
+
+                    Details
+
+                </button>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-plus"></i>
+
+                    Deposit
+
+                </button>
+
+                <button type="button" disabled>
+
+                    <i class="fa-solid fa-arrow-up"></i>
+
+                    Withdraw
+
+                </button>
+
+            </div>
+
+        </article>
+
+    </template>
+
+
+    <!-- Create Account Dialog -->
+
+    <dialog id="createAccountDialog"
+            class="modal"
+            aria-labelledby="createAccountTitle">
+
+        <div class="modal-header">
+
+            <h2 id="createAccountTitle">
+                Open New Account
+            </h2>
+
+            <button id="closeCreateDialogBtn"
+                    class="icon-btn"
+                    type="button"
+                    aria-label="Close dialog">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+        </div>
+
+
+        <form id="createAccountForm" method="post">
+
+            <p class="modal-description">
+
+                Select the type of bank account
+                you want to create.
+
+            </p>
+
+
+            <fieldset class="account-type-options">
+
+                <legend>Select Account Type</legend>
+
+
+                <label class="account-option">
+
+                    <input type="radio"
+                           name="accountType"
+                           value="SAVINGS"
+                           required>
+
+                    <div class="option-icon">
+
+                        <i class="fa-solid fa-piggy-bank"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h3>Savings Account</h3>
+
+                        <p>
+                            Manage your personal savings
+                            and everyday banking.
+                        </p>
+
+                        <span>Opening Balance: ₹0.00</span>
+
+                    </div>
+
+                </label>
+
+
+                <label class="account-option">
+
+                    <input type="radio"
+                           name="accountType"
+                           value="CURRENT"
+                           required>
+
+                    <div class="option-icon">
+
+                        <i class="fa-solid fa-briefcase"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h3>Current Account</h3>
+
+                        <p>
+                            Manage simulated business
+                            banking transactions.
+                        </p>
+
+                        <span>Opening Balance: ₹0.00</span>
+
+                    </div>
+
+                </label>
+
+            </fieldset>
+
+
+            <div class="account-notice">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <p>
+                    You can create one Savings Account
+                    and one Current Account.
+                </p>
+
+            </div>
+
+
+            <label class="terms-checkbox">
+
+                <input id="accountTerms"
+                       type="checkbox"
+                       required>
+
+                <span>
+
+                    I understand that this is an
+                    educational banking simulation
+                    and does not involve real money.
+
+                </span>
+
+            </label>
+
+
+            <div id="createAccountMessage"
+                 class="message"
+                 role="status"
+                 aria-live="polite"
+                 hidden>
+            </div>
+
+
+            <div class="modal-actions">
+
+                <button id="cancelCreateAccountBtn"
+                        class="secondary-btn"
+                        type="button">
+
+                    Cancel
+
+                </button>
+
+                <button id="submitCreateAccountBtn"
+                        class="primary-btn"
+                        type="submit"
+                        disabled>
+
+                    <i class="fa-solid fa-check"></i>
+
+                    Create Account
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+
+    <!-- Account Details Dialog -->
+
+    <dialog id="accountDetailsDialog"
+            class="modal"
+            aria-labelledby="accountDetailsTitle">
+
+        <div class="modal-header">
+
+            <h2 id="accountDetailsTitle">
+                Account Details
+            </h2>
+
+            <button id="closeDetailsBtn"
+                    class="icon-btn"
+                    type="button"
+                    aria-label="Close account details">
+
+                <i class="fa-solid fa-xmark"></i>
+
+            </button>
+
+        </div>
+
+
+        <dl class="details-list">
+
+            <dt>Account Holder</dt>
+
+            <dd id="detailHolderName">--</dd>
+
+
+            <dt>Account Number</dt>
+
+            <dd id="detailAccountNumber">--</dd>
+
+
+            <dt>Account Type</dt>
+
+            <dd id="detailAccountType">--</dd>
+
+
+            <dt>Demo IFSC Code</dt>
+
+            <dd id="detailIfscCode">--</dd>
+
+
+            <dt>Available Balance</dt>
+
+            <dd id="detailBalance">--</dd>
+
+
+            <dt>Account Status</dt>
+
+            <dd id="detailStatus">--</dd>
+
+
+            <dt>Created On</dt>
+
+            <dd id="detailCreatedAt">--</dd>
+
+        </dl>
+
+
+        <div class="modal-actions">
+
+            <button id="copyAccountNumberBtn"
+                    class="secondary-btn"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-copy"></i>
+
+                Copy Account Number
+
+            </button>
+
+            <button id="doneDetailsBtn"
+                    class="primary-btn"
+                    type="button">
+
+                Done
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- Logout Confirmation -->
+
+    <dialog id="logoutDialog"
+            class="modal"
+            aria-labelledby="logoutTitle">
+
+        <div class="logout-content">
+
+            <i class="fa-solid fa-shield-halved"></i>
+
+            <h2 id="logoutTitle">Secure Logout</h2>
+
+            <p>
+                Are you sure you want to end
+                your banking session?
+            </p>
+
+            <div id="logoutMessage"
+                 class="message"
+                 role="status"
+                 hidden>
+            </div>
+
+            <div class="modal-actions">
+
+                <button id="cancelLogoutBtn"
+                        class="secondary-btn"
+                        type="button">
+
+                    Cancel
+
+                </button>
+
+                <button id="confirmLogoutBtn"
+                        class="danger-btn"
+                        type="button">
+
+                    Logout
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- Toast Notifications -->
+
+    <div id="toastContainer"
+         class="toast-container"
+         aria-live="polite">
+    </div>
+
+</body>
+
+</html>
