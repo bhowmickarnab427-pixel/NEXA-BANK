@@ -2486,7 +2486,341 @@ document.addEventListener("DOMContentLoaded", () => {
             setHidden("pageLoader", false);
         }
     }
+    /* ==========================================
+       29. TRANSACTION HISTORY & BANK STATEMENTS
+       Phase 25.12.4
+       ========================================== */
 
+    function canViewTransactionHistory(account) {
+
+        return Boolean(
+
+            bankingReady() &&
+
+            isValidAccount(account) &&
+
+            state.accounts.some(
+                item => item.id === account.id
+            )
+        );
+    }
+
+    function navigateToAccountHistory(accountId) {
+
+        if (!bankingReady()) {
+
+            showToast(
+                "Please wait for account verification.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if (
+            !Number.isSafeInteger(accountId) ||
+            accountId <= 0
+        ) {
+
+            showToast(
+                "Invalid account selection.",
+                "error"
+            );
+
+            return;
+        }
+
+        const account = state.accounts.find(
+            item => item.id === accountId
+        );
+
+        if (!canViewTransactionHistory(account)) {
+
+            showToast(
+                "Account history is unavailable.",
+                "warning"
+            );
+
+            return;
+        }
+
+        const query = new URLSearchParams({
+
+            accountId: String(accountId)
+
+        });
+
+        closeSidebar();
+
+        window.location.assign(
+            `/transactions.html?${query.toString()}`
+        );
+    }
+
+    /* ==========================================
+       30. HISTORY BUTTON AVAILABILITY
+       ========================================== */
+
+    function updateHistoryButtons() {
+
+        const ready = bankingReady();
+
+        const cards = $("accountsGrid")
+            .querySelectorAll(".bank-account-card");
+
+        cards.forEach(card => {
+
+            const accountId = Number(
+                card.dataset.accountId
+            );
+
+            const account = state.accounts.find(
+                item => item.id === accountId
+            );
+
+            const available =
+                canViewTransactionHistory(account);
+
+            const buttons = card.querySelectorAll(
+                '[data-action="transactions"], ' +
+                '[data-action="statement"]'
+            );
+
+            buttons.forEach(button => {
+
+                button.disabled = !available;
+
+            });
+
+        });
+
+        const selected = state.selectedAccount;
+
+        const detailsAvailable =
+
+            ready &&
+
+            canViewTransactionHistory(selected);
+
+        setDisabled(
+            "detailTransactionsBtn",
+            !detailsAvailable
+        );
+
+        setDisabled(
+            "detailStatementBtn",
+            !detailsAvailable
+        );
+
+        const links = [
+
+            "transactionsNavLink",
+
+            "welcomeTransactionsLink",
+
+            "bankStatementLink"
+
+        ];
+
+        links.forEach(id => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            if (ready) {
+
+                link.removeAttribute("aria-disabled");
+
+                link.removeAttribute("tabindex");
+
+            } else {
+
+                link.setAttribute(
+                    "aria-disabled",
+                    "true"
+                );
+
+                link.setAttribute(
+                    "tabindex",
+                    "-1"
+                );
+
+            }
+
+        });
+    }
+
+    /* ==========================================
+       31. EXTEND EXISTING TRANSACTION CONTROLS
+       ========================================== */
+
+    const originalUpdateTransactionButtons =
+        updateTransactionButtons;
+
+    updateTransactionButtons = function () {
+
+        originalUpdateTransactionButtons();
+
+        updateHistoryButtons();
+
+    };
+
+    const originalClearAccountDetails =
+        clearAccountDetails;
+
+    clearAccountDetails = function () {
+
+        originalClearAccountDetails();
+
+        setDisabled(
+            "detailTransactionsBtn",
+            true
+        );
+
+        setDisabled(
+            "detailStatementBtn",
+            true
+        );
+
+    };
+
+    /* ==========================================
+       32. ACCOUNT CARD HISTORY EVENTS
+       ========================================== */
+
+    $("accountsGrid").addEventListener(
+        "click",
+        event => {
+
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            const button = event.target.closest(
+
+                '[data-action="transactions"], ' +
+                '[data-action="statement"]'
+
+            );
+
+            if (!button || button.disabled) {
+
+                return;
+
+            }
+
+            const card = button.closest(
+                ".bank-account-card"
+            );
+
+            if (!card) return;
+
+            event.preventDefault();
+
+            const accountId = Number(
+                card.dataset.accountId
+            );
+
+            navigateToAccountHistory(accountId);
+
+        }
+    );
+
+    /* ==========================================
+       33. ACCOUNT DETAILS HISTORY EVENTS
+       ========================================== */
+
+    $("detailTransactionsBtn")?.addEventListener(
+
+        "click",
+
+        () => {
+
+            if (!state.selectedAccount) return;
+
+            navigateToAccountHistory(
+                state.selectedAccount.id
+            );
+
+        }
+
+    );
+
+    $("detailStatementBtn")?.addEventListener(
+
+        "click",
+
+        () => {
+
+            if (!state.selectedAccount) return;
+
+            navigateToAccountHistory(
+                state.selectedAccount.id
+            );
+
+        }
+
+    );
+
+    /* ==========================================
+       34. SECURE HISTORY NAVIGATION LINKS
+       ========================================== */
+
+    function configureHistoryLinks() {
+
+        const links = [
+
+            "transactionsNavLink",
+
+            "welcomeTransactionsLink",
+
+            "bankStatementLink"
+
+        ];
+
+        links.forEach(id => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            link.href = "/transactions.html";
+
+            link.addEventListener("click", event => {
+
+                if (
+
+                    !bankingReady() ||
+
+                    link.getAttribute(
+                        "aria-disabled"
+                    ) === "true"
+
+                ) {
+
+                    event.preventDefault();
+
+                    showToast(
+
+                        "Please wait for secure account verification.",
+
+                        "warning"
+
+                    );
+
+                    return;
+
+                }
+
+                closeSidebar();
+
+            });
+
+        });
+    }
+
+    configureHistoryLinks();
     initialize();
 
 });
