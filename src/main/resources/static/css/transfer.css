@@ -1,0 +1,2521 @@
+/* ==========================================
+   NEXA BANK - PREMIUM MONEY TRANSFER
+   Version: 1.0
+   Dependencies: dashboard.css
+   ========================================== */
+
+
+/* ==========================================
+   1. TRANSFER PAGE VARIABLES
+   ========================================== */
+
+.transfer-page {
+    --transfer-purple: #a78bfa;
+    --transfer-green: #4ade80;
+    --transfer-red: #f87171;
+    --transfer-blue: #60a5fa;
+    --transfer-orange: #fbbf24;
+
+    --transfer-surface: #111a2c;
+    --transfer-border: rgba(167, 139, 250, 0.18);
+
+    --transfer-gradient: linear-gradient(
+        135deg,
+        #7c3aed,
+        #6366f1,
+        #3b82f6
+    );
+
+    --transfer-shadow:
+        0 15px 40px rgba(0, 0, 0, 0.22);
+}
+
+.transfer-page .transfer-content {
+    gap: 24px;
+}
+
+.transfer-page fieldset {
+    min-width: 0;
+    padding: 0;
+    border: none;
+}
+
+.transfer-page button,
+.transfer-page input,
+.transfer-page select {
+    touch-action: manipulation;
+}
+
+.transfer-page #refreshTransferBtn.loading i {
+    animation: spin 1s linear infinite;
+}
+
+
+/* ==========================================
+   2. PREMIUM TRANSFER HERO
+   ========================================== */
+
+.transfer-hero {
+    position: relative;
+    isolation: isolate;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 240px;
+    padding: 36px;
+
+    background: linear-gradient(
+        120deg,
+        #211342,
+        #43238a 55%,
+        #243b78
+    );
+
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 24px;
+
+    overflow: hidden;
+
+    box-shadow: var(--transfer-shadow);
+}
+
+.transfer-hero::before {
+    content: "";
+
+    position: absolute;
+    top: -160px;
+    right: -80px;
+
+    width: 420px;
+    height: 420px;
+
+    border: 45px solid rgba(255, 255, 255, 0.04);
+    border-radius: 50%;
+
+    pointer-events: none;
+    z-index: -1;
+}
+
+.transfer-hero::after {
+    content: "";
+
+    position: absolute;
+    bottom: -180px;
+    right: 150px;
+
+    width: 320px;
+    height: 320px;
+
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+
+    pointer-events: none;
+    z-index: -1;
+}
+
+.transfer-hero-content {
+    position: relative;
+    z-index: 2;
+
+    max-width: 650px;
+}
+
+.transfer-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 15px;
+
+    color: #ddd6fe;
+
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.transfer-eyebrow i {
+    color: #c4b5fd;
+}
+
+.transfer-hero h2 {
+    margin-bottom: 14px;
+
+    color: #ffffff;
+
+    font-size: clamp(25px, 3vw, 40px);
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.transfer-hero-content > p {
+    max-width: 520px;
+
+    color: #ddd6fe;
+
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.transfer-hero-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-top: 25px;
+}
+
+.transfer-hero-features span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 8px 13px;
+
+    background: rgba(255, 255, 255, 0.08);
+
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+
+    color: #ede9fe;
+
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.transfer-hero-features i {
+    color: #c4b5fd;
+}
+
+.transfer-hero-decoration {
+    position: absolute;
+
+    top: 50%;
+    right: 7%;
+
+    transform: translateY(-50%);
+
+    color: rgba(255, 255, 255, 0.13);
+    font-size: 130px;
+
+    pointer-events: none;
+    z-index: 0;
+}
+
+
+/* ==========================================
+   3. TRANSFER SUMMARY CARDS
+   ========================================== */
+
+.transfer-summary-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.transfer-summary-card {
+    position: relative;
+
+    min-width: 0;
+    padding: 23px;
+
+    overflow: hidden;
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.transfer-summary-card:hover {
+    transform: translateY(-3px);
+
+    border-color:
+        rgba(167, 139, 250, 0.35);
+}
+
+.transfer-summary-card .summary-icon {
+    width: 46px;
+    height: 46px;
+
+    margin-bottom: 18px;
+
+    font-size: 20px;
+}
+
+.transfer-summary-card > p {
+    margin-bottom: 6px;
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.transfer-summary-card h3 {
+    color: var(--text-primary);
+
+    font-size: clamp(20px, 2.1vw, 30px);
+    font-weight: 750;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-summary-card > span {
+    display: block;
+
+    margin-top: 7px;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+}
+
+.transfer-summary-card:first-child {
+    background: linear-gradient(
+        145deg,
+        rgba(124, 58, 237, 0.13),
+        var(--card-background)
+    );
+}
+
+#totalAvailableBalance {
+    color: #c4b5fd;
+}
+
+#activeAccountCount {
+    color: #86efac;
+}
+
+
+/* ==========================================
+   4. TRANSFER PROGRESS STEPPER
+   ========================================== */
+
+.transfer-stepper {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+
+    padding: 20px;
+
+    background: var(--card-background);
+
+    border: 1px solid var(--border);
+    border-radius: 16px;
+
+    list-style: none;
+}
+
+.transfer-step {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    min-width: 0;
+    padding: 12px;
+
+    border: 1px solid transparent;
+    border-radius: 12px;
+
+    color: var(--text-muted);
+
+    transition: var(--transition);
+}
+
+.step-number {
+    display: grid;
+    place-items: center;
+
+    width: 37px;
+    height: 37px;
+
+    flex-shrink: 0;
+
+    background: rgba(148, 163, 184, 0.08);
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.transfer-step > div {
+    min-width: 0;
+}
+
+.transfer-step strong {
+    display: block;
+
+    font-size: 12px;
+    font-weight: 650;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-step small {
+    display: block;
+
+    margin-top: 3px;
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+}
+
+.transfer-step.active {
+    background: rgba(124, 58, 237, 0.10);
+
+    border-color:
+        rgba(167, 139, 250, 0.22);
+
+    color: #ddd6fe;
+}
+
+.transfer-step.active .step-number {
+    background: var(--transfer-gradient);
+
+    border-color: transparent;
+
+    color: #ffffff;
+
+    box-shadow:
+        0 4px 15px rgba(124, 58, 237, 0.25);
+}
+
+.transfer-step.completed .step-number {
+    background: rgba(34, 197, 94, 0.13);
+
+    border-color:
+        rgba(34, 197, 94, 0.30);
+
+    color: #86efac;
+}
+
+.transfer-step.completed strong {
+    color: #86efac;
+}
+
+
+/* ==========================================
+   5. TRANSFER WORKSPACE
+   ========================================== */
+
+.transfer-workspace {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1.65fr)
+        minmax(0, 1fr);
+
+    align-items: start;
+    gap: 24px;
+}
+
+.transfer-form-card {
+    min-width: 0;
+
+    padding: 28px;
+}
+
+.transfer-form-card .section-header {
+    margin-bottom: 26px;
+}
+
+.transfer-form-card .section-header h2 {
+    font-size: 20px;
+}
+
+.transfer-information-panel {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    gap: 22px;
+}
+
+.transfer-page #transferForm {
+    display: flex;
+    flex-direction: column;
+
+    gap: 20px;
+}
+
+.transfer-page #transferFields {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    gap: 19px;
+}
+
+.transfer-page #transferFields:disabled {
+    opacity: 0.65;
+}
+
+.transfer-page .form-group {
+    gap: 9px;
+}
+
+.transfer-page .form-group label {
+    color: #dbe4f0;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.transfer-page .form-group input,
+.transfer-page .form-group select {
+    min-height: 49px;
+
+    border-radius: 11px;
+
+    font-size: 14px;
+}
+
+.transfer-page .form-group input:read-only {
+    color: var(--text-secondary);
+
+    background: rgba(148, 163, 184, 0.04);
+}
+
+.transfer-page .form-group input:disabled,
+.transfer-page .form-group select:disabled {
+    opacity: 0.60;
+}
+
+
+/* ==========================================
+   6. TRANSFER TYPE SELECTION
+   ========================================== */
+
+.transfer-type-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.transfer-type-option {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
+    min-width: 0;
+    min-height: 130px;
+
+    gap: 8px;
+    padding: 18px;
+
+    background: rgba(15, 23, 42, 0.75);
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    color: var(--text-secondary);
+
+    text-align: left;
+
+    transition: var(--transition);
+}
+
+.transfer-type-option > i {
+    margin-bottom: 6px;
+
+    color: var(--transfer-purple);
+
+    font-size: 24px;
+}
+
+.transfer-type-option strong {
+    color: var(--text-primary);
+
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.transfer-type-option small {
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.transfer-type-option:not(:disabled):hover {
+    background: rgba(124, 58, 237, 0.09);
+
+    border-color: var(--transfer-purple);
+}
+
+.transfer-type-option.active,
+.transfer-type-option[aria-pressed="true"] {
+    background: linear-gradient(
+        135deg,
+        rgba(124, 58, 237, 0.20),
+        rgba(99, 102, 241, 0.07)
+    );
+
+    border-color: #8b5cf6;
+
+    box-shadow:
+        0 0 0 2px rgba(124, 58, 237, 0.08);
+}
+
+.transfer-type-option.active::after,
+.transfer-type-option[aria-pressed="true"]::after {
+    content: "✓";
+
+    position: absolute;
+    top: 12px;
+    right: 12px;
+
+    display: grid;
+    place-items: center;
+
+    width: 21px;
+    height: 21px;
+
+    background: #7c3aed;
+
+    border-radius: 50%;
+
+    color: #ffffff;
+
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   7. SELECTED SENDER ACCOUNT
+   ========================================== */
+
+.selected-account-card {
+    display: flex;
+    align-items: center;
+
+    gap: 13px;
+    padding: 17px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(124, 58, 237, 0.10),
+        rgba(15, 23, 42, 0.85)
+    );
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 13px;
+}
+
+.selected-account-icon {
+    display: grid;
+    place-items: center;
+
+    width: 45px;
+    height: 45px;
+
+    flex-shrink: 0;
+
+    background: rgba(124, 58, 237, 0.15);
+
+    border-radius: 12px;
+
+    color: var(--transfer-purple);
+
+    font-size: 19px;
+}
+
+.selected-account-info {
+    flex: 1;
+
+    min-width: 0;
+}
+
+.selected-account-info strong {
+    display: block;
+
+    color: var(--text-primary);
+
+    font-size: 13px;
+
+    overflow-wrap: anywhere;
+}
+
+.selected-account-info p {
+    margin-top: 4px;
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+.selected-account-balance {
+    min-width: 0;
+
+    text-align: right;
+}
+
+.selected-account-balance span {
+    display: block;
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+}
+
+.selected-account-balance strong {
+    display: block;
+
+    margin-top: 4px;
+
+    color: #c4b5fd;
+
+    font-size: 17px;
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-direction-icon {
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+
+    margin: 0 auto;
+
+    background: rgba(124, 58, 237, 0.12);
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 50%;
+
+    color: var(--transfer-purple);
+
+    font-size: 16px;
+}
+
+
+/* ==========================================
+   8. RECEIVER ACCOUNT SECTION
+   ========================================== */
+
+#ownAccountSection,
+#customerAccountSection {
+    display: flex;
+    flex-direction: column;
+
+    gap: 17px;
+}
+
+.verify-receiver-button {
+    width: 100%;
+
+    min-height: 47px;
+
+    font-size: 13px;
+}
+
+.verify-receiver-button:not(:disabled):hover {
+    background: rgba(124, 58, 237, 0.14);
+}
+
+.verified-receiver-card {
+    padding: 20px;
+
+    background: rgba(34, 197, 94, 0.055);
+
+    border: 1px solid rgba(34, 197, 94, 0.24);
+    border-radius: 14px;
+
+    animation: transferFadeIn 0.25s ease both;
+}
+
+.verified-receiver-header {
+    display: flex;
+    align-items: center;
+
+    gap: 9px;
+    margin-bottom: 15px;
+
+    color: #86efac;
+
+    font-size: 14px;
+}
+
+.verified-receiver-header i {
+    font-size: 20px;
+}
+
+.receiver-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.receiver-details > div {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 15px;
+    padding: 11px 0;
+
+    border-bottom:
+        1px solid rgba(34, 197, 94, 0.09);
+}
+
+.receiver-details > div:last-child {
+    padding-bottom: 0;
+
+    border-bottom: none;
+}
+
+.receiver-details dt {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.receiver-details dd {
+    min-width: 0;
+    max-width: 60%;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#verifiedReceiverStatus {
+    color: #86efac;
+}
+
+
+/* ==========================================
+   9. TRANSFER AMOUNT INPUT
+   ========================================== */
+
+.transfer-amount-group {
+    margin-top: 4px;
+}
+
+.transfer-amount-input {
+    min-height: 78px;
+
+    border-radius: 14px;
+
+    background: #0e1729;
+}
+
+.transfer-amount-input > span {
+    padding: 0 20px;
+
+    color: var(--transfer-purple);
+
+    font-size: 29px;
+    font-weight: 750;
+}
+
+.transfer-page .transfer-amount-input input {
+    flex: 1;
+
+    width: 0;
+    min-width: 0;
+    min-height: 76px;
+
+    padding: 15px;
+
+    background: transparent;
+
+    border: none;
+
+    color: var(--text-primary);
+
+    font-size: clamp(23px, 3vw, 34px);
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+
+    box-shadow: none;
+}
+
+.transfer-amount-input input::placeholder {
+    color: #64748b;
+}
+
+.transfer-page .transfer-amount-input input:focus {
+    box-shadow: none;
+}
+
+.transfer-page .transfer-amount-input:focus-within {
+    border-color: var(--transfer-purple);
+
+    box-shadow:
+        0 0 0 4px rgba(124, 58, 237, 0.09);
+}
+
+#amountHelp {
+    padding: 0;
+
+    background: transparent;
+
+    border: none;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   10. QUICK AMOUNT BUTTONS
+   ========================================== */
+
+.quick-amount-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 9px;
+}
+
+.quick-amount-btn {
+    min-width: 0;
+    min-height: 40px;
+
+    padding: 9px 5px;
+
+    background: rgba(124, 58, 237, 0.06);
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 9px;
+
+    color: #c4b5fd;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    transition: var(--transition);
+}
+
+.quick-amount-btn:not(:disabled):hover,
+.quick-amount-btn.active {
+    background: rgba(124, 58, 237, 0.17);
+
+    border-color: var(--transfer-purple);
+
+    color: #ede9fe;
+}
+
+
+/* ==========================================
+   11. DESCRIPTION AND CONSENT
+   ========================================== */
+
+#descriptionCounter {
+    align-self: flex-end;
+
+    padding: 0;
+
+    background: transparent;
+
+    border: none;
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+}
+
+.transfer-consent {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 11px;
+    padding: 15px;
+
+    background: rgba(124, 58, 237, 0.045);
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 11px;
+}
+
+.transfer-consent input {
+    width: 17px;
+    height: 17px;
+
+    flex-shrink: 0;
+
+    margin-top: 3px;
+
+    accent-color: #8b5cf6;
+
+    cursor: pointer;
+}
+
+.transfer-consent label {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    line-height: 1.7;
+
+    cursor: pointer;
+}
+
+.transfer-consent input:disabled,
+.transfer-consent input:disabled + label {
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   12. TRANSFER FORM ACTIONS
+   ========================================== */
+
+.transfer-form-actions {
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 2fr);
+
+    gap: 12px;
+
+    margin-top: 4px;
+}
+
+.transfer-form-actions button {
+    min-height: 49px;
+
+    font-size: 13px;
+}
+
+#reviewTransferBtn {
+    background: var(--transfer-gradient);
+
+    box-shadow:
+        0 7px 25px rgba(124, 58, 237, 0.22);
+}
+
+.transfer-page button.loading {
+    cursor: wait;
+}
+
+.transfer-page button.loading i:first-child {
+    animation: spin 1s linear infinite;
+}
+
+
+/* ==========================================
+   13. LIVE TRANSFER SUMMARY
+   ========================================== */
+
+.transfer-live-summary {
+    background: linear-gradient(
+        145deg,
+        rgba(124, 58, 237, 0.09),
+        var(--card-background)
+    );
+}
+
+.live-summary-amount {
+    padding: 24px 15px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(124, 58, 237, 0.15),
+        rgba(99, 102, 241, 0.05)
+    );
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 14px;
+
+    text-align: center;
+}
+
+.live-summary-amount > span {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.live-summary-amount h3 {
+    margin-top: 6px;
+
+    color: #ddd6fe;
+
+    font-size: clamp(25px, 3vw, 34px);
+    font-weight: 800;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-summary-details {
+    margin-top: 17px;
+}
+
+.transfer-summary-details > div {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 14px;
+    padding: 13px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.transfer-summary-details dt {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.transfer-summary-details dd {
+    min-width: 0;
+    max-width: 60%;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.transfer-summary-details .summary-total-row {
+    margin-top: 5px;
+    padding-top: 17px;
+
+    border-bottom: none;
+}
+
+.summary-total-row dt {
+    color: var(--text-primary);
+
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.summary-total-row dd {
+    color: #c4b5fd;
+
+    font-size: 18px;
+    font-weight: 750;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.transfer-verification-status {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+    margin-top: 17px;
+    padding: 13px;
+
+    background: rgba(245, 158, 11, 0.06);
+
+    border: 1px solid rgba(245, 158, 11, 0.16);
+    border-radius: 10px;
+
+    color: #fcd34d;
+
+    font-size: 11px;
+}
+
+.transfer-verification-status i {
+    flex-shrink: 0;
+
+    font-size: 16px;
+}
+
+.transfer-verification-status.verified,
+.transfer-verification-status.success {
+    background: rgba(34, 197, 94, 0.07);
+
+    border-color: rgba(34, 197, 94, 0.22);
+
+    color: #86efac;
+}
+
+
+/* ==========================================
+   14. TRANSFER SECURITY PANEL
+   ========================================== */
+
+.transfer-security-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 13px;
+}
+
+.transfer-security-item {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 13px;
+    padding: 13px;
+
+    background: rgba(255, 255, 255, 0.018);
+
+    border: 1px solid var(--border);
+    border-radius: 11px;
+}
+
+.transfer-security-item > i {
+    display: grid;
+    place-items: center;
+
+    width: 37px;
+    height: 37px;
+
+    flex-shrink: 0;
+
+    background: rgba(124, 58, 237, 0.12);
+
+    border-radius: 10px;
+
+    color: var(--transfer-purple);
+
+    font-size: 16px;
+}
+
+.transfer-security-item > div {
+    min-width: 0;
+}
+
+.transfer-security-item h3 {
+    margin-bottom: 4px;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.transfer-security-item p {
+    color: var(--text-secondary);
+
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.transfer-security-card .security-reminder {
+    margin-top: 17px;
+}
+
+
+/* ==========================================
+   15. TRANSFER HISTORY PANEL
+   ========================================== */
+
+.transfer-help-card h2 {
+    margin-bottom: 9px;
+
+    font-size: 16px;
+}
+
+.transfer-help-card > p {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.transfer-help-card > a {
+    width: 100%;
+
+    margin-top: 18px;
+}
+
+
+/* ==========================================
+   16. TRANSFER MODALS
+   ========================================== */
+
+.transfer-page .transfer-modal {
+    width: min(550px, calc(100% - 30px));
+
+    max-height: calc(100dvh - 30px);
+
+    border-color: var(--transfer-border);
+    border-radius: 22px;
+
+    background: #131c30;
+
+    overscroll-behavior: contain;
+}
+
+.transfer-page .transfer-modal .modal-content {
+    gap: 18px;
+    padding: 28px;
+}
+
+.transfer-page .transfer-modal .modal-content > * {
+    max-width: 100%;
+}
+
+.transfer-page .transfer-modal .modal-icon {
+    width: 67px;
+    height: 67px;
+
+    background: rgba(124, 58, 237, 0.13);
+
+    color: #c4b5fd;
+}
+
+.transfer-page .transfer-modal .modal-actions {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+}
+
+.transfer-page .transfer-modal .modal-actions > * {
+    min-width: 0;
+    min-height: 46px;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-page .transfer-modal .form-message {
+    width: 100%;
+}
+
+
+/* ==========================================
+   17. TRANSFER REVIEW DIALOG
+   ========================================== */
+
+.review-amount-display {
+    width: 100%;
+
+    padding: 20px;
+
+    background: linear-gradient(
+        135deg,
+        rgba(124, 58, 237, 0.16),
+        rgba(99, 102, 241, 0.06)
+    );
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 14px;
+}
+
+.review-amount-display > span {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.transfer-page #reviewAmount {
+    margin-top: 5px;
+
+    color: #ddd6fe;
+
+    font-size: 32px;
+    font-weight: 800;
+
+    overflow-wrap: anywhere;
+}
+
+.transfer-page .transfer-review {
+    width: 100%;
+
+    padding: 5px 17px;
+}
+
+.transfer-page .review-row {
+    align-items: flex-start;
+
+    gap: 15px;
+    padding: 13px 0;
+}
+
+.transfer-page .review-row dt {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+    text-align: left;
+}
+
+.transfer-page .review-row dd {
+    min-width: 0;
+    max-width: 60%;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.transfer-page #reviewTotalDebit {
+    color: #c4b5fd;
+
+    font-size: 15px;
+}
+
+
+/* ==========================================
+   18. EMAIL OTP MODAL
+   ========================================== */
+
+.transfer-page .otp-modal {
+    width: min(470px, calc(100% - 30px));
+}
+
+.otp-email-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+
+    gap: 10px;
+    padding: 13px;
+
+    background: rgba(124, 58, 237, 0.07);
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 10px;
+
+    color: #c4b5fd;
+
+    font-size: 12px;
+}
+
+.otp-email-display i {
+    flex-shrink: 0;
+}
+
+.otp-email-display strong {
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.otp-transfer-summary {
+    width: 100%;
+
+    padding: 18px;
+
+    background: rgba(15, 23, 42, 0.7);
+
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.otp-transfer-summary > span {
+    color: var(--text-secondary);
+
+    font-size: 11px;
+}
+
+.otp-transfer-summary h3 {
+    margin: 5px 0;
+
+    color: #ddd6fe;
+
+    font-size: 27px;
+    font-weight: 750;
+
+    overflow-wrap: anywhere;
+}
+
+.otp-transfer-summary p {
+    color: var(--text-secondary);
+
+    font-size: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+#transferOtpForm {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+
+    gap: 15px;
+}
+
+#otpFields {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+
+    gap: 16px;
+}
+
+#otpFields:disabled {
+    opacity: 0.65;
+}
+
+#transferOtpForm .form-group label {
+    text-align: left;
+}
+
+.transfer-page .form-group .transfer-otp-input {
+    min-height: 65px;
+
+    padding: 12px 10px;
+
+    background: #0b1324;
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 12px;
+
+    color: #ede9fe;
+
+    font-family: Consolas, monospace;
+    font-size: 29px;
+    font-weight: 700;
+
+    letter-spacing: 10px;
+    text-align: center;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.transfer-otp-input::placeholder {
+    color: #475569;
+}
+
+.otp-timer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    color: var(--text-secondary);
+
+    font-size: 12px;
+}
+
+.otp-timer-row span i {
+    margin-right: 5px;
+
+    color: var(--transfer-purple);
+}
+
+#otpExpiryTimer {
+    color: #c4b5fd;
+
+    font-size: 16px;
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+}
+
+#otpExpiryTimer.expired,
+#otpExpiryTimer.danger {
+    color: #f87171;
+}
+
+#otpExpiryTimer.warning {
+    color: #fbbf24;
+}
+
+.otp-resend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+}
+
+#otpResendTimer {
+    color: var(--text-muted);
+
+    font-variant-numeric: tabular-nums;
+}
+
+.otp-confirm-button {
+    width: 100%;
+
+    min-height: 49px;
+}
+
+#cancelTransferOtpBtn {
+    width: 100%;
+}
+
+.otp-security-note {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 10px;
+    padding: 13px;
+
+    background: rgba(245, 158, 11, 0.055);
+
+    border: 1px solid rgba(245, 158, 11, 0.16);
+    border-radius: 10px;
+
+    color: #fcd34d;
+
+    font-size: 11px;
+    text-align: left;
+}
+
+.otp-security-note i {
+    flex-shrink: 0;
+
+    margin-top: 3px;
+}
+
+
+/* ==========================================
+   19. SUCCESS MODAL
+   ========================================== */
+
+.transfer-page .success-modal {
+    width: min(590px, calc(100% - 30px));
+}
+
+.transfer-success-icon {
+    display: grid;
+    place-items: center;
+
+    width: 85px;
+    height: 85px;
+
+    background: rgba(34, 197, 94, 0.10);
+
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 50%;
+
+    color: #4ade80;
+
+    font-size: 47px;
+
+    box-shadow:
+        0 0 35px rgba(34, 197, 94, 0.12);
+
+    animation: transferSuccessEnter 0.4s ease both;
+}
+
+#transferSuccessTitle {
+    color: #86efac;
+}
+
+
+/* ==========================================
+   20. DIGITAL TRANSFER RECEIPT
+   ========================================== */
+
+.transfer-receipt {
+    width: 100%;
+
+    background: #0f172a;
+
+    border: 1px solid var(--transfer-border);
+    border-radius: 15px;
+
+    overflow: hidden;
+
+    text-align: left;
+}
+
+.receipt-header {
+    padding: 20px;
+
+    background: linear-gradient(
+        120deg,
+        #291750,
+        #35256b
+    );
+
+    border-bottom: 1px solid var(--transfer-border);
+}
+
+.receipt-brand {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+}
+
+.receipt-brand h3 {
+    color: #ffffff;
+
+    font-size: 16px;
+    font-weight: 800;
+
+    letter-spacing: 1px;
+}
+
+.receipt-brand span {
+    color: #ddd6fe;
+
+    font-size: 10px;
+}
+
+.receipt-amount {
+    padding: 23px 15px;
+
+    border-bottom: 1px dashed var(--border);
+
+    text-align: center;
+}
+
+.receipt-amount > span:first-child {
+    color: var(--text-secondary);
+
+    font-size: 11px;
+}
+
+.receipt-amount h3 {
+    margin: 7px 0 10px;
+
+    color: #86efac;
+
+    font-size: 32px;
+    font-weight: 800;
+
+    font-variant-numeric: tabular-nums;
+
+    overflow-wrap: anywhere;
+}
+
+.receipt-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 6px 13px;
+
+    background: rgba(34, 197, 94, 0.09);
+
+    border: 1px solid rgba(34, 197, 94, 0.19);
+    border-radius: 20px;
+
+    color: #86efac;
+
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.receipt-details {
+    padding: 8px 20px;
+}
+
+.receipt-details > div {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 15px;
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.receipt-details > div:last-child {
+    border-bottom: none;
+}
+
+.receipt-details dt {
+    flex: 0 1 40%;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+}
+
+.receipt-details dd {
+    flex: 1;
+
+    min-width: 0;
+
+    color: var(--text-primary);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#receiptReference {
+    color: #c4b5fd;
+
+    font-family: Consolas, monospace;
+    font-size: 11px;
+}
+
+.receipt-footer {
+    padding: 15px 20px;
+
+    background: rgba(148, 163, 184, 0.035);
+
+    border-top: 1px dashed var(--border);
+
+    color: var(--text-muted);
+
+    font-size: 10px;
+    text-align: center;
+}
+
+.receipt-actions {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    width: 100%;
+
+    gap: 10px;
+}
+
+.receipt-actions button {
+    min-width: 0;
+    min-height: 43px;
+
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   21. TRANSFER RECOVERY PANEL
+   ========================================== */
+
+.transfer-recovery-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 15px;
+    padding: 30px;
+
+    background: linear-gradient(
+        145deg,
+        rgba(245, 158, 11, 0.055),
+        var(--card-background)
+    );
+
+    border-color: rgba(245, 158, 11, 0.25);
+
+    text-align: center;
+}
+
+.transfer-recovery-card .summary-icon {
+    width: 58px;
+    height: 58px;
+
+    font-size: 24px;
+}
+
+.transfer-recovery-card h2 {
+    color: #fcd34d;
+
+    font-size: 22px;
+}
+
+.transfer-recovery-card > p {
+    max-width: 600px;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.transfer-recovery-card > button,
+.transfer-recovery-card > a {
+    width: min(100%, 320px);
+}
+
+#recoveryMessage {
+    width: min(100%, 600px);
+}
+
+
+/* ==========================================
+   22. INITIALIZATION ERROR
+   ========================================== */
+
+.transfer-initialization-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 100dvh;
+
+    gap: 20px;
+    padding: 30px;
+
+    text-align: center;
+}
+
+.transfer-initialization-error > i {
+    color: #fbbf24;
+
+    font-size: 55px;
+}
+
+.transfer-initialization-error h2 {
+    font-size: 25px;
+}
+
+.transfer-initialization-error p {
+    max-width: 450px;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+}
+
+.transfer-initialization-error a {
+    width: min(100%, 250px);
+}
+
+
+/* ==========================================
+   23. VALIDATION STATES
+   ========================================== */
+
+.transfer-page .form-group input.invalid,
+.transfer-page .form-group select.invalid,
+.transfer-page .form-group [aria-invalid="true"] {
+    border-color: #ef4444;
+
+    box-shadow:
+        0 0 0 3px rgba(239, 68, 68, 0.08);
+}
+
+.transfer-page .form-group input.valid,
+.transfer-page .form-group select.valid {
+    border-color: rgba(34, 197, 94, 0.5);
+}
+
+.transfer-page .form-message {
+    line-height: 1.7;
+}
+
+.transfer-page .form-message.info {
+    background: rgba(59, 130, 246, 0.07);
+
+    border-color: rgba(59, 130, 246, 0.20);
+
+    color: #93c5fd;
+}
+
+
+/* ==========================================
+   24. ANIMATIONS
+   ========================================== */
+
+@keyframes transferFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes transferSuccessEnter {
+    from {
+        opacity: 0;
+        transform: scale(0.75);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.transfer-hero,
+.transfer-stepper {
+    animation: transferFadeIn 0.35s ease both;
+}
+
+
+/* ==========================================
+   25. LARGE DESKTOP
+   ========================================== */
+
+@media (min-width: 1600px) {
+
+    .transfer-page .transfer-content {
+        gap: 28px;
+    }
+
+    .transfer-workspace {
+        grid-template-columns:
+            minmax(0, 1.7fr)
+            minmax(0, 1fr);
+    }
+
+    .transfer-form-card {
+        padding: 32px;
+    }
+
+    .transfer-hero {
+        min-height: 270px;
+        padding: 42px;
+    }
+
+}
+
+
+/* ==========================================
+   26. SMALL DESKTOP AND LAPTOP
+   ========================================== */
+
+@media (max-width: 1200px) {
+
+    .transfer-workspace {
+        grid-template-columns:
+            minmax(0, 1.4fr)
+            minmax(0, 1fr);
+
+        gap: 18px;
+    }
+
+    .transfer-form-card {
+        padding: 22px;
+    }
+
+    .transfer-stepper {
+        gap: 7px;
+        padding: 12px;
+    }
+
+    .transfer-step {
+        gap: 8px;
+        padding: 10px 7px;
+    }
+
+    .step-number {
+        width: 31px;
+        height: 31px;
+    }
+
+    .transfer-step small {
+        font-size: 9px;
+    }
+
+    .transfer-summary-card {
+        padding: 19px;
+    }
+
+    .transfer-type-option {
+        padding: 15px;
+    }
+
+    .selected-account-card {
+        flex-wrap: wrap;
+    }
+
+    .selected-account-balance {
+        flex: 1 0 100%;
+
+        padding-top: 10px;
+
+        border-top: 1px solid var(--border);
+
+        text-align: left;
+    }
+
+}
+
+
+/* ==========================================
+   27. TABLET RESPONSIVE
+   ========================================== */
+
+@media (max-width: 992px) {
+
+    .transfer-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-information-panel {
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        align-items: start;
+
+        gap: 18px;
+    }
+
+    .transfer-help-card {
+        grid-column: 1 / -1;
+    }
+
+    .selected-account-balance {
+        flex: 0 1 auto;
+
+        padding-top: 0;
+
+        border-top: none;
+
+        text-align: right;
+    }
+
+    .transfer-hero-decoration {
+        font-size: 100px;
+    }
+
+}
+
+
+/* ==========================================
+   28. MOBILE RESPONSIVE
+   ========================================== */
+
+@media (max-width: 768px) {
+
+    .transfer-page .transfer-content {
+        gap: 18px;
+    }
+
+    .transfer-hero {
+        min-height: 210px;
+
+        padding: 24px;
+
+        border-radius: 18px;
+    }
+
+    .transfer-hero h2 {
+        font-size: 27px;
+    }
+
+    .transfer-hero-content > p {
+        font-size: 12px;
+    }
+
+    .transfer-hero-decoration {
+        right: 5%;
+
+        font-size: 80px;
+    }
+
+    .transfer-hero-features {
+        gap: 7px;
+
+        margin-top: 20px;
+    }
+
+    .transfer-hero-features span {
+        padding: 6px 9px;
+
+        font-size: 9px;
+    }
+
+    .transfer-summary-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+    }
+
+    .transfer-summary-card:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .transfer-stepper {
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+
+        gap: 5px;
+        padding: 10px;
+    }
+
+    .transfer-step {
+        flex-direction: column;
+
+        justify-content: center;
+
+        gap: 7px;
+        padding: 10px 4px;
+
+        text-align: center;
+    }
+
+    .transfer-step strong {
+        font-size: 10px;
+    }
+
+    .transfer-step small {
+        display: none;
+    }
+
+    .transfer-information-panel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-form-card {
+        padding: 20px;
+    }
+
+    .transfer-page .form-group input,
+    .transfer-page .form-group select {
+        font-size: 16px;
+    }
+
+}
+
+
+/* ==========================================
+   29. SMALL MOBILE DEVICES
+   ========================================== */
+
+@media (max-width: 480px) {
+
+    .transfer-hero {
+        padding: 21px 18px;
+    }
+
+    .transfer-hero h2 {
+        font-size: 24px;
+    }
+
+    .transfer-eyebrow {
+        font-size: 8px;
+
+        letter-spacing: 1.2px;
+    }
+
+    .transfer-hero-decoration {
+        display: none;
+    }
+
+    .transfer-summary-card {
+        padding: 16px;
+    }
+
+    .transfer-summary-card h3 {
+        font-size: 21px;
+    }
+
+    .transfer-summary-card > p {
+        font-size: 11px;
+    }
+
+    .transfer-summary-card > span {
+        font-size: 10px;
+    }
+
+    .transfer-form-card {
+        padding: 16px;
+    }
+
+    .transfer-form-card .section-header h2 {
+        font-size: 17px;
+    }
+
+    .transfer-type-grid {
+        gap: 10px;
+    }
+
+    .transfer-type-option {
+        min-height: 120px;
+
+        padding: 13px;
+    }
+
+    .transfer-type-option strong {
+        font-size: 12px;
+    }
+
+    .transfer-type-option small {
+        font-size: 10px;
+    }
+
+    .selected-account-card {
+        padding: 13px;
+    }
+
+    .selected-account-balance {
+        flex: 1 0 100%;
+
+        padding-top: 10px;
+
+        border-top: 1px solid var(--border);
+
+        text-align: left;
+    }
+
+    .quick-amount-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .transfer-form-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #reviewTransferBtn {
+        grid-row: 1;
+    }
+
+    .transfer-page .transfer-modal .modal-content {
+        padding: 20px 16px;
+    }
+
+    .transfer-page .transfer-modal .modal-content h2 {
+        font-size: 21px;
+    }
+
+    .transfer-page .transfer-modal .modal-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-page .form-group .transfer-otp-input {
+        font-size: 26px;
+
+        letter-spacing: 8px;
+    }
+
+    .receipt-details {
+        padding: 8px 14px;
+    }
+
+    .receipt-header {
+        padding: 16px;
+    }
+
+    .receipt-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .receipt-amount h3 {
+        font-size: 27px;
+    }
+
+    .transfer-recovery-card {
+        padding: 22px 17px;
+    }
+
+}
+
+
+/* ==========================================
+   30. EXTRA SMALL MOBILE DEVICES
+   ========================================== */
+
+@media (max-width: 350px) {
+
+    .transfer-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-type-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-step strong {
+        font-size: 9px;
+    }
+
+    .step-number {
+        width: 28px;
+        height: 28px;
+
+        font-size: 11px;
+    }
+
+    .transfer-page .form-group .transfer-otp-input {
+        letter-spacing: 5px;
+    }
+
+    .receipt-details > div,
+    .receiver-details > div {
+        flex-direction: column;
+
+        gap: 4px;
+    }
+
+    .receipt-details dd,
+    .receiver-details dd {
+        max-width: 100%;
+
+        text-align: left;
+    }
+
+}
+
+
+/* ==========================================
+   31. TOUCH DEVICE OPTIMIZATION
+   ========================================== */
+
+@media (hover: none) {
+
+    .transfer-summary-card:hover,
+    .transfer-page .primary-button:hover {
+        transform: none;
+    }
+
+}
+
+
+/* ==========================================
+   32. REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .transfer-page *,
+    .transfer-page *::before,
+    .transfer-page *::after {
+        animation-duration: 0.01ms !important;
+
+        animation-iteration-count: 1 !important;
+
+        transition-duration: 0.01ms !important;
+
+        scroll-behavior: auto !important;
+    }
+
+}
+
+
+/* ==========================================
+   33. RECEIPT PRINT SUPPORT
+   ========================================== */
+
+@media print {
+
+    .transfer-page {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    .transfer-page #transferApp,
+    .transfer-page #appLoader,
+    .transfer-page #toastContainer,
+    .transfer-page #initializationError {
+        display: none !important;
+    }
+
+    .transfer-page #transferSuccessDialog[open] {
+        position: static !important;
+
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+
+        background: #ffffff !important;
+
+        border: none !important;
+
+        box-shadow: none !important;
+
+        overflow: visible !important;
+    }
+
+    .transfer-page #transferSuccessDialog::backdrop {
+        background: transparent !important;
+    }
+
+    #transferSuccessDialog .modal-content {
+        display: block !important;
+
+        padding: 0 !important;
+    }
+
+    #transferSuccessDialog .modal-content > :not(#transferReceipt) {
+        display: none !important;
+    }
+
+    .transfer-receipt {
+        width: 100% !important;
+
+        background: #ffffff !important;
+
+        border: 1px solid #cbd5e1 !important;
+
+        color: #111827 !important;
+
+        break-inside: avoid;
+    }
+
+    .receipt-header,
+    .receipt-footer {
+        background: #f1f5f9 !important;
+
+        color: #111827 !important;
+    }
+
+    .receipt-brand h3,
+    .receipt-brand span,
+    .receipt-amount span,
+    .receipt-details dt,
+    .receipt-details dd,
+    #receiptReference {
+        color: #111827 !important;
+    }
+
+    .receipt-amount h3 {
+        color: #15803d !important;
+    }
+
+    .receipt-details > div {
+        border-bottom-color: #e2e8f0 !important;
+    }
+
+    .receipt-status {
+        background: #dcfce7 !important;
+
+        color: #166534 !important;
+    }
+
+}
+
+
+/* ==========================================
+   END OF NEXA BANK TRANSFER STYLESHEET
+   ========================================== */
