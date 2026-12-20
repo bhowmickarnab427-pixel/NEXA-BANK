@@ -8,11 +8,9 @@ import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 
@@ -21,39 +19,38 @@ import org.springframework.stereotype.Service;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-
 import java.security.SecureRandom;
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
+
+/* ==========================================
+   NEXA BANK - STATEMENT SERVICE
+   PHASE 26 - MONEY TRANSFER INTEGRATION
+========================================== */
 
 @Service
 public class StatementService {
 
-    /* ==========================================
-       1. CONFIGURATION
-    ========================================== */
+    // ==========================================
+    // 1. CONFIGURATION
+    // ==========================================
 
     private static final String BANK_NAME = "NEXA BANK";
-
     private static final String CURRENCY = "INR";
 
     private static final int ROWS_PER_PAGE = 10;
-
     private static final int MAX_TRANSACTIONS = 5000;
 
     private static final float PAGE_WIDTH = 841.89f;
-
     private static final float PAGE_HEIGHT = 595.28f;
-
     private static final float MARGIN = 32f;
 
     private static final float CONTENT_WIDTH =
@@ -83,14 +80,7 @@ public class StatementService {
     private static final Color RED =
             new Color(190, 18, 60);
 
-    private static final Color WHITE =
-            Color.WHITE;
-
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern(
-                    "dd MMM yyyy",
-                    Locale.ENGLISH
-            );
+    private static final Color WHITE = Color.WHITE;
 
     private static final DateTimeFormatter DATE_TIME_FORMAT =
             DateTimeFormatter.ofPattern(
@@ -106,21 +96,19 @@ public class StatementService {
 
     private final TransactionService transactionService;
 
-    /* ==========================================
-       2. CONSTRUCTOR
-    ========================================== */
+    // ==========================================
+    // 2. CONSTRUCTOR
+    // ==========================================
 
     public StatementService(
             TransactionService transactionService
     ) {
-
         this.transactionService = transactionService;
-
     }
 
-    /* ==========================================
-       3. STATEMENT PREVIEW
-    ========================================== */
+    // ==========================================
+    // 3. STATEMENT PREVIEW
+    // ==========================================
 
     public StatementData getStatementPreview(
             Long accountId,
@@ -138,12 +126,11 @@ public class StatementService {
         validateStatement(statement);
 
         return statement;
-
     }
 
-    /* ==========================================
-       4. GENERATE STANDARD PDF
-    ========================================== */
+    // ==========================================
+    // 4. GENERATE STANDARD PDF
+    // ==========================================
 
     public StatementPdf generateStatementPdf(
             Long accountId,
@@ -159,12 +146,11 @@ public class StatementService {
                 );
 
         return createPdf(statement, null);
-
     }
 
-    /* ==========================================
-       5. GENERATE PASSWORD PROTECTED PDF
-    ========================================== */
+    // ==========================================
+    // 5. GENERATE PASSWORD PROTECTED PDF
+    // ==========================================
 
     public StatementPdf generateProtectedStatementPdf(
             Long accountId,
@@ -183,12 +169,11 @@ public class StatementService {
                 );
 
         return createPdf(statement, password);
-
     }
 
-    /* ==========================================
-       6. SECURE PASSWORD VALIDATION
-    ========================================== */
+    // ==========================================
+    // 6. SECURE PASSWORD VALIDATION
+    // ==========================================
 
     private void validatePassword(String password) {
 
@@ -197,16 +182,14 @@ public class StatementService {
             throw new IllegalArgumentException(
                     "PDF password is required."
             );
-
         }
 
-        if (password.length() < 12 ||
-                password.length() > 64) {
+        if (password.length() < 12
+                || password.length() > 64) {
 
             throw new IllegalArgumentException(
                     "PDF password must contain 12 to 64 characters."
             );
-
         }
 
         if (!password.matches("[\\x21-\\x7E]+")) {
@@ -214,7 +197,6 @@ public class StatementService {
             throw new IllegalArgumentException(
                     "PDF password contains unsupported characters."
             );
-
         }
 
         boolean uppercase =
@@ -229,23 +211,105 @@ public class StatementService {
         boolean special =
                 password.matches(".*[^A-Za-z0-9].*");
 
-        if (!uppercase ||
-                !lowercase ||
-                !digit ||
-                !special) {
+        if (!uppercase
+                || !lowercase
+                || !digit
+                || !special) {
 
             throw new IllegalArgumentException(
-                    "PDF password must contain uppercase, lowercase, " +
-                    "number and special characters."
+                    "PDF password must contain uppercase, lowercase, "
+                    + "number and special characters."
             );
-
         }
-
     }
 
-    /* ==========================================
-       7. STATEMENT VALIDATION
-    ========================================== */
+    // ==========================================
+    // 7. CREDIT TRANSACTION IDENTIFICATION
+    // ==========================================
+
+    private boolean isCreditTransaction(String type) {
+
+        return "DEPOSIT".equals(type)
+                || "TRANSFER_IN".equals(type);
+    }
+
+    // ==========================================
+    // 8. DEBIT TRANSACTION IDENTIFICATION
+    // ==========================================
+
+    private boolean isDebitTransaction(String type) {
+
+        return "WITHDRAWAL".equals(type)
+                || "TRANSFER_OUT".equals(type);
+    }
+
+    // ==========================================
+    // 9. TRANSACTION TYPE LABEL
+    // ==========================================
+
+    private String transactionTypeLabel(String type) {
+
+        if (type == null) {
+
+            throw new IllegalStateException(
+                    "Transaction type is missing."
+            );
+        }
+
+        return switch (type) {
+
+            case "DEPOSIT" -> "DEPOSIT";
+
+            case "WITHDRAWAL" -> "WITHDRAWAL";
+
+            case "TRANSFER_IN" -> "TRANSFER IN";
+
+            case "TRANSFER_OUT" -> "TRANSFER OUT";
+
+            default -> throw new IllegalStateException(
+                    "Unsupported transaction type."
+            );
+        };
+    }
+
+    // ==========================================
+    // 10. DEFAULT TRANSACTION DESCRIPTION
+    // ==========================================
+
+    private String defaultTransactionDescription(
+            String type
+    ) {
+
+        if (type == null) {
+
+            throw new IllegalStateException(
+                    "Transaction type is missing."
+            );
+        }
+
+        return switch (type) {
+
+            case "DEPOSIT" ->
+                    "Money deposited";
+
+            case "WITHDRAWAL" ->
+                    "Money withdrawn";
+
+            case "TRANSFER_IN" ->
+                    "Money received";
+
+            case "TRANSFER_OUT" ->
+                    "Money transferred";
+
+            default -> throw new IllegalStateException(
+                    "Unsupported transaction type."
+            );
+        };
+    }
+
+    // ==========================================
+    // 11. STATEMENT VALIDATION
+    // ==========================================
 
     private void validateStatement(
             StatementData statement
@@ -256,16 +320,14 @@ public class StatementService {
             throw new IllegalStateException(
                     "Statement data unavailable."
             );
-
         }
 
-        if (statement.accountId() == null ||
-                statement.accountId() <= 0) {
+        if (statement.accountId() == null
+                || statement.accountId() <= 0) {
 
             throw new IllegalStateException(
                     "Invalid statement account."
             );
-
         }
 
         if (!CURRENCY.equals(statement.currency())) {
@@ -273,76 +335,81 @@ public class StatementService {
             throw new IllegalStateException(
                     "Unsupported statement currency."
             );
-
         }
 
-        if (statement.customerName() == null ||
-                statement.customerName().isBlank()) {
+        if (statement.customerName() == null
+                || statement.customerName().isBlank()) {
 
             throw new IllegalStateException(
                     "Invalid customer information."
             );
-
         }
 
-        if (statement.maskedAccountNumber() == null ||
-                !statement.maskedAccountNumber()
+        if (statement.maskedAccountNumber() == null
+                || !statement.maskedAccountNumber()
                         .matches("^XXXX XXXX \\d{4}$")) {
 
             throw new IllegalStateException(
                     "Invalid masked account number."
             );
-
         }
 
-        if (!"SAVINGS".equals(statement.accountType()) &&
-                !"CURRENT".equals(statement.accountType())) {
+        if (!"SAVINGS".equals(statement.accountType())
+                && !"CURRENT".equals(statement.accountType())) {
 
             throw new IllegalStateException(
                     "Invalid account type."
             );
-
         }
 
-        if (statement.statementReference() == null ||
-                !statement.statementReference()
+        if (statement.statementReference() == null
+                || !statement.statementReference()
                         .matches("^NEXA-STMT-[A-F0-9]{32}$")) {
 
             throw new IllegalStateException(
                     "Invalid statement reference."
             );
-
         }
 
-        if (statement.startDate() == null ||
-                statement.endDate() == null ||
-                statement.generatedAt() == null ||
-                !statement.startDate()
+        if (statement.startDate() == null
+                || statement.endDate() == null
+                || statement.generatedAt() == null
+                || !statement.startDate()
                         .isBefore(statement.endDate())) {
 
             throw new IllegalStateException(
                     "Invalid statement period."
             );
-
         }
 
-        if (statement.transactions() == null ||
-                statement.transactions().size()
+        if (statement.transactions() == null
+                || statement.transactions().size()
                         > MAX_TRANSACTIONS) {
 
             throw new IllegalStateException(
                     "Statement transaction limit exceeded."
             );
-
         }
 
-        if (statement.totalTransactions() !=
-                statement.transactions().size()) {
+        if (statement.totalTransactions()
+                != statement.transactions().size()) {
 
             throw new IllegalStateException(
                     "Statement transaction count mismatch."
             );
+        }
 
+        if (statement.creditCount() < 0
+                || statement.debitCount() < 0
+                || statement.creditCount() > MAX_TRANSACTIONS
+                || statement.debitCount() > MAX_TRANSACTIONS
+                || statement.creditCount()
+                        + statement.debitCount()
+                        != statement.totalTransactions()) {
+
+            throw new IllegalStateException(
+                    "Invalid statement credit or debit count."
+            );
         }
 
         BigDecimal opening =
@@ -365,16 +432,14 @@ public class StatementService {
             throw new IllegalStateException(
                     "Statement balance verification failed."
             );
-
         }
 
         validateTransactionRows(statement);
-
     }
 
-    /* ==========================================
-       8. VERIFY TRANSACTION ROWS
-    ========================================== */
+    // ==========================================
+    // 12. VERIFY ALL TRANSACTION ROWS
+    // ==========================================
 
     private void validateTransactionRows(
             StatementData statement
@@ -390,10 +455,12 @@ public class StatementService {
                 BigDecimal.ZERO;
 
         long creditCount = 0;
-
         long debitCount = 0;
 
         LocalDateTime previousDate = null;
+
+        Set<String> transactionReferences =
+                new HashSet<>();
 
         for (StatementTransaction transaction :
                 statement.transactions()) {
@@ -403,7 +470,6 @@ public class StatementService {
                 throw new IllegalStateException(
                         "Invalid statement transaction."
                 );
-
             }
 
             if (!"COMPLETED".equals(
@@ -413,39 +479,48 @@ public class StatementService {
                 throw new IllegalStateException(
                         "Invalid transaction status."
                 );
-
             }
 
-            if (transaction.transactionReference() == null ||
-                    !transaction.transactionReference()
+            if (transaction.transactionReference() == null
+                    || !transaction.transactionReference()
                             .matches("^NEXA-[A-F0-9]{32}$")) {
 
                 throw new IllegalStateException(
                         "Invalid transaction reference."
                 );
-
             }
 
-            if (transaction.createdAt() == null ||
-                    transaction.createdAt()
-                            .isBefore(statement.startDate()) ||
-                    !transaction.createdAt()
+            // Duplicate reference protection
+
+            if (!transactionReferences.add(
+                    transaction.transactionReference()
+            )) {
+
+                throw new IllegalStateException(
+                        "Duplicate statement transaction reference."
+                );
+            }
+
+            // Date range verification
+
+            if (transaction.createdAt() == null
+                    || transaction.createdAt()
+                            .isBefore(statement.startDate())
+                    || !transaction.createdAt()
                             .isBefore(statement.endDate())) {
 
                 throw new IllegalStateException(
                         "Transaction outside statement period."
                 );
-
             }
 
-            if (previousDate != null &&
-                    transaction.createdAt()
+            if (previousDate != null
+                    && transaction.createdAt()
                             .isBefore(previousDate)) {
 
                 throw new IllegalStateException(
                         "Invalid transaction ordering."
                 );
-
             }
 
             previousDate = transaction.createdAt();
@@ -471,35 +546,34 @@ public class StatementService {
                 throw new IllegalStateException(
                         "Transaction balance continuity failed."
                 );
-
             }
 
-            if ("DEPOSIT".equals(
-                    transaction.transactionType()
-            )) {
+            String type = transaction.transactionType();
 
-                if (credit.signum() <= 0 ||
-                        debit.signum() != 0) {
+            // DEPOSIT and TRANSFER_IN
+
+            if (isCreditTransaction(type)) {
+
+                if (credit.signum() <= 0
+                        || debit.signum() != 0) {
 
                     throw new IllegalStateException(
                             "Invalid credit transaction."
                     );
-
                 }
 
                 creditCount++;
 
-            } else if ("WITHDRAWAL".equals(
-                    transaction.transactionType()
-            )) {
+            // WITHDRAWAL and TRANSFER_OUT
 
-                if (debit.signum() <= 0 ||
-                        credit.signum() != 0) {
+            } else if (isDebitTransaction(type)) {
+
+                if (debit.signum() <= 0
+                        || credit.signum() != 0) {
 
                     throw new IllegalStateException(
                             "Invalid debit transaction."
                     );
-
                 }
 
                 debitCount++;
@@ -509,18 +583,17 @@ public class StatementService {
                 throw new IllegalStateException(
                         "Unsupported transaction type."
                 );
-
             }
 
             BigDecimal expected =
                     previous.add(credit).subtract(debit);
 
-            if (expected.compareTo(updated) != 0) {
+            if (expected.signum() < 0
+                    || expected.compareTo(updated) != 0) {
 
                 throw new IllegalStateException(
                         "Transaction balance verification failed."
                 );
-
             }
 
             runningBalance = updated;
@@ -530,32 +603,38 @@ public class StatementService {
 
             calculatedDebits =
                     calculatedDebits.add(debit);
-
         }
 
+        // Independent financial verification
+
         if (runningBalance.compareTo(
-                statement.closingBalance()
-        ) != 0 ||
+                    statement.closingBalance()
+                ) != 0
 
-                calculatedCredits.compareTo(
-                        statement.totalCredits()
-                ) != 0 ||
+                || calculatedCredits.compareTo(
+                    statement.totalCredits()
+                ) != 0
 
-                calculatedDebits.compareTo(
-                        statement.totalDebits()
-                ) != 0 ||
+                || calculatedDebits.compareTo(
+                    statement.totalDebits()
+                ) != 0
 
-                creditCount != statement.creditCount() ||
+                || creditCount != statement.creditCount()
 
-                debitCount != statement.debitCount()) {
+                || debitCount != statement.debitCount()
+
+                || creditCount + debitCount
+                        != statement.totalTransactions()) {
 
             throw new IllegalStateException(
                     "Statement financial verification failed."
             );
-
         }
-
     }
+
+    // ==========================================
+    // 13. FINANCIAL VALUE VALIDATION
+    // ==========================================
 
     private BigDecimal validateMoney(BigDecimal amount) {
 
@@ -564,7 +643,6 @@ public class StatementService {
             throw new IllegalStateException(
                     "Invalid statement financial amount."
             );
-
         }
 
         try {
@@ -579,14 +657,12 @@ public class StatementService {
             throw new IllegalStateException(
                     "Invalid financial precision."
             );
-
         }
-
     }
 
-    /* ==========================================
-       9. PDF GENERATION ENGINE
-    ========================================== */
+    // ==========================================
+    // 14. PDF GENERATION ENGINE
+    // ==========================================
 
     private StatementPdf createPdf(
             StatementData statement,
@@ -615,9 +691,9 @@ public class StatementService {
 
             int totalPages = Math.max(
                     1,
-                    (transactions.size() +
-                            ROWS_PER_PAGE - 1) /
-                            ROWS_PER_PAGE
+                    (transactions.size()
+                            + ROWS_PER_PAGE - 1)
+                            / ROWS_PER_PAGE
             );
 
             for (int pageIndex = 0;
@@ -678,9 +754,7 @@ public class StatementService {
                             pageIndex + 1,
                             totalPages
                     );
-
                 }
-
             }
 
             boolean protectedPdf = password != null;
@@ -688,7 +762,6 @@ public class StatementService {
             if (protectedPdf) {
 
                 protectDocument(document, password);
-
             }
 
             document.save(output);
@@ -700,7 +773,6 @@ public class StatementService {
                 throw new IllegalStateException(
                         "Generated PDF is empty."
                 );
-
             }
 
             return new StatementPdf(
@@ -718,14 +790,12 @@ public class StatementService {
                     "Unable to generate bank statement PDF.",
                     exception
             );
-
         }
-
     }
 
-    /* ==========================================
-       10. PDF METADATA
-    ========================================== */
+    // ==========================================
+    // 15. PDF METADATA
+    // ==========================================
 
     private void configureMetadata(
             PDDocument document
@@ -749,12 +819,11 @@ public class StatementService {
         );
 
         document.setDocumentInformation(information);
-
     }
 
-    /* ==========================================
-       11. BANK HEADER
-    ========================================== */
+    // ==========================================
+    // 16. BANK HEADER
+    // ==========================================
 
     private void drawHeader(
             PDPageContentStream stream,
@@ -771,8 +840,6 @@ public class StatementService {
                 85,
                 PRIMARY
         );
-
-        // Vector bank emblem.
 
         fillRectangle(
                 stream,
@@ -832,12 +899,11 @@ public class StatementService {
                 PAGE_HEIGHT - 54,
                 "Educational Use Only"
         );
-
     }
 
-    /* ==========================================
-       12. CUSTOMER INFORMATION
-    ========================================== */
+    // ==========================================
+    // 17. CUSTOMER INFORMATION
+    // ==========================================
 
     private void drawCustomerInformation(
             PDPageContentStream stream,
@@ -847,9 +913,7 @@ public class StatementService {
     ) throws IOException {
 
         float leftX = MARGIN;
-
         float rightX = PAGE_WIDTH / 2 + 10;
-
         float y = PAGE_HEIGHT - 107;
 
         drawText(
@@ -890,8 +954,8 @@ public class StatementService {
                 MUTED,
                 leftX,
                 y - 51,
-                "Account Number: " +
-                        statement.maskedAccountNumber()
+                "Account Number: "
+                        + statement.maskedAccountNumber()
         );
 
         drawText(
@@ -901,8 +965,8 @@ public class StatementService {
                 MUTED,
                 leftX,
                 y - 66,
-                "Account Type: " +
-                        accountTypeLabel(
+                "Account Type: "
+                        + accountTypeLabel(
                                 statement.accountType()
                         )
         );
@@ -929,14 +993,14 @@ public class StatementService {
 
         String period =
                 statement.startDate()
-                        .format(DATE_TIME_FORMAT) +
+                        .format(DATE_TIME_FORMAT)
 
-                " to " +
+                + " to "
 
-                statement.endDate()
-                        .format(DATE_TIME_FORMAT) +
+                + statement.endDate()
+                        .format(DATE_TIME_FORMAT)
 
-                " (exclusive)";
+                + " (exclusive)";
 
         drawFittedText(
                 stream,
@@ -956,8 +1020,8 @@ public class StatementService {
                 MUTED,
                 rightX,
                 y - 51,
-                "Reference: " +
-                        statement.statementReference(),
+                "Reference: "
+                        + statement.statementReference(),
                 370
         );
 
@@ -968,16 +1032,15 @@ public class StatementService {
                 MUTED,
                 rightX,
                 y - 66,
-                "Generated: " +
-                        statement.generatedAt()
+                "Generated: "
+                        + statement.generatedAt()
                                 .format(DATE_TIME_FORMAT)
         );
-
     }
 
-    /* ==========================================
-       13. FINANCIAL SUMMARY
-    ========================================== */
+    // ==========================================
+    // 18. FINANCIAL SUMMARY
+    // ==========================================
 
     private void drawFinancialSummary(
             PDPageContentStream stream,
@@ -1041,24 +1104,57 @@ public class StatementService {
                 PRIMARY
         );
 
-        drawText(
+        long incomingTransfers =
+                statement.transactions()
+                        .stream()
+                        .filter(transaction ->
+                                "TRANSFER_IN".equals(
+                                        transaction.transactionType()
+                                )
+                        )
+                        .count();
+
+        long outgoingTransfers =
+                statement.transactions()
+                        .stream()
+                        .filter(transaction ->
+                                "TRANSFER_OUT".equals(
+                                        transaction.transactionType()
+                                )
+                        )
+                        .count();
+
+        String summary =
+                "Transactions: "
+                        + statement.totalTransactions()
+
+                + "   |   Credits: "
+                        + statement.creditCount()
+
+                + "   |   Debits: "
+                        + statement.debitCount()
+
+                + "   |   Transfers In: "
+                        + incomingTransfers
+
+                + "   |   Transfers Out: "
+                        + outgoingTransfers;
+
+        drawFittedText(
                 stream,
                 regular,
                 9,
                 MUTED,
                 MARGIN,
                 y - 17,
-                "Total Transactions: " +
-                        statement.totalTransactions() +
-
-                "   |   Credits: " +
-                        statement.creditCount() +
-
-                "   |   Debits: " +
-                        statement.debitCount()
+                summary,
+                CONTENT_WIDTH
         );
-
     }
+
+    // ==========================================
+    // 19. SUMMARY CARD
+    // ==========================================
 
     private void drawSummaryCard(
             PDPageContentStream stream,
@@ -1110,12 +1206,11 @@ public class StatementService {
                 formatMoney(amount),
                 width - 24
         );
-
     }
 
-    /* ==========================================
-       14. TRANSACTION TABLE
-    ========================================== */
+    // ==========================================
+    // 20. TRANSACTION TABLE
+    // ==========================================
 
     private void drawTransactionTable(
             PDPageContentStream stream,
@@ -1126,41 +1221,27 @@ public class StatementService {
     ) throws IOException {
 
         float top = PAGE_HEIGHT - 272;
-
         float headerHeight = 22;
-
         float rowHeight = 23;
 
         float[] widths = {
 
                 100,
-
                 220,
-
                 90,
-
                 120,
-
                 120,
-
                 CONTENT_WIDTH - 650
-
         };
 
         String[] headers = {
 
                 "DATE & TIME",
-
                 "REFERENCE / DESCRIPTION",
-
                 "TYPE",
-
                 "CREDIT (INR)",
-
                 "DEBIT (INR)",
-
                 "BALANCE (INR)"
-
         };
 
         fillRectangle(
@@ -1188,7 +1269,6 @@ public class StatementService {
             );
 
             x += widths[i];
-
         }
 
         int start = pageIndex * ROWS_PER_PAGE;
@@ -1222,7 +1302,6 @@ public class StatementService {
             );
 
             return;
-
         }
 
         for (int i = start; i < end; i++) {
@@ -1242,7 +1321,6 @@ public class StatementService {
                         rowHeight,
                         LIGHT
                 );
-
             }
 
             drawLine(
@@ -1264,14 +1342,12 @@ public class StatementService {
             );
 
             rowTop = rowBottom;
-
         }
-
     }
 
-    /* ==========================================
-       15. TRANSACTION ROW
-    ========================================== */
+    // ==========================================
+    // 21. UPGRADED TRANSACTION ROW
+    // ==========================================
 
     private void drawTransactionRow(
             PDPageContentStream stream,
@@ -1284,10 +1360,22 @@ public class StatementService {
 
         float x = MARGIN;
 
-        boolean deposit =
-                "DEPOSIT".equals(
-                        transaction.transactionType()
-                );
+        String type = transaction.transactionType();
+
+        boolean creditTransaction =
+                isCreditTransaction(type);
+
+        boolean debitTransaction =
+                isDebitTransaction(type);
+
+        if (!creditTransaction && !debitTransaction) {
+
+            throw new IllegalStateException(
+                    "Unsupported PDF transaction type."
+            );
+        }
+
+        // Date and time
 
         drawFittedText(
                 stream,
@@ -1303,6 +1391,8 @@ public class StatementService {
 
         x += widths[0];
 
+        // Transaction reference
+
         drawFittedText(
                 stream,
                 bold,
@@ -1314,16 +1404,16 @@ public class StatementService {
                 widths[1] - 14
         );
 
+        // Transaction description
+
         String description =
                 transaction.description();
 
-        if (description == null ||
-                description.isBlank()) {
+        if (description == null
+                || description.isBlank()) {
 
-            description = deposit
-                    ? "Money deposited"
-                    : "Money withdrawn";
-
+            description =
+                    defaultTransactionDescription(type);
         }
 
         drawTruncatedText(
@@ -1339,17 +1429,22 @@ public class StatementService {
 
         x += widths[1];
 
-        drawText(
+        // All four transaction types
+
+        drawFittedText(
                 stream,
                 bold,
                 8,
-                deposit ? GREEN : RED,
+                creditTransaction ? GREEN : RED,
                 x + 7,
                 rowTop - 14,
-                deposit ? "DEPOSIT" : "WITHDRAWAL"
+                transactionTypeLabel(type),
+                widths[2] - 14
         );
 
         x += widths[2];
+
+        // Credit amount
 
         drawRightFittedText(
                 stream,
@@ -1366,6 +1461,8 @@ public class StatementService {
 
         x += widths[3];
 
+        // Debit amount
+
         drawRightFittedText(
                 stream,
                 regular,
@@ -1381,6 +1478,8 @@ public class StatementService {
 
         x += widths[4];
 
+        // Running balance
+
         drawRightFittedText(
                 stream,
                 bold,
@@ -1393,12 +1492,11 @@ public class StatementService {
                 ),
                 widths[5] - 14
         );
-
     }
 
-    /* ==========================================
-       16. FOOTER AND PAGE NUMBER
-    ========================================== */
+    // ==========================================
+    // 22. FOOTER AND PAGE NUMBER
+    // ==========================================
 
     private void drawFooter(
             PDPageContentStream stream,
@@ -1435,9 +1533,9 @@ public class StatementService {
                 MUTED,
                 MARGIN,
                 39,
-                "Educational banking simulation. " +
-                "Not an official bank statement. " +
-                "No real money is involved."
+                "Educational banking simulation. "
+                + "Not an official bank statement. "
+                + "No real money is involved."
         );
 
         drawText(
@@ -1447,9 +1545,9 @@ public class StatementService {
                 MUTED,
                 MARGIN,
                 27,
-                "Amounts are in INR. " +
-                "Data reflects the statement generation time. " +
-                "Descriptions may be shortened."
+                "Amounts are in INR. "
+                + "Data reflects the statement generation time. "
+                + "Descriptions may be shortened."
         );
 
         drawRightAlignedText(
@@ -1472,12 +1570,11 @@ public class StatementService {
                 statement.generatedAt()
                         .format(DATE_TIME_FORMAT)
         );
-
     }
 
-    /* ==========================================
-       17. AES-256 PDF ENCRYPTION
-    ========================================== */
+    // ==========================================
+    // 23. AES-256 PDF ENCRYPTION
+    // ==========================================
 
     private void protectDocument(
             PDDocument document,
@@ -1497,17 +1594,12 @@ public class StatementService {
                 new AccessPermission();
 
         permission.setCanPrint(true);
-
         permission.setCanPrintFaithful(true);
 
         permission.setCanModify(false);
-
         permission.setCanModifyAnnotations(false);
-
         permission.setCanExtractContent(false);
-
         permission.setCanAssembleDocument(false);
-
         permission.setCanFillInForm(false);
 
         StandardProtectionPolicy policy =
@@ -1518,21 +1610,18 @@ public class StatementService {
                 );
 
         policy.setEncryptionKeyLength(256);
-
         policy.setPreferAES(true);
 
         document.protect(policy);
-
     }
 
-    /* ==========================================
-       18. FINANCIAL FORMATTING
-    ========================================== */
+    // ==========================================
+    // 24. FINANCIAL FORMATTING
+    // ==========================================
 
     private String formatMoney(BigDecimal amount) {
 
         return "INR " + formatAmount(amount);
-
     }
 
     private String formatAmount(BigDecimal amount) {
@@ -1548,7 +1637,6 @@ public class StatementService {
                         .split("\\.");
 
         String whole = parts[0];
-
         String fraction = parts[1];
 
         boolean negative = whole.startsWith("-");
@@ -1556,14 +1644,12 @@ public class StatementService {
         if (negative) {
 
             whole = whole.substring(1);
-
         }
 
         if (whole.length() <= 3) {
 
-            return (negative ? "-" : "") +
-                    whole + "." + fraction;
-
+            return (negative ? "-" : "")
+                    + whole + "." + fraction;
         }
 
         String lastThree =
@@ -1590,18 +1676,20 @@ public class StatementService {
 
             remaining =
                     remaining.substring(0, index);
-
         }
 
-        return (negative ? "-" : "") +
-
-                String.join(",", groups) +
-
-                "." + fraction;
-
+        return (negative ? "-" : "")
+                + String.join(",", groups)
+                + "." + fraction;
     }
 
-    private String accountTypeLabel(String accountType) {
+    // ==========================================
+    // 25. ACCOUNT TYPE LABEL
+    // ==========================================
+
+    private String accountTypeLabel(
+            String accountType
+    ) {
 
         return switch (accountType) {
 
@@ -1610,14 +1698,12 @@ public class StatementService {
             case "CURRENT" -> "Current Account";
 
             default -> "Unknown Account";
-
         };
-
     }
 
-    /* ==========================================
-       19. PDF FILE NAME
-    ========================================== */
+    // ==========================================
+    // 26. PDF FILE NAME
+    // ==========================================
 
     private String buildFileName(
             StatementData statement
@@ -1629,35 +1715,33 @@ public class StatementService {
         String lastFour =
                 masked.substring(masked.length() - 4);
 
-        return "NEXA-BANK-Statement-" +
+        return "NEXA-BANK-Statement-"
 
-                lastFour +
+                + lastFour
 
-                "-" +
+                + "-"
 
-                statement.startDate()
-                        .format(FILE_DATE_FORMAT) +
+                + statement.startDate()
+                        .format(FILE_DATE_FORMAT)
 
-                "-" +
+                + "-"
 
-                statement.endDate()
+                + statement.endDate()
                         .minusNanos(1)
-                        .format(FILE_DATE_FORMAT) +
+                        .format(FILE_DATE_FORMAT)
 
-                ".pdf";
-
+                + ".pdf";
     }
 
-    /* ==========================================
-       20. SAFE PDF TEXT
-    ========================================== */
+    // ==========================================
+    // 27. SAFE PDF TEXT
+    // ==========================================
 
     private String safeText(String value) {
 
         if (value == null) {
 
             return "-";
-
         }
 
         StringBuilder result =
@@ -1669,26 +1753,23 @@ public class StatementService {
 
                 result.append(' ');
 
-            } else if (codePoint >= 32 &&
-                    codePoint <= 126) {
+            } else if (codePoint >= 32
+                    && codePoint <= 126) {
 
                 result.appendCodePoint(codePoint);
 
             } else {
 
                 result.append('?');
-
             }
-
         });
 
         return result.toString().trim();
-
     }
 
-    /* ==========================================
-       21. PDF TEXT DRAWING
-    ========================================== */
+    // ==========================================
+    // 28. PDF TEXT DRAWING
+    // ==========================================
 
     private void drawText(
             PDPageContentStream stream,
@@ -1711,7 +1792,6 @@ public class StatementService {
         stream.showText(safeText(value));
 
         stream.endText();
-
     }
 
     private float textWidth(
@@ -1723,7 +1803,6 @@ public class StatementService {
         return font.getStringWidth(
                 safeText(text)
         ) / 1000f * size;
-
     }
 
     private void drawRightAlignedText(
@@ -1748,7 +1827,6 @@ public class StatementService {
                 y,
                 value
         );
-
     }
 
     private float fittedSize(
@@ -1764,11 +1842,9 @@ public class StatementService {
         if (width <= maxWidth || width == 0) {
 
             return size;
-
         }
 
         return size * maxWidth / width;
-
     }
 
     private void drawFittedText(
@@ -1799,7 +1875,6 @@ public class StatementService {
                 y,
                 value
         );
-
     }
 
     private void drawRightFittedText(
@@ -1830,7 +1905,6 @@ public class StatementService {
                 y,
                 value
         );
-
     }
 
     private void drawTruncatedText(
@@ -1848,8 +1922,8 @@ public class StatementService {
 
         if (textWidth(font, size, text) > maxWidth) {
 
-            while (!text.isEmpty() &&
-                    textWidth(
+            while (!text.isEmpty()
+                    && textWidth(
                             font,
                             size,
                             text + "..."
@@ -1859,11 +1933,9 @@ public class StatementService {
                         0,
                         text.length() - 1
                 );
-
             }
 
             text += "...";
-
         }
 
         drawText(
@@ -1875,12 +1947,11 @@ public class StatementService {
                 y,
                 text
         );
-
     }
 
-    /* ==========================================
-       22. PDF SHAPES
-    ========================================== */
+    // ==========================================
+    // 29. PDF SHAPES
+    // ==========================================
 
     private void fillRectangle(
             PDPageContentStream stream,
@@ -1893,10 +1964,14 @@ public class StatementService {
 
         stream.setNonStrokingColor(color);
 
-        stream.addRect(x, y, width, height);
+        stream.addRect(
+                x,
+                y,
+                width,
+                height
+        );
 
         stream.fill();
-
     }
 
     private void strokeRectangle(
@@ -1912,10 +1987,14 @@ public class StatementService {
 
         stream.setLineWidth(0.6f);
 
-        stream.addRect(x, y, width, height);
+        stream.addRect(
+                x,
+                y,
+                width,
+                height
+        );
 
         stream.stroke();
-
     }
 
     private void drawLine(
@@ -1936,12 +2015,11 @@ public class StatementService {
         stream.lineTo(x2, y2);
 
         stream.stroke();
-
     }
 
-    /* ==========================================
-       23. IMMUTABLE PDF RESPONSE
-    ========================================== */
+    // ==========================================
+    // 30. IMMUTABLE PDF RESPONSE
+    // ==========================================
 
     public record StatementPdf(
 
@@ -1961,26 +2039,25 @@ public class StatementService {
 
         public StatementPdf {
 
-            if (content == null ||
-                    content.length == 0) {
+            if (content == null
+                    || content.length == 0) {
 
                 throw new IllegalArgumentException(
                         "PDF content is required."
                 );
-
             }
 
             content = content.clone();
-
         }
 
         @Override
         public byte[] content() {
 
             return content.clone();
-
         }
-
     }
-
 }
+
+/* ==========================================
+   END OF NEXA BANK STATEMENT SERVICE
+========================================== */
