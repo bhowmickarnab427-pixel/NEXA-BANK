@@ -14,6 +14,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/* ==========================================
+   NEXA BANK - TRANSACTION REPOSITORY
+   DEPOSIT, WITHDRAWAL AND MONEY TRANSFER
+========================================== */
+
 public interface TransactionRepository
         extends Repository<Transaction, Long> {
 
@@ -123,7 +128,7 @@ public interface TransactionRepository
     );
 
     // ==========================================
-    // 10. TOTAL DEPOSIT / WITHDRAWAL
+    // 10. TOTAL AMOUNT BY TRANSACTION TYPE
     // ==========================================
 
     @Query("""
@@ -175,11 +180,6 @@ public interface TransactionRepository
             @Param("transactionType")
             TransactionType transactionType
     );
-
-    // ==========================================
-    // PHASE 25
-    // ADVANCED TRANSACTION HISTORY
-    // ==========================================
 
     // ==========================================
     // 13. COMBINED TRANSACTION FILTER
@@ -417,10 +417,6 @@ public interface TransactionRepository
     );
 
     // ==========================================
-    // BANK STATEMENT SYSTEM
-    // ==========================================
-
-    // ==========================================
     // 17. STATEMENT TRANSACTIONS
     // OLDEST TO NEWEST
     // ==========================================
@@ -484,7 +480,6 @@ public interface TransactionRepository
 
     // ==========================================
     // 19. OPENING BALANCE SUPPORT
-    // LAST TRANSACTION BEFORE STATEMENT START
     // ==========================================
 
     Optional<Transaction>
@@ -499,7 +494,6 @@ public interface TransactionRepository
 
     // ==========================================
     // 20. CLOSING BALANCE SUPPORT
-    // LAST TRANSACTION BEFORE STATEMENT END
     // ==========================================
 
     @Query("""
@@ -528,7 +522,6 @@ public interface TransactionRepository
 
     // ==========================================
     // 21. FIRST ACCOUNT TRANSACTION
-    // INITIAL BALANCE SUPPORT
     // ==========================================
 
     Optional<Transaction>
@@ -540,7 +533,7 @@ public interface TransactionRepository
     );
 
     // ==========================================
-    // 22. STATEMENT CREDIT / DEBIT TOTAL
+    // 22. STATEMENT TOTAL BY TRANSACTION TYPE
     // ==========================================
 
     @Query("""
@@ -574,7 +567,7 @@ public interface TransactionRepository
     );
 
     // ==========================================
-    // 23. STATEMENT CREDIT / DEBIT COUNT
+    // 23. STATEMENT COUNT BY TRANSACTION TYPE
     // ==========================================
 
     @Query("""
@@ -606,6 +599,616 @@ public interface TransactionRepository
             @Param("endDate")
             LocalDateTime endDate
     );
+
+    // ==========================================
+    // PHASE 26 - MONEY TRANSFER INTEGRATION
+    // ==========================================
+
+    // ==========================================
+    // 24. MULTIPLE TRANSACTION TYPES HISTORY
+    // ==========================================
+
+    Page<Transaction>
+    findByAccount_User_IdAndTransactionTypeInOrderByCreatedAtDescIdDesc(
+
+            Long userId,
+
+            List<TransactionType> transactionTypes,
+
+            Pageable pageable
+    );
+
+    // ==========================================
+    // 25. TOTAL AMOUNT BY MULTIPLE TYPES
+    // ==========================================
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+
+        AND t.transactionType IN :transactionTypes
+        """)
+    BigDecimal calculateTotalAmountByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes
+    );
+
+    // ==========================================
+    // 26. COUNT BY MULTIPLE TRANSACTION TYPES
+    // ==========================================
+
+    @Query("""
+        SELECT COUNT(t)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+
+        AND t.transactionType IN :transactionTypes
+        """)
+    long countTransactionsByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes
+    );
+
+    // ==========================================
+    // 27. PERIOD BASED MULTIPLE TYPE TOTAL
+    // ==========================================
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+
+        AND t.transactionType IN :transactionTypes
+
+        AND t.createdAt >= :startDate
+        AND t.createdAt < :endDate
+        """)
+    BigDecimal calculateTotalAmountByTypesAndPeriod(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes,
+
+            @Param("startDate")
+            LocalDateTime startDate,
+
+            @Param("endDate")
+            LocalDateTime endDate
+    );
+
+    // ==========================================
+    // 28. ACCOUNT BASED MULTIPLE TYPE TOTAL
+    // ==========================================
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+        AND t.account.id = :accountId
+
+        AND t.transactionType IN :transactionTypes
+        """)
+    BigDecimal calculateAccountTotalAmountByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountId")
+            Long accountId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes
+    );
+
+    // ==========================================
+    // 29. FILTERED MULTIPLE TYPE TOTAL
+    // ==========================================
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+
+        AND (
+            :accountId IS NULL
+            OR t.account.id = :accountId
+        )
+
+        AND t.transactionType IN :transactionTypes
+
+        AND (
+            :startDate IS NULL
+            OR t.createdAt >= :startDate
+        )
+
+        AND (
+            :endDate IS NULL
+            OR t.createdAt < :endDate
+        )
+
+        AND (
+            :reference IS NULL
+            OR UPPER(t.transactionReference) =
+               UPPER(:reference)
+        )
+        """)
+    BigDecimal calculateFilteredTotalAmountByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountId")
+            Long accountId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes,
+
+            @Param("startDate")
+            LocalDateTime startDate,
+
+            @Param("endDate")
+            LocalDateTime endDate,
+
+            @Param("reference")
+            String reference
+    );
+
+    // ==========================================
+    // 30. FILTERED MULTIPLE TYPE COUNT
+    // ==========================================
+
+    @Query("""
+        SELECT COUNT(t)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+
+        AND (
+            :accountId IS NULL
+            OR t.account.id = :accountId
+        )
+
+        AND t.transactionType IN :transactionTypes
+
+        AND (
+            :startDate IS NULL
+            OR t.createdAt >= :startDate
+        )
+
+        AND (
+            :endDate IS NULL
+            OR t.createdAt < :endDate
+        )
+
+        AND (
+            :reference IS NULL
+            OR UPPER(t.transactionReference) =
+               UPPER(:reference)
+        )
+        """)
+    long countFilteredTransactionsByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountId")
+            Long accountId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes,
+
+            @Param("startDate")
+            LocalDateTime startDate,
+
+            @Param("endDate")
+            LocalDateTime endDate,
+
+            @Param("reference")
+            String reference
+    );
+
+    // ==========================================
+    // 31. STATEMENT MULTIPLE TYPE TOTAL
+    // ==========================================
+
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+        AND t.account.id = :accountId
+
+        AND t.transactionType IN :transactionTypes
+
+        AND t.createdAt >= :startDate
+        AND t.createdAt < :endDate
+        """)
+    BigDecimal calculateStatementTotalAmountByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountId")
+            Long accountId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes,
+
+            @Param("startDate")
+            LocalDateTime startDate,
+
+            @Param("endDate")
+            LocalDateTime endDate
+    );
+
+    // ==========================================
+    // 32. STATEMENT MULTIPLE TYPE COUNT
+    // ==========================================
+
+    @Query("""
+        SELECT COUNT(t)
+        FROM Transaction t
+
+        WHERE t.account.user.id = :userId
+        AND t.account.id = :accountId
+
+        AND t.transactionType IN :transactionTypes
+
+        AND t.createdAt >= :startDate
+        AND t.createdAt < :endDate
+        """)
+    long countStatementTransactionsByTypes(
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountId")
+            Long accountId,
+
+            @Param("transactionTypes")
+            List<TransactionType> transactionTypes,
+
+            @Param("startDate")
+            LocalDateTime startDate,
+
+            @Param("endDate")
+            LocalDateTime endDate
+    );
+
+    // ==========================================
+    // 33. TOTAL CREDIT
+    // DEPOSIT + TRANSFER_IN
+    // ==========================================
+
+    default BigDecimal calculateTotalCredits(
+            Long userId
+    ) {
+
+        return calculateTotalAmountByTypes(
+
+                userId,
+
+                List.of(
+                        TransactionType.DEPOSIT,
+                        TransactionType.TRANSFER_IN
+                )
+        );
+    }
+
+    // ==========================================
+    // 34. TOTAL DEBIT
+    // WITHDRAWAL + TRANSFER_OUT
+    // ==========================================
+
+    default BigDecimal calculateTotalDebits(
+            Long userId
+    ) {
+
+        return calculateTotalAmountByTypes(
+
+                userId,
+
+                List.of(
+                        TransactionType.WITHDRAWAL,
+                        TransactionType.TRANSFER_OUT
+                )
+        );
+    }
+
+    // ==========================================
+    // 35. TOTAL INCOMING TRANSFER
+    // ==========================================
+
+    default BigDecimal calculateTotalTransferIn(
+            Long userId
+    ) {
+
+        return calculateTotalAmount(
+
+                userId,
+
+                TransactionType.TRANSFER_IN
+        );
+    }
+
+    // ==========================================
+    // 36. TOTAL OUTGOING TRANSFER
+    // ==========================================
+
+    default BigDecimal calculateTotalTransferOut(
+            Long userId
+    ) {
+
+        return calculateTotalAmount(
+
+                userId,
+
+                TransactionType.TRANSFER_OUT
+        );
+    }
+
+    // ==========================================
+    // 37. TOTAL CREDIT COUNT
+    // ==========================================
+
+    default long countCreditTransactions(
+            Long userId
+    ) {
+
+        return countTransactionsByTypes(
+
+                userId,
+
+                List.of(
+                        TransactionType.DEPOSIT,
+                        TransactionType.TRANSFER_IN
+                )
+        );
+    }
+
+    // ==========================================
+    // 38. TOTAL DEBIT COUNT
+    // ==========================================
+
+    default long countDebitTransactions(
+            Long userId
+    ) {
+
+        return countTransactionsByTypes(
+
+                userId,
+
+                List.of(
+                        TransactionType.WITHDRAWAL,
+                        TransactionType.TRANSFER_OUT
+                )
+        );
+    }
+
+    // ==========================================
+    // 39. TOTAL TRANSFER LEDGER ENTRY COUNT
+    // ==========================================
+
+    default long countTransferTransactions(
+            Long userId
+    ) {
+
+        return countTransactionsByTypes(
+
+                userId,
+
+                List.of(
+                        TransactionType.TRANSFER_IN,
+                        TransactionType.TRANSFER_OUT
+                )
+        );
+    }
+
+    // ==========================================
+    // 40. PERIOD BASED CREDIT TOTAL
+    // ==========================================
+
+    default BigDecimal calculateCreditsByPeriod(
+
+            Long userId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return calculateTotalAmountByTypesAndPeriod(
+
+                userId,
+
+                List.of(
+                        TransactionType.DEPOSIT,
+                        TransactionType.TRANSFER_IN
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
+
+    // ==========================================
+    // 41. PERIOD BASED DEBIT TOTAL
+    // ==========================================
+
+    default BigDecimal calculateDebitsByPeriod(
+
+            Long userId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return calculateTotalAmountByTypesAndPeriod(
+
+                userId,
+
+                List.of(
+                        TransactionType.WITHDRAWAL,
+                        TransactionType.TRANSFER_OUT
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
+
+    // ==========================================
+    // 42. STATEMENT TOTAL CREDIT
+    // ==========================================
+
+    default BigDecimal calculateStatementCredits(
+
+            Long userId,
+
+            Long accountId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return calculateStatementTotalAmountByTypes(
+
+                userId,
+
+                accountId,
+
+                List.of(
+                        TransactionType.DEPOSIT,
+                        TransactionType.TRANSFER_IN
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
+
+    // ==========================================
+    // 43. STATEMENT TOTAL DEBIT
+    // ==========================================
+
+    default BigDecimal calculateStatementDebits(
+
+            Long userId,
+
+            Long accountId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return calculateStatementTotalAmountByTypes(
+
+                userId,
+
+                accountId,
+
+                List.of(
+                        TransactionType.WITHDRAWAL,
+                        TransactionType.TRANSFER_OUT
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
+
+    // ==========================================
+    // 44. STATEMENT CREDIT COUNT
+    // ==========================================
+
+    default long countStatementCredits(
+
+            Long userId,
+
+            Long accountId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return countStatementTransactionsByTypes(
+
+                userId,
+
+                accountId,
+
+                List.of(
+                        TransactionType.DEPOSIT,
+                        TransactionType.TRANSFER_IN
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
+
+    // ==========================================
+    // 45. STATEMENT DEBIT COUNT
+    // ==========================================
+
+    default long countStatementDebits(
+
+            Long userId,
+
+            Long accountId,
+
+            LocalDateTime startDate,
+
+            LocalDateTime endDate
+
+    ) {
+
+        return countStatementTransactionsByTypes(
+
+                userId,
+
+                accountId,
+
+                List.of(
+                        TransactionType.WITHDRAWAL,
+                        TransactionType.TRANSFER_OUT
+                ),
+
+                startDate,
+
+                endDate
+        );
+    }
 
     // ==========================================
     // END OF TRANSACTION REPOSITORY
