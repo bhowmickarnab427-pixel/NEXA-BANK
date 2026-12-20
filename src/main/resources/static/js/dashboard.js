@@ -4292,6 +4292,85 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ==========================================
        END OF MONEY TRANSFER DASHBOARD INTEGRATION
        ========================================== */
+       /* ==========================================
+       48. SECURE MONEY TRANSFER NAVIGATION
+       ========================================== */
+
+    const transferNavigationButtons = [
+        "transferNavBtn",
+        "welcomeTransferBtn",
+        "quickTransferBtn"
+    ];
+
+    function canOpenMoneyTransfer() {
+
+        return state.authenticated &&
+            !state.loggingOut &&
+            !state.sessionExpired &&
+            !state.refreshing &&
+            state.dashboard !== null &&
+            state.user?.emailVerified === true &&
+            state.user?.accountStatus === "ACTIVE" &&
+            state.user?.termsAccepted === true;
+    }
+
+    const originalUpdateServiceAvailability =
+        updateServiceAvailability;
+
+    updateServiceAvailability = function () {
+
+        originalUpdateServiceAvailability();
+
+        const enabled = canOpenMoneyTransfer();
+
+        transferNavigationButtons.forEach(id => {
+            setDisabled(id, !enabled);
+        });
+
+        setHidden("welcomeTransferBtn", !enabled);
+
+        // Keep the legacy transfer form disabled.
+        setDisabled("transferFields", true);
+        setDisabled("transferSubmitBtn", true);
+        setDisabled("confirmTransferBtn", true);
+
+        setText(
+            "transferAvailability",
+            enabled
+                ? "Use Send Money to open the secure transfer page."
+                : "Money transfer is temporarily unavailable."
+        );
+    };
+
+    transferNavigationButtons.forEach(id => {
+
+        const button = $(id);
+
+        if (!button) return;
+
+        button.addEventListener("click", () => {
+
+            if (!canOpenMoneyTransfer()) {
+
+                showToast(
+                    "Money transfer is currently unavailable.",
+                    "warning"
+                );
+
+                return;
+            }
+
+            closeSidebar();
+
+            window.location.assign("/transfer.html");
+
+        });
+
+    });
+
+    /* ==========================================
+       END OF SECURE MONEY TRANSFER NAVIGATION
+       ========================================== */
     initializeDashboard();
 
 });
