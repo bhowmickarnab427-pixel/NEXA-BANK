@@ -455,7 +455,7 @@
                         —
                     </h3>
 
-                    <p>Deposits minus withdrawals</p>
+                    <p>Total credits minus total debits</p>
 
                 </article>
 
@@ -478,7 +478,121 @@
                     <p>Matching transaction records</p>
 
                 </article>
+                <!-- MONEY RECEIVED -->
 
+                <article class="summary-card transfer-in-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Money Received</span>
+
+                        <div class="summary-icon positive">
+
+                            <i class="fa-solid fa-arrow-down"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalTransferIn"
+                        class="financial-amount">
+                        —
+                    </h3>
+
+                    <p>
+                        <span id="transferInCount">—</span>
+
+                        incoming transfers
+                    </p>
+
+                </article>
+
+                <!-- MONEY SENT -->
+
+                <article class="summary-card transfer-out-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Money Sent</span>
+
+                        <div class="summary-icon negative">
+
+                            <i class="fa-solid fa-paper-plane"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalTransferOut"
+                        class="financial-amount">
+                        —
+                    </h3>
+
+                    <p>
+                        <span id="transferOutCount">—</span>
+
+                        outgoing transfers
+                    </p>
+
+                </article>
+
+                <!-- TOTAL CREDITS -->
+
+                <article class="summary-card total-credit-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Total Credits</span>
+
+                        <div class="summary-icon positive">
+
+                            <i class="fa-solid fa-circle-plus"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalCredits"
+                        class="financial-amount">
+                        —
+                    </h3>
+
+                    <p>
+                        <span id="creditCount">—</span>
+
+                        credit transactions
+                    </p>
+
+                </article>
+
+                <!-- TOTAL DEBITS -->
+
+                <article class="summary-card total-debit-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Total Debits</span>
+
+                        <div class="summary-icon negative">
+
+                            <i class="fa-solid fa-circle-minus"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalDebits"
+                        class="financial-amount">
+                        —
+                    </h3>
+
+                    <p>
+                        <span id="debitCount">—</span>
+
+                        debit transactions
+                    </p>
+
+                </article>
             </div>
 
         </section>
@@ -575,7 +689,13 @@
                                 <option value="WITHDRAWAL">
                                     Withdrawal
                                 </option>
+                                <option value="TRANSFER_IN">
+                                    Incoming Transfer
+                                </option>
 
+                                <option value="TRANSFER_OUT">
+                                    Outgoing Transfer
+                                </option>
                             </select>
 
                         </div>
