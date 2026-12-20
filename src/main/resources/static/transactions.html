@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -21,7 +20,6 @@
           href="/css/transactions.css">
 
     <script src="/js/transactions.js" defer></script>
-
 </head>
 
 <body>
@@ -44,13 +42,10 @@
             type="button"
             class="secondary-button"
             hidden>
-
         Try Again
-
     </button>
 
 </div>
-
 
 <!-- ==========================================
      MAIN BANKING APPLICATION
@@ -60,51 +55,43 @@
      class="banking-app"
      hidden>
 
-
-    <!-- ======================================
-         SIDEBAR
-    ======================================= -->
+    <!-- SIDEBAR -->
 
     <aside id="sidebar" class="sidebar">
 
         <div class="brand">
 
             <div class="brand-icon">
-
                 <i class="fa-solid fa-building-columns"></i>
-
             </div>
 
             <div>
-
                 <h2>NEXA BANK</h2>
-
                 <span>Digital Banking</span>
-
             </div>
 
         </div>
-
 
         <div class="sidebar-profile">
 
             <div id="profileAvatar"
                  class="profile-avatar">
-
                 U
-
             </div>
 
             <div class="profile-info">
 
-                <strong id="profileName">Customer</strong>
+                <strong id="profileName">
+                    Customer
+                </strong>
 
-                <span id="profileRole">Personal Banking</span>
+                <span id="profileRole">
+                    Personal Banking
+                </span>
 
             </div>
 
         </div>
-
 
         <nav class="sidebar-nav"
              aria-label="Banking navigation">
@@ -185,7 +172,6 @@
 
             </button>
 
-
             <p class="nav-heading">CUSTOMER SERVICES</p>
 
             <button class="nav-link"
@@ -232,7 +218,6 @@
 
         </nav>
 
-
         <div class="sidebar-footer">
 
             <button id="logoutBtn"
@@ -251,13 +236,10 @@
 
     </aside>
 
-
     <div id="sidebarOverlay"
          class="sidebar-overlay"
          hidden>
-
     </div>
-
 
     <!-- ======================================
          MAIN CONTENT
@@ -292,7 +274,6 @@
 
             </div>
 
-
             <div class="header-actions">
 
                 <button id="toggleBalanceBtn"
@@ -320,21 +301,14 @@
 
         </header>
 
-
-        <!-- GLOBAL MESSAGE -->
-
         <div id="pageMessage"
              class="message"
              role="status"
              aria-live="polite"
              hidden>
-
         </div>
 
-
-        <!-- ==================================
-             TRANSACTION HERO
-        =================================== -->
+        <!-- TRANSACTION HERO -->
 
         <section class="transactions-hero">
 
@@ -351,11 +325,9 @@
                 <h2>Track Every Transaction</h2>
 
                 <p>
-
                     View your deposits, withdrawals,
                     account activity and financial statements
                     in one secure place.
-
                 </p>
 
                 <button id="openStatementBtn"
@@ -380,9 +352,8 @@
 
         </section>
 
-
         <!-- ==================================
-             FINANCIAL SUMMARY CARDS
+             FINANCIAL SUMMARY
         =================================== -->
 
         <section class="summary-section"
@@ -400,18 +371,12 @@
 
                 <span id="summaryPeriod"
                       class="period-label">
-
                     All Time
-
                 </span>
 
             </div>
 
-
             <div class="summary-grid">
-
-
-                <!-- TOTAL DEPOSITS -->
 
                 <article class="summary-card deposit-card">
 
@@ -429,9 +394,7 @@
 
                     <h3 id="totalDeposits"
                         class="financial-amount">
-
                         —
-
                     </h3>
 
                     <p>
@@ -443,9 +406,6 @@
                     </p>
 
                 </article>
-
-
-                <!-- TOTAL WITHDRAWALS -->
 
                 <article class="summary-card withdrawal-card">
 
@@ -463,9 +423,7 @@
 
                     <h3 id="totalWithdrawals"
                         class="financial-amount">
-
                         —
-
                     </h3>
 
                     <p>
@@ -477,9 +435,6 @@
                     </p>
 
                 </article>
-
-
-                <!-- NET CASH FLOW -->
 
                 <article class="summary-card cashflow-card">
 
@@ -497,17 +452,12 @@
 
                     <h3 id="netCashFlow"
                         class="financial-amount">
-
                         —
-
                     </h3>
 
                     <p>Deposits minus withdrawals</p>
 
                 </article>
-
-
-                <!-- TOTAL TRANSACTIONS -->
 
                 <article class="summary-card transaction-card">
 
@@ -533,9 +483,8 @@
 
         </section>
 
-
         <!-- ==================================
-             TRANSACTION FILTER SECTION
+             SEARCH AND FILTER
         =================================== -->
 
         <section class="panel filter-panel">
@@ -553,16 +502,13 @@
                     </h2>
 
                     <p>
-
                         Find transactions using your
                         preferred filters.
-
                     </p>
 
                 </div>
 
             </div>
-
 
             <form id="transactionFilterForm">
 
@@ -570,15 +516,10 @@
 
                     <div class="filter-grid">
 
-
-                        <!-- REFERENCE SEARCH -->
-
                         <div class="form-group search-group">
 
                             <label for="referenceSearch">
-
                                 Transaction Reference
-
                             </label>
 
                             <div class="search-input">
@@ -597,113 +538,78 @@
 
                         </div>
 
-
-                        <!-- ACCOUNT FILTER -->
-
                         <div class="form-group">
 
                             <label for="accountFilter">
-
                                 Account
-
                             </label>
 
                             <select id="accountFilter"
                                     name="accountId">
 
                                 <option value="">
-
                                     All Accounts
-
                                 </option>
 
                             </select>
 
                         </div>
 
-
-                        <!-- TRANSACTION TYPE -->
-
                         <div class="form-group">
 
                             <label for="typeFilter">
-
                                 Transaction Type
-
                             </label>
 
                             <select id="typeFilter"
                                     name="type">
 
                                 <option value="">
-
                                     All Transactions
-
                                 </option>
 
                                 <option value="DEPOSIT">
-
                                     Deposit
-
                                 </option>
 
                                 <option value="WITHDRAWAL">
-
                                     Withdrawal
-
                                 </option>
 
                             </select>
 
                         </div>
 
-
-                        <!-- DATE PRESET -->
-
                         <div class="form-group">
 
                             <label for="datePreset">
-
                                 Date Range
-
                             </label>
 
                             <select id="datePreset">
 
                                 <option value="all">
-
                                     All Time
-
                                 </option>
 
                                 <option value="today">
-
                                     Today
-
                                 </option>
 
                                 <option value="7d">
-
                                     Last 7 Days
-
                                 </option>
 
                                 <option value="30d">
-
                                     Last 30 Days
-
                                 </option>
 
                                 <option value="90d">
-
                                     Last 90 Days
-
                                 </option>
 
                                 <option value="custom">
-
                                     Custom Date Range
-
                                 </option>
 
                             </select>
@@ -712,9 +618,6 @@
 
                     </div>
 
-
-                    <!-- CUSTOM DATE RANGE -->
-
                     <div id="customDateFields"
                          class="custom-date-grid"
                          hidden>
@@ -722,9 +625,7 @@
                         <div class="form-group">
 
                             <label for="startDate">
-
                                 From Date
-
                             </label>
 
                             <input id="startDate"
@@ -736,9 +637,7 @@
                         <div class="form-group">
 
                             <label for="endDate">
-
                                 To Date
-
                             </label>
 
                             <input id="endDate"
@@ -748,9 +647,6 @@
                         </div>
 
                     </div>
-
-
-                    <!-- FILTER BUTTONS -->
 
                     <div class="filter-actions">
 
@@ -784,11 +680,9 @@
                  class="message"
                  role="status"
                  hidden>
-
             </div>
 
         </section>
-
 
         <!-- ==================================
              TRANSACTION HISTORY TABLE
@@ -813,11 +707,7 @@
 
                 <div class="page-size-control">
 
-                    <label for="pageSize">
-
-                        Show
-
-                    </label>
+                    <label for="pageSize">Show</label>
 
                     <select id="pageSize" disabled>
 
@@ -837,17 +727,10 @@
 
             </div>
 
-
-            <!-- ACTIVE FILTER LABELS -->
-
             <div id="activeFilters"
                  class="active-filters"
                  hidden>
-
             </div>
-
-
-            <!-- TABLE LOADING -->
 
             <div id="historyLoading"
                  class="history-loading"
@@ -860,9 +743,6 @@
 
             </div>
 
-
-            <!-- TRANSACTION TABLE -->
-
             <div id="transactionTableWrapper"
                  class="table-wrapper"
                  aria-busy="false">
@@ -870,9 +750,7 @@
                 <table class="transaction-table">
 
                     <caption class="sr-only">
-
                         Your transaction history
-
                     </caption>
 
                     <thead>
@@ -916,9 +794,6 @@
 
             </div>
 
-
-            <!-- EMPTY STATE -->
-
             <div id="emptyState"
                  class="empty-state"
                  hidden>
@@ -932,10 +807,8 @@
                 <h3>No Transactions Found</h3>
 
                 <p>
-
                     No transaction records match
                     your selected filters.
-
                 </p>
 
                 <button id="clearEmptyFiltersBtn"
@@ -948,7 +821,6 @@
 
             </div>
 
-
             <!-- PAGINATION -->
 
             <div id="pagination"
@@ -956,9 +828,7 @@
                  hidden>
 
                 <p id="paginationInfo">
-
                     Page 1 of 1
-
                 </p>
 
                 <div class="pagination-buttons">
@@ -986,9 +856,7 @@
                     <span id="currentPageNumber"
                           class="current-page"
                           aria-live="polite">
-
                         1
-
                     </span>
 
                     <button id="nextPageBtn"
@@ -1017,7 +885,6 @@
 
         </section>
 
-
         <!-- ==================================
              BANK STATEMENT SECTION
         =================================== -->
@@ -1037,19 +904,15 @@
                     </h2>
 
                     <p>
-
                         Generate your account-wise
                         financial statement.
-
                     </p>
 
                 </div>
 
             </div>
 
-
             <div class="statement-feature-grid">
-
 
                 <!-- VIEW STATEMENT -->
 
@@ -1064,10 +927,8 @@
                     <h3>View Statement</h3>
 
                     <p>
-
                         View your opening balance,
                         credits, debits and closing balance.
-
                     </p>
 
                     <button id="viewStatementBtn"
@@ -1083,7 +944,6 @@
 
                 </article>
 
-
                 <!-- DOWNLOAD STATEMENT -->
 
                 <article class="statement-feature">
@@ -1097,10 +957,9 @@
                     <h3>Download PDF</h3>
 
                     <p>
-
-                        Download a PDF statement
+                        Download a standard or
+                        password-protected PDF statement
                         for your personal records.
-
                     </p>
 
                     <button id="downloadStatementBtn"
@@ -1116,7 +975,6 @@
 
                 </article>
 
-
                 <!-- EMAIL STATEMENT -->
 
                 <article class="statement-feature">
@@ -1130,10 +988,9 @@
                     <h3>Email Statement</h3>
 
                     <p>
-
                         Receive a password-protected PDF
-                        at your registered email address.
-
+                        at your registered email address
+                        after OTP verification.
                     </p>
 
                     <button id="emailStatementBtn"
@@ -1143,14 +1000,13 @@
 
                         <i class="fa-solid fa-paper-plane"></i>
 
-                        Send to Gmail
+                        Send to Registered Email
 
                     </button>
 
                 </article>
 
             </div>
-
 
             <div class="security-notice">
 
@@ -1161,19 +1017,16 @@
                     <strong>Statement Security</strong>
 
                     <p>
-
                         Statements are restricted to your own
-                        accounts. Additional verification
-                        will be required before sending a
-                        statement by email.
-
+                        accounts. Additional OTP verification
+                        is required before sending a statement
+                        by email.
                     </p>
 
                     <p>
-
-                        Statement services are currently
-                        under development.
-
+                        Password-protected statements use
+                        AES-256 encryption. Your PDF password
+                        will not be included in the email.
                     </p>
 
                 </div>
@@ -1182,23 +1035,18 @@
 
         </section>
 
-
         <!-- FOOTER -->
 
         <footer class="main-footer">
 
             <p>
-
                 &copy; 2026 NEXA BANK.
                 Educational Banking Simulation.
-
             </p>
 
             <p>
-
                 No real money or banking services
                 are involved.
-
             </p>
 
         </footer>
@@ -1206,7 +1054,6 @@
     </main>
 
 </div>
-
 
 <!-- ==========================================
      TRANSACTION DETAILS DIALOG
@@ -1221,9 +1068,7 @@
         <div>
 
             <h2 id="transactionDetailsTitle">
-
                 Transaction Details
-
             </h2>
 
             <p>Complete transaction information</p>
@@ -1241,7 +1086,6 @@
 
     </div>
 
-
     <div id="detailsLoading"
          class="details-loading"
          role="status"
@@ -1253,14 +1097,11 @@
 
     </div>
 
-
     <div id="detailsMessage"
          class="message"
          role="status"
          hidden>
-
     </div>
-
 
     <div id="transactionDetailsContent" hidden>
 
@@ -1277,20 +1118,15 @@
 
             <h2 id="detailAmount"
                 class="financial-amount">
-
                 —
-
             </h2>
 
             <span id="detailStatus"
                   class="status-badge">
-
                 —
-
             </span>
 
         </div>
-
 
         <div class="receipt-details">
 
@@ -1324,9 +1160,7 @@
 
                 <strong id="detailPreviousBalance"
                         class="financial-amount">
-
                     —
-
                 </strong>
 
             </div>
@@ -1337,9 +1171,7 @@
 
                 <strong id="detailUpdatedBalance"
                         class="financial-amount">
-
                     —
-
                 </strong>
 
             </div>
@@ -1361,7 +1193,6 @@
             </div>
 
         </div>
-
 
         <div class="modal-actions">
 
@@ -1390,7 +1221,6 @@
 
 </dialog>
 
-
 <!-- ==========================================
      BANK STATEMENT REQUEST DIALOG
 =========================================== -->
@@ -1404,9 +1234,7 @@
         <div>
 
             <h2 id="statementDialogTitle">
-
                 Generate Bank Statement
-
             </h2>
 
             <p>Select your account and statement period.</p>
@@ -1424,76 +1252,59 @@
 
     </div>
 
-
-    <form id="statementForm">
+    <form id="statementForm"
+          method="dialog"
+          autocomplete="off">
 
         <fieldset id="statementFields" disabled>
 
             <div class="form-group">
 
                 <label for="statementAccount">
-
                     Select Account
-
                 </label>
 
                 <select id="statementAccount" required>
 
                     <option value="">
-
                         Choose Account
-
                     </option>
 
                 </select>
 
             </div>
 
-
             <div class="form-group">
 
                 <label for="statementPeriod">
-
                     Statement Period
-
                 </label>
 
                 <select id="statementPeriod" required>
 
                     <option value="7d">
-
                         Last 7 Days
-
                     </option>
 
                     <option value="30d" selected>
-
                         Last 30 Days
-
                     </option>
 
                     <option value="90d">
-
                         Last 90 Days
-
                     </option>
 
                     <option value="365d">
-
                         Last 365 Days
-
                     </option>
 
                     <option value="custom">
-
                         Custom Date Range
-
                     </option>
 
                 </select>
 
             </div>
-
 
             <div id="statementCustomDates"
                  class="custom-date-grid"
@@ -1502,9 +1313,7 @@
                 <div class="form-group">
 
                     <label for="statementStartDate">
-
                         From Date
-
                     </label>
 
                     <input id="statementStartDate"
@@ -1516,9 +1325,7 @@
                 <div class="form-group">
 
                     <label for="statementEndDate">
-
                         To Date
-
                     </label>
 
                     <input id="statementEndDate"
@@ -1529,39 +1336,78 @@
 
             </div>
 
-
             <div class="form-group">
 
                 <label for="statementAction">
-
                     Statement Delivery Method
-
                 </label>
 
                 <select id="statementAction" required>
 
                     <option value="view">
-
                         View Statement
-
                     </option>
 
                     <option value="download">
+                        Download Standard PDF
+                    </option>
 
-                        Download PDF
-
+                    <option value="protected-download">
+                        Download Password-Protected PDF
                     </option>
 
                     <option value="email">
-
                         Send to Registered Email
-
                     </option>
 
                 </select>
 
             </div>
 
+            <!-- NORMAL DOWNLOAD NOTICE -->
+
+            <div id="statementDownloadNotice"
+                 class="security-notice"
+                 hidden>
+
+                <i class="fa-solid fa-circle-exclamation"></i>
+
+                <div>
+
+                    <strong>Unencrypted PDF</strong>
+
+                    <p>
+                        A standard PDF can be opened without
+                        a password. Store it securely or choose
+                        password-protected download.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- PROTECTED DOWNLOAD NOTICE -->
+
+            <div id="statementProtectedNotice"
+                 class="security-notice"
+                 hidden>
+
+                <i class="fa-solid fa-file-shield"></i>
+
+                <div>
+
+                    <strong>Password-Protected PDF</strong>
+
+                    <p>
+                        You will create a password before
+                        downloading your encrypted statement.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- EMAIL SECURITY NOTICE -->
 
             <div id="statementEmailNotice"
                  class="security-notice"
@@ -1574,44 +1420,52 @@
                     <strong>Verified Email Required</strong>
 
                     <p>
+                        A security OTP will be sent to your
+                        registered and verified email address.
+                    </p>
 
-                        Your statement will only be sent
-                        to your registered and verified
-                        email address.
-
+                    <p>
+                        After successful verification, your
+                        password-protected statement will
+                        be submitted by email.
                     </p>
 
                 </div>
 
             </div>
 
-
             <div class="security-notice">
 
                 <i class="fa-solid fa-circle-info"></i>
 
                 <p>
-
-                    Maximum statement period:
-                    366 days.
-
-                    Maximum transactions:
-                    5,000 per statement.
-
+                    Maximum statement period: 366 days.
+                    Maximum transactions: 5,000 per statement.
                 </p>
 
             </div>
 
         </fieldset>
 
+        <div id="statementLoading"
+             class="statement-loading"
+             role="status"
+             hidden>
+
+            <div class="loader-spinner"></div>
+
+            <p id="statementLoadingText">
+                Preparing your statement...
+            </p>
+
+        </div>
 
         <div id="statementMessage"
              class="message"
              role="status"
+             aria-live="polite"
              hidden>
-
         </div>
-
 
         <div class="modal-actions">
 
@@ -1640,7 +1494,6 @@
 
 </dialog>
 
-
 <!-- ==========================================
      STATEMENT PREVIEW DIALOG
 =========================================== -->
@@ -1652,9 +1505,7 @@
     <div class="modal-header">
 
         <h2 id="statementPreviewTitle">
-
             Account Statement
-
         </h2>
 
         <button id="closeStatementPreviewBtn"
@@ -1668,14 +1519,22 @@
 
     </div>
 
-
     <div id="statementPreviewMessage"
          class="message"
          role="status"
          hidden>
-
     </div>
 
+    <div id="statementPreviewLoading"
+         class="statement-loading"
+         role="status"
+         hidden>
+
+        <div class="loader-spinner"></div>
+
+        <p>Loading account statement...</p>
+
+    </div>
 
     <div id="statementPreviewContent" hidden>
 
@@ -1688,7 +1547,6 @@
             <p>Account Statement</p>
 
         </div>
-
 
         <div class="receipt-details">
 
@@ -1734,7 +1592,6 @@
 
         </div>
 
-
         <div class="statement-summary-grid">
 
             <article>
@@ -1743,9 +1600,7 @@
 
                 <strong id="previewOpeningBalance"
                         class="financial-amount">
-
                     —
-
                 </strong>
 
             </article>
@@ -1756,9 +1611,7 @@
 
                 <strong id="previewTotalCredits"
                         class="financial-amount amount-positive">
-
                     —
-
                 </strong>
 
             </article>
@@ -1769,9 +1622,7 @@
 
                 <strong id="previewTotalDebits"
                         class="financial-amount amount-negative">
-
                     —
-
                 </strong>
 
             </article>
@@ -1782,24 +1633,19 @@
 
                 <strong id="previewClosingBalance"
                         class="financial-amount">
-
                     —
-
                 </strong>
 
             </article>
 
         </div>
 
-
         <div class="table-wrapper">
 
             <table class="statement-table">
 
                 <caption class="sr-only">
-
                     Account statement transaction records
-
                 </caption>
 
                 <thead>
@@ -1828,10 +1674,8 @@
 
         </div>
 
-
         <p id="previewGeneratedAt"
            class="statement-generated-date">
-
         </p>
 
         <p class="statement-disclaimer">
@@ -1842,6 +1686,13 @@
 
         </p>
 
+        <p class="statement-disclaimer">
+
+            Downloads and email requests generate a new
+            statement using the selected account and period.
+            Recent account activity may change the result.
+
+        </p>
 
         <div class="modal-actions">
 
@@ -1856,6 +1707,17 @@
 
             </button>
 
+            <button id="previewProtectedDownloadBtn"
+                    class="secondary-button"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-file-shield"></i>
+
+                Protected PDF
+
+            </button>
+
             <button id="previewEmailBtn"
                     class="secondary-button"
                     type="button"
@@ -1863,7 +1725,7 @@
 
                 <i class="fa-solid fa-envelope"></i>
 
-                Send to Gmail
+                Send to Registered Email
 
             </button>
 
@@ -1873,6 +1735,870 @@
 
 </dialog>
 
+<!-- ==========================================
+     PASSWORD-PROTECTED DOWNLOAD DIALOG
+=========================================== -->
+
+<dialog id="statementPasswordDialog"
+        class="modal statement-password-modal"
+        aria-labelledby="statementPasswordTitle">
+
+    <div class="modal-header">
+
+        <div>
+
+            <h2 id="statementPasswordTitle">
+                Protect Your Statement
+            </h2>
+
+            <p>Create a password for your PDF.</p>
+
+        </div>
+
+        <button id="closePasswordDialogBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close password dialog">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+    <div class="statement-security-hero">
+
+        <div class="statement-security-icon">
+
+            <i class="fa-solid fa-file-shield"></i>
+
+        </div>
+
+        <h3>AES-256 PDF Encryption</h3>
+
+        <p>
+            Protect your financial statement with
+            a strong, unique password.
+        </p>
+
+    </div>
+
+    <form id="statementPasswordForm"
+          method="dialog"
+          autocomplete="off">
+
+        <fieldset id="statementPasswordFields" disabled>
+
+            <div class="form-group">
+
+                <label for="statementPdfPassword">
+                    PDF Password
+                </label>
+
+                <div class="password-input-wrapper">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    <input id="statementPdfPassword"
+                           type="password"
+                           minlength="12"
+                           maxlength="64"
+                           autocomplete="new-password"
+                           autocapitalize="off"
+                           spellcheck="false"
+                           aria-describedby="downloadPasswordRequirements"
+                           placeholder="Create PDF password"
+                           required>
+
+                    <button id="toggleStatementPasswordBtn"
+                            class="password-toggle"
+                            type="button"
+                            aria-label="Show PDF password"
+                            aria-pressed="false">
+
+                        <i class="fa-solid fa-eye"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="statementConfirmPassword">
+                    Confirm PDF Password
+                </label>
+
+                <div class="password-input-wrapper">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    <input id="statementConfirmPassword"
+                           type="password"
+                           minlength="12"
+                           maxlength="64"
+                           autocomplete="new-password"
+                           autocapitalize="off"
+                           spellcheck="false"
+                           placeholder="Confirm PDF password"
+                           required>
+
+                    <button id="toggleStatementConfirmPasswordBtn"
+                            class="password-toggle"
+                            type="button"
+                            aria-label="Show confirmation password"
+                            aria-pressed="false">
+
+                        <i class="fa-solid fa-eye"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="downloadPasswordRequirements"
+                 class="password-requirements">
+
+                <h4>Password Requirements</h4>
+
+                <ul>
+
+                    <li id="downloadPasswordLength">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        12 to 64 characters
+
+                    </li>
+
+                    <li id="downloadPasswordUppercase">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        At least one uppercase letter
+
+                    </li>
+
+                    <li id="downloadPasswordLowercase">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        At least one lowercase letter
+
+                    </li>
+
+                    <li id="downloadPasswordNumber">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        At least one number
+
+                    </li>
+
+                    <li id="downloadPasswordSpecial">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        At least one special character
+
+                    </li>
+
+                    <li id="downloadPasswordCharacters">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        Printable ASCII characters only,
+                        without spaces
+
+                    </li>
+
+                    <li id="downloadPasswordMatch">
+
+                        <i class="fa-solid fa-circle"></i>
+
+                        Both passwords must match
+
+                    </li>
+
+                </ul>
+
+            </div>
+
+            <div class="security-notice">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>
+
+                    <strong>Keep Your Password Safe</strong>
+
+                    <p>
+                        Do not reuse your banking credentials.
+                        Your PDF password cannot be recovered
+                        through this application.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </fieldset>
+
+        <div id="passwordDownloadLoading"
+             class="statement-loading"
+             role="status"
+             hidden>
+
+            <div class="loader-spinner"></div>
+
+            <p>Generating encrypted PDF...</p>
+
+        </div>
+
+        <div id="statementPasswordMessage"
+             class="message"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button id="cancelPasswordDownloadBtn"
+                    class="secondary-button"
+                    type="button">
+
+                Cancel
+
+            </button>
+
+            <button id="confirmProtectedDownloadBtn"
+                    class="primary-button"
+                    type="submit"
+                    disabled>
+
+                <i class="fa-solid fa-file-arrow-down"></i>
+
+                Download Protected PDF
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+<!-- ==========================================
+     STATEMENT OTP SECURITY DIALOG
+=========================================== -->
+
+<dialog id="statementOtpDialog"
+        class="modal statement-otp-modal"
+        aria-labelledby="statementOtpTitle">
+
+    <div class="modal-header">
+
+        <div>
+
+            <h2 id="statementOtpTitle">
+                Security Verification
+            </h2>
+
+            <p>NEXA BANK Statement Authorization</p>
+
+        </div>
+
+        <button id="closeStatementOtpBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close security verification">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+    <div class="statement-security-hero">
+
+        <div class="statement-security-icon">
+
+            <i class="fa-solid fa-shield-halved"></i>
+
+        </div>
+
+        <h3>Verify Your Identity</h3>
+
+        <p>
+            Verify your statement email request
+            using the OTP sent to your registered email.
+        </p>
+
+    </div>
+
+    <!-- VERIFIED EMAIL -->
+
+    <div class="otp-email-card">
+
+        <div class="otp-email-icon">
+
+            <i class="fa-solid fa-envelope-circle-check"></i>
+
+        </div>
+
+        <div>
+
+            <span>Registered Email Address</span>
+
+            <strong id="statementOtpEmail">—</strong>
+
+        </div>
+
+    </div>
+
+    <!-- REQUEST INFORMATION -->
+
+    <div class="otp-request-summary">
+
+        <div class="receipt-row">
+
+            <span>Account</span>
+
+            <strong id="otpStatementAccount">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>Statement Period</span>
+
+            <strong id="otpStatementPeriod">—</strong>
+
+        </div>
+
+    </div>
+
+    <!-- OTP FORM -->
+
+    <form id="statementOtpForm"
+          method="dialog"
+          autocomplete="off">
+
+        <fieldset id="statementOtpFields" disabled>
+
+            <div class="form-group">
+
+                <label for="statementOtpInput">
+                    Enter 6-digit Verification OTP
+                </label>
+
+                <input id="statementOtpInput"
+                       class="statement-otp-input"
+                       type="text"
+                       inputmode="numeric"
+                       autocomplete="one-time-code"
+                       autocapitalize="off"
+                       spellcheck="false"
+                       minlength="6"
+                       maxlength="6"
+                       pattern="[0-9]{6}"
+                       aria-describedby="statementOtpHelp"
+                       placeholder="000000"
+                       required>
+
+                <small id="statementOtpHelp">
+
+                    Enter the verification code received
+                    in your registered email inbox.
+
+                </small>
+
+            </div>
+
+            <!-- OTP EXPIRY -->
+
+            <div class="otp-timer-card">
+
+                <div class="otp-timer-label">
+
+                    <i class="fa-solid fa-clock"></i>
+
+                    <span>OTP expires in</span>
+
+                </div>
+
+                <strong id="statementOtpTimer"
+                        class="otp-countdown">
+                    --:--
+                </strong>
+
+            </div>
+
+            <progress id="statementOtpProgress"
+                      class="otp-progress"
+                      value="0"
+                      max="300"
+                      aria-label="OTP validity remaining">
+            </progress>
+
+            <div id="statementOtpExpiredNotice"
+                 class="security-notice otp-expired-notice"
+                 role="status"
+                 hidden>
+
+                <i class="fa-solid fa-circle-exclamation"></i>
+
+                <div>
+
+                    <strong>Verification Code Expired</strong>
+
+                    <p>
+                        Request a new OTP to continue
+                        with your statement email.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- RESEND OTP -->
+
+            <div class="otp-resend-section">
+
+                <p>Didn't receive the verification code?</p>
+
+                <button id="resendStatementOtpBtn"
+                        class="secondary-button otp-resend-button"
+                        type="button"
+                        disabled>
+
+                    <i class="fa-solid fa-rotate-right"></i>
+
+                    Resend OTP
+
+                </button>
+
+                <span id="statementResendTimer"
+                      class="resend-countdown">
+                </span>
+
+            </div>
+
+            <!-- PDF PASSWORD -->
+
+            <div class="statement-password-section">
+
+                <div class="security-section-heading">
+
+                    <i class="fa-solid fa-lock"></i>
+
+                    <div>
+
+                        <h3>Protect Your PDF Statement</h3>
+
+                        <p>
+                            Create a password to open
+                            your emailed PDF.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="statementEmailPassword">
+                        PDF Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input id="statementEmailPassword"
+                               type="password"
+                               minlength="12"
+                               maxlength="64"
+                               autocomplete="new-password"
+                               autocapitalize="off"
+                               spellcheck="false"
+                               aria-describedby="emailPasswordRequirements"
+                               placeholder="Create a strong password"
+                               required>
+
+                        <button id="toggleEmailPasswordBtn"
+                                class="password-toggle"
+                                type="button"
+                                aria-label="Show PDF password"
+                                aria-pressed="false">
+
+                            <i class="fa-solid fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="statementEmailConfirmPassword">
+                        Confirm PDF Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input id="statementEmailConfirmPassword"
+                               type="password"
+                               minlength="12"
+                               maxlength="64"
+                               autocomplete="new-password"
+                               autocapitalize="off"
+                               spellcheck="false"
+                               placeholder="Re-enter PDF password"
+                               required>
+
+                        <button id="toggleEmailConfirmPasswordBtn"
+                                class="password-toggle"
+                                type="button"
+                                aria-label="Show confirmation password"
+                                aria-pressed="false">
+
+                            <i class="fa-solid fa-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div id="emailPasswordRequirements"
+                     class="password-requirements">
+
+                    <h4>Password Requirements</h4>
+
+                    <ul>
+
+                        <li id="emailPasswordLength">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            12 to 64 characters
+
+                        </li>
+
+                        <li id="emailPasswordUppercase">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            At least one uppercase letter
+
+                        </li>
+
+                        <li id="emailPasswordLowercase">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            At least one lowercase letter
+
+                        </li>
+
+                        <li id="emailPasswordNumber">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            At least one number
+
+                        </li>
+
+                        <li id="emailPasswordSpecial">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            At least one special character
+
+                        </li>
+
+                        <li id="emailPasswordCharacters">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            Printable ASCII characters only,
+                            without spaces
+
+                        </li>
+
+                        <li id="emailPasswordMatch">
+
+                            <i class="fa-solid fa-circle"></i>
+
+                            Both passwords must match
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+            <!-- SECURITY WARNING -->
+
+            <div class="security-notice">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>
+
+                    <strong>Important Security Information</strong>
+
+                    <p>
+                        Your statement will only be submitted
+                        to your registered and verified email.
+                    </p>
+
+                    <p>
+                        Your PDF password will not be included
+                        in the email. Keep it safe.
+                    </p>
+
+                    <p>
+                        Never share your OTP or PDF password
+                        with anyone.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </fieldset>
+
+        <!-- OTP PROCESSING -->
+
+        <div id="statementOtpLoading"
+             class="statement-loading"
+             role="status"
+             hidden>
+
+            <div class="loader-spinner"></div>
+
+            <p id="statementOtpLoadingText">
+                Verifying your request...
+            </p>
+
+        </div>
+
+        <div id="statementOtpMessage"
+             class="message"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+        <!-- VERIFICATION BUTTONS -->
+
+        <div class="modal-actions">
+
+            <button id="cancelStatementOtpBtn"
+                    class="secondary-button"
+                    type="button">
+
+                Cancel
+
+            </button>
+
+            <button id="verifyStatementOtpBtn"
+                    class="primary-button"
+                    type="submit"
+                    disabled>
+
+                <i class="fa-solid fa-shield-check"></i>
+
+                Verify &amp; Send Statement
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+<!-- ==========================================
+     STATEMENT EMAIL DELIVERY RESULT
+=========================================== -->
+
+<dialog id="statementDeliveryDialog"
+        class="modal statement-delivery-modal"
+        aria-labelledby="statementDeliveryTitle">
+
+    <div class="modal-header">
+
+        <h2 id="statementDeliveryTitle">
+            Statement Email Result
+        </h2>
+
+        <button id="closeStatementDeliveryBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close delivery result">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+    <div class="statement-delivery-hero">
+
+        <div id="statementDeliveryIcon"
+             class="delivery-status-icon">
+
+            <i class="fa-solid fa-envelope"></i>
+
+        </div>
+
+        <h3 id="statementDeliveryHeading">
+            Statement Request Result
+        </h3>
+
+        <p id="statementDeliveryDescription"
+           role="status"
+           aria-live="polite">
+
+            Your statement email submission result
+            will appear here.
+
+        </p>
+
+    </div>
+
+    <div class="receipt-details">
+
+        <div class="receipt-row">
+
+            <span>Delivery Status</span>
+
+            <strong id="statementDeliveryStatus">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>Registered Email</span>
+
+            <strong id="statementDeliveryEmail">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>Statement Reference</span>
+
+            <strong id="statementDeliveryReference">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>Delivery Reference</span>
+
+            <strong id="statementMailReference">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>Submitted At</span>
+
+            <strong id="statementDeliveryTime">—</strong>
+
+        </div>
+
+        <div class="receipt-row">
+
+            <span>PDF Protection</span>
+
+            <strong id="statementDeliveryProtection">—</strong>
+
+        </div>
+
+    </div>
+
+    <div id="statementDeliveryNotice"
+         class="security-notice"
+         hidden>
+
+        <i class="fa-solid fa-circle-info"></i>
+
+        <div>
+
+            <strong>Check Your Email Inbox</strong>
+
+            <p>
+                Mail server acceptance does not guarantee
+                inbox delivery. Check your inbox and spam folder.
+            </p>
+
+            <p>
+                Use the password you selected to open
+                the encrypted PDF.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div id="statementDeliveryWarning"
+         class="security-notice"
+         hidden>
+
+        <i class="fa-solid fa-circle-exclamation"></i>
+
+        <div>
+
+            <strong>Delivery Could Not Be Confirmed</strong>
+
+            <p>
+                Check your inbox before making another request.
+                Do not repeatedly submit the same request.
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="modal-actions">
+
+        <button id="copyStatementMailReferenceBtn"
+                class="secondary-button"
+                type="button"
+                disabled>
+
+            <i class="fa-solid fa-copy"></i>
+
+            Copy Delivery Reference
+
+        </button>
+
+        <button id="doneStatementDeliveryBtn"
+                class="primary-button"
+                type="button">
+
+            <i class="fa-solid fa-check"></i>
+
+            Done
+
+        </button>
+
+    </div>
+
+</dialog>
 
 <!-- ==========================================
      LOGOUT CONFIRMATION DIALOG
@@ -1884,22 +2610,21 @@
 
     <div class="modal-header">
 
-        <h2 id="logoutTitle">Confirm Logout</h2>
+        <h2 id="logoutTitle">
+            Confirm Logout
+        </h2>
 
     </div>
 
     <p>
-
         Are you sure you want to securely
         log out of NEXA BANK?
-
     </p>
 
     <div id="logoutMessage"
          class="message"
          role="status"
          hidden>
-
     </div>
 
     <div class="modal-actions">
@@ -1926,7 +2651,6 @@
 
 </dialog>
 
-
 <!-- ==========================================
      SESSION EXPIRED DIALOG
 =========================================== -->
@@ -1942,16 +2666,12 @@
     </div>
 
     <h2 id="sessionExpiredTitle">
-
         Session Expired
-
     </h2>
 
     <p>
-
         Your banking session has expired.
         Please log in again to continue securely.
-
     </p>
 
     <a href="/login.html"
@@ -1963,7 +2683,6 @@
 
 </dialog>
 
-
 <!-- ==========================================
      TOAST NOTIFICATIONS
 =========================================== -->
@@ -1973,7 +2692,6 @@
      role="status"
      aria-live="polite"
      aria-atomic="false">
-
 </div>
 
 </body>
