@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -13,12 +12,12 @@
 
     <title>My Accounts | NEXA BANK</title>
 
-    <link rel="stylesheet" href="css/accounts.css">
+    <link rel="stylesheet" href="/css/accounts.css">
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
-    <script src="js/accounts.js" defer></script>
+    <script src="/js/accounts.js" defer></script>
 
 </head>
 
@@ -61,6 +60,8 @@
             </div>
 
 
+            <!-- Customer Profile -->
+
             <div class="sidebar-profile">
 
                 <div class="profile-avatar">
@@ -76,11 +77,16 @@
             </div>
 
 
-            <nav class="navigation">
+            <!-- Navigation -->
 
-                <span class="nav-heading">BANKING</span>
+            <nav class="navigation"
+                 aria-label="Banking navigation">
 
-                <a href="dashboard.html">
+                <span class="nav-heading">
+                    BANKING
+                </span>
+
+                <a href="/dashboard.html">
 
                     <i class="fa-solid fa-house"></i>
 
@@ -88,7 +94,7 @@
 
                 </a>
 
-                <a href="accounts.html"
+                <a href="/accounts.html"
                    class="active"
                    aria-current="page">
 
@@ -98,7 +104,27 @@
 
                 </a>
 
-                <button type="button" disabled>
+                <a href="/deposit.html"
+                   id="depositNavLink">
+
+                    <i class="fa-solid fa-circle-plus"></i>
+
+                    Deposit Money
+
+                </a>
+
+                <a href="/withdraw.html"
+                   id="withdrawNavLink">
+
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+
+                    Withdraw Money
+
+                </a>
+
+                <button type="button"
+                        data-feature="transfer"
+                        disabled>
 
                     <i class="fa-solid fa-arrow-right-arrow-left"></i>
 
@@ -106,7 +132,9 @@
 
                 </button>
 
-                <button type="button" disabled>
+                <button type="button"
+                        data-feature="transactions"
+                        disabled>
 
                     <i class="fa-solid fa-clock-rotate-left"></i>
 
@@ -114,7 +142,9 @@
 
                 </button>
 
-                <button type="button" disabled>
+                <button type="button"
+                        data-feature="cards"
+                        disabled>
 
                     <i class="fa-solid fa-credit-card"></i>
 
@@ -122,7 +152,9 @@
 
                 </button>
 
-                <button type="button" disabled>
+                <button type="button"
+                        data-feature="analytics"
+                        disabled>
 
                     <i class="fa-solid fa-chart-line"></i>
 
@@ -131,13 +163,54 @@
                 </button>
 
 
+                <!-- Customer Services -->
+
+                <span class="nav-heading">
+                    CUSTOMER SERVICES
+                </span>
+
+                <button type="button"
+                        data-feature="profile"
+                        disabled>
+
+                    <i class="fa-solid fa-user-gear"></i>
+
+                    My Profile
+
+                </button>
+
+                <button type="button"
+                        data-feature="support"
+                        disabled>
+
+                    <i class="fa-solid fa-headset"></i>
+
+                    Help &amp; Support
+
+                </button>
+
+                <button type="button"
+                        data-feature="settings"
+                        disabled>
+
+                    <i class="fa-solid fa-gear"></i>
+
+                    Settings
+
+                </button>
+
+
+                <!-- Administration -->
+
                 <div id="adminNavigation" hidden>
 
                     <span class="nav-heading">
                         ADMINISTRATION
                     </span>
 
-                    <button type="button" disabled>
+                    <button type="button"
+                            data-feature="admin"
+                            disabled>
 
                         <i class="fa-solid fa-user-shield"></i>
 
@@ -149,6 +222,8 @@
 
             </nav>
 
+
+            <!-- Sidebar Footer -->
 
             <div class="sidebar-footer">
 
@@ -174,6 +249,8 @@
 
         </aside>
 
+
+        <!-- Mobile Sidebar Overlay -->
 
         <div id="sidebarOverlay"
              class="sidebar-overlay"
@@ -207,7 +284,9 @@
 
                         <h1>My Accounts</h1>
 
-                        <p>Manage your NEXA BANK accounts</p>
+                        <p>
+                            Manage your NEXA BANK accounts
+                        </p>
 
                     </div>
 
@@ -251,8 +330,9 @@
                     </h2>
 
                     <p>
-                        Open and manage your digital
-                        bank accounts securely.
+                        Open and manage your digital bank
+                        accounts, deposit money and withdraw
+                        available funds securely.
                     </p>
 
                     <button id="openCreateAccountBtn"
@@ -283,6 +363,8 @@
                      aria-label="Account summary">
 
 
+                <!-- Total Balance -->
+
                 <article class="summary-card">
 
                     <div class="summary-icon purple">
@@ -295,10 +377,14 @@
 
                     <h2 id="totalBalance">--</h2>
 
-                    <span>Combined account balance</span>
+                    <span>
+                        Combined account balance
+                    </span>
 
                 </article>
 
+
+                <!-- Total Accounts -->
 
                 <article class="summary-card">
 
@@ -312,10 +398,14 @@
 
                     <h2 id="totalAccounts">--</h2>
 
-                    <span>Registered bank accounts</span>
+                    <span>
+                        Registered bank accounts
+                    </span>
 
                 </article>
 
+
+                <!-- Active Accounts -->
 
                 <article class="summary-card">
 
@@ -329,10 +419,14 @@
 
                     <h2 id="activeAccounts">--</h2>
 
-                    <span>Available for banking</span>
+                    <span>
+                        Available for banking
+                    </span>
 
                 </article>
 
+
+                <!-- Frozen Accounts -->
 
                 <article class="summary-card">
 
@@ -346,7 +440,9 @@
 
                     <h2 id="frozenAccounts">--</h2>
 
-                    <span>Transactions restricted</span>
+                    <span>
+                        Transactions restricted
+                    </span>
 
                 </article>
 
@@ -364,7 +460,8 @@
                         <h2>Your Bank Accounts</h2>
 
                         <p>
-                            View and manage your registered accounts.
+                            View balances, manage accounts
+                            and perform banking transactions.
                         </p>
 
                     </div>
@@ -439,6 +536,30 @@
             </section>
 
 
+            <!-- Transaction Information -->
+
+            <section class="security-notice">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <div>
+
+                    <h3>Account Transactions</h3>
+
+                    <p>
+                        Deposit and withdrawal services
+                        are available for eligible active
+                        accounts. Withdrawals cannot exceed
+                        the available account balance.
+                        Frozen and closed accounts cannot
+                        perform transactions.
+                    </p>
+
+                </div>
+
+            </section>
+
+
             <!-- Security Information -->
 
             <section class="security-notice">
@@ -460,6 +581,8 @@
             </section>
 
 
+            <!-- Footer -->
+
             <footer class="page-footer">
 
                 <p>
@@ -478,11 +601,16 @@
     </div>
 
 
-    <!-- Account Card Template -->
+    <!-- ==========================================
+         ACCOUNT CARD TEMPLATE
+         ========================================== -->
 
     <template id="accountCardTemplate">
 
         <article class="bank-account-card">
+
+
+            <!-- Account Card Header -->
 
             <div class="account-card-header">
 
@@ -501,10 +629,14 @@
             </div>
 
 
+            <!-- Account Type -->
+
             <p data-field="accountType"
                class="account-type">
             </p>
 
+
+            <!-- Account Balance -->
 
             <div class="account-balance">
 
@@ -515,6 +647,8 @@
             </div>
 
 
+            <!-- Masked Account Number -->
+
             <div class="account-number">
 
                 <span>Account Number</span>
@@ -524,13 +658,16 @@
             </div>
 
 
+            <!-- Account Information -->
+
             <div class="account-information">
 
                 <div>
 
                     <span>Account Holder</span>
 
-                    <strong data-field="holderName"></strong>
+                    <strong data-field="holderName">
+                    </strong>
 
                 </div>
 
@@ -538,14 +675,20 @@
 
                     <span>Demo IFSC Code</span>
 
-                    <strong data-field="ifscCode"></strong>
+                    <strong data-field="ifscCode">
+                    </strong>
 
                 </div>
 
             </div>
 
 
+            <!-- Account Actions -->
+
             <div class="account-actions">
+
+
+                <!-- Account Details -->
 
                 <button type="button"
                         data-action="details">
@@ -556,7 +699,13 @@
 
                 </button>
 
-                <button type="button" disabled>
+
+                <!-- Account Deposit -->
+
+                <button type="button"
+                        data-action="deposit"
+                        aria-label="Deposit money into this account"
+                        disabled>
 
                     <i class="fa-solid fa-plus"></i>
 
@@ -564,7 +713,13 @@
 
                 </button>
 
-                <button type="button" disabled>
+
+                <!-- Account Withdrawal -->
+
+                <button type="button"
+                        data-action="withdraw"
+                        aria-label="Withdraw money from this account"
+                        disabled>
 
                     <i class="fa-solid fa-arrow-up"></i>
 
@@ -574,12 +729,41 @@
 
             </div>
 
+
+            <!-- Future Transaction History -->
+
+            <div class="account-actions">
+
+                <button type="button"
+                        data-action="transactions"
+                        title="Full transaction history is coming soon"
+                        disabled>
+
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+
+                    Transaction History
+
+                </button>
+
+            </div>
+
+
+            <!-- Account Transaction Restriction -->
+
+            <p data-field="transactionRestriction"
+               class="message warning"
+               role="status"
+               hidden>
+            </p>
+
         </article>
 
     </template>
 
 
-    <!-- Create Account Dialog -->
+    <!-- ==========================================
+         CREATE ACCOUNT DIALOG
+         ========================================== -->
 
     <dialog id="createAccountDialog"
             class="modal"
@@ -603,7 +787,10 @@
         </div>
 
 
-        <form id="createAccountForm" method="post">
+        <!-- Create Account Form -->
+
+        <form id="createAccountForm"
+              method="post">
 
             <p class="modal-description">
 
@@ -613,10 +800,14 @@
             </p>
 
 
+            <!-- Account Type Selection -->
+
             <fieldset class="account-type-options">
 
                 <legend>Select Account Type</legend>
 
+
+                <!-- Savings Account -->
 
                 <label class="account-option">
 
@@ -640,12 +831,16 @@
                             and everyday banking.
                         </p>
 
-                        <span>Opening Balance: ₹0.00</span>
+                        <span>
+                            Opening Balance: ₹0.00
+                        </span>
 
                     </div>
 
                 </label>
 
+
+                <!-- Current Account -->
 
                 <label class="account-option">
 
@@ -669,7 +864,9 @@
                             banking transactions.
                         </p>
 
-                        <span>Opening Balance: ₹0.00</span>
+                        <span>
+                            Opening Balance: ₹0.00
+                        </span>
 
                     </div>
 
@@ -677,6 +874,8 @@
 
             </fieldset>
 
+
+            <!-- Account Creation Notice -->
 
             <div class="account-notice">
 
@@ -689,6 +888,8 @@
 
             </div>
 
+
+            <!-- Terms and Conditions -->
 
             <label class="terms-checkbox">
 
@@ -707,6 +908,8 @@
             </label>
 
 
+            <!-- Account Creation Message -->
+
             <div id="createAccountMessage"
                  class="message"
                  role="status"
@@ -714,6 +917,8 @@
                  hidden>
             </div>
 
+
+            <!-- Account Creation Actions -->
 
             <div class="modal-actions">
 
@@ -743,7 +948,9 @@
     </dialog>
 
 
-    <!-- Account Details Dialog -->
+    <!-- ==========================================
+         ACCOUNT DETAILS DIALOG
+         ========================================== -->
 
     <dialog id="accountDetailsDialog"
             class="modal"
@@ -767,6 +974,8 @@
         </div>
 
 
+        <!-- Account Details -->
+
         <dl class="details-list">
 
             <dt>Account Holder</dt>
@@ -789,7 +998,7 @@
             <dd id="detailIfscCode">--</dd>
 
 
-            <dt>Available Balance</dt>
+            <dt>Account Balance</dt>
 
             <dd id="detailBalance">--</dd>
 
@@ -805,6 +1014,47 @@
 
         </dl>
 
+
+        <!-- Transaction Availability -->
+
+        <div id="detailTransactionMessage"
+             class="message"
+             role="status"
+             aria-live="polite"
+             hidden>
+        </div>
+
+
+        <!-- Account Transaction Actions -->
+
+        <div class="modal-actions">
+
+            <button id="detailDepositBtn"
+                    class="primary-btn"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-circle-plus"></i>
+
+                Deposit Money
+
+            </button>
+
+            <button id="detailWithdrawBtn"
+                    class="secondary-btn"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-money-bill-transfer"></i>
+
+                Withdraw Money
+
+            </button>
+
+        </div>
+
+
+        <!-- Account Details Actions -->
 
         <div class="modal-actions">
 
@@ -832,7 +1082,9 @@
     </dialog>
 
 
-    <!-- Logout Confirmation -->
+    <!-- ==========================================
+         LOGOUT CONFIRMATION DIALOG
+         ========================================== -->
 
     <dialog id="logoutDialog"
             class="modal"
@@ -842,7 +1094,9 @@
 
             <i class="fa-solid fa-shield-halved"></i>
 
-            <h2 id="logoutTitle">Secure Logout</h2>
+            <h2 id="logoutTitle">
+                Secure Logout
+            </h2>
 
             <p>
                 Are you sure you want to end
