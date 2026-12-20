@@ -7,6 +7,11 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/* ==========================================
+   NEXA BANK - TRANSACTION ENTITY
+   DEPOSIT, WITHDRAWAL AND MONEY TRANSFER
+========================================== */
+
 @Entity
 @Table(
     name = "transactions",
@@ -17,7 +22,10 @@ import java.util.Objects;
         ),
         @UniqueConstraint(
             name = "uk_transaction_idempotency",
-            columnNames = {"account_id", "idempotency_key"}
+            columnNames = {
+                "account_id",
+                "idempotency_key"
+            }
         )
     },
     indexes = {
@@ -37,34 +45,76 @@ import java.util.Objects;
 )
 public class Transaction {
 
-    // ==============================
-    // ENUMS
-    // ==============================
+    // ==========================================
+    // 1. TRANSACTION TYPES
+    // ==========================================
 
     public enum TransactionType {
+
         DEPOSIT,
-        WITHDRAWAL
+
+        WITHDRAWAL,
+
+        TRANSFER_IN,
+
+        TRANSFER_OUT;
+
+        public boolean isCredit() {
+
+            return this == DEPOSIT
+                    || this == TRANSFER_IN;
+        }
+
+        public boolean isDebit() {
+
+            return this == WITHDRAWAL
+                    || this == TRANSFER_OUT;
+        }
+
+        public boolean isTransfer() {
+
+            return this == TRANSFER_IN
+                    || this == TRANSFER_OUT;
+        }
     }
 
+    // ==========================================
+    // 2. TRANSACTION STATUS
+    // ==========================================
+
     public enum TransactionStatus {
+
         COMPLETED
     }
 
-    // ==============================
-    // DATABASE FIELDS
-    // ==============================
+    // ==========================================
+    // 3. PRIMARY KEY
+    // ==========================================
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(
+        strategy = GenerationType.IDENTITY
+    )
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // ==========================================
+    // 4. BANK ACCOUNT RELATIONSHIP
+    // ==========================================
+
+    @ManyToOne(
+        fetch = FetchType.LAZY,
+        optional = false
+    )
     @JoinColumn(
         name = "account_id",
         nullable = false,
         updatable = false
     )
     private BankAccount account;
+
+    // ==========================================
+    // 5. UNIQUE TRANSACTION REFERENCE
+    // ==========================================
 
     @Column(
         name = "transaction_reference",
@@ -75,6 +125,10 @@ public class Transaction {
     )
     private String transactionReference;
 
+    // ==========================================
+    // 6. IDEMPOTENCY KEY
+    // ==========================================
+
     @Column(
         name = "idempotency_key",
         nullable = false,
@@ -83,6 +137,10 @@ public class Transaction {
     )
     private String idempotencyKey;
 
+    // ==========================================
+    // 7. TRANSACTION TYPE
+    // ==========================================
+
     @Enumerated(EnumType.STRING)
     @Column(
         name = "transaction_type",
@@ -90,6 +148,10 @@ public class Transaction {
         updatable = false
     )
     private TransactionType transactionType;
+
+    // ==========================================
+    // 8. TRANSACTION AMOUNT
+    // ==========================================
 
     @Column(
         name = "amount",
@@ -100,6 +162,10 @@ public class Transaction {
     )
     private BigDecimal amount;
 
+    // ==========================================
+    // 9. PREVIOUS ACCOUNT BALANCE
+    // ==========================================
+
     @Column(
         name = "previous_balance",
         nullable = false,
@@ -108,6 +174,10 @@ public class Transaction {
         updatable = false
     )
     private BigDecimal previousBalance;
+
+    // ==========================================
+    // 10. UPDATED ACCOUNT BALANCE
+    // ==========================================
 
     @Column(
         name = "updated_balance",
@@ -118,6 +188,10 @@ public class Transaction {
     )
     private BigDecimal updatedBalance;
 
+    // ==========================================
+    // 11. CURRENCY
+    // ==========================================
+
     @Column(
         name = "currency",
         nullable = false,
@@ -126,12 +200,20 @@ public class Transaction {
     )
     private String currency = "INR";
 
+    // ==========================================
+    // 12. TRANSACTION DESCRIPTION
+    // ==========================================
+
     @Column(
         name = "description",
         length = 255,
         updatable = false
     )
     private String description;
+
+    // ==========================================
+    // 13. TRANSACTION STATUS
+    // ==========================================
 
     @Enumerated(EnumType.STRING)
     @Column(
@@ -142,6 +224,10 @@ public class Transaction {
     private TransactionStatus transactionStatus =
             TransactionStatus.COMPLETED;
 
+    // ==========================================
+    // 14. TRANSACTION DATE AND TIME
+    // ==========================================
+
     @Column(
         name = "created_at",
         nullable = false,
@@ -149,31 +235,52 @@ public class Transaction {
     )
     private LocalDateTime createdAt;
 
-    // ==============================
-    // CONSTRUCTORS
-    // ==============================
+    // ==========================================
+    // 15. JPA CONSTRUCTOR
+    // ==========================================
 
     protected Transaction() {
     }
 
+    // ==========================================
+    // 16. TRANSACTION CONSTRUCTOR
+    // ==========================================
+
     public Transaction(
+
             BankAccount account,
+
             String transactionReference,
+
             String idempotencyKey,
+
             TransactionType transactionType,
+
             BigDecimal amount,
+
             BigDecimal previousBalance,
+
             BigDecimal updatedBalance,
+
             String description
+
     ) {
 
-        if (account == null || account.getId() == null) {
+        // Validate bank account
+
+        if (account == null
+                || account.getId() == null
+                || account.getId() <= 0) {
+
             throw new IllegalArgumentException(
                     "Valid bank account is required."
             );
         }
 
+        // Validate currency
+
         if (!"INR".equals(account.getCurrency())) {
+
             throw new IllegalArgumentException(
                     "Unsupported account currency."
             );
@@ -181,24 +288,43 @@ public class Transaction {
 
         this.account = account;
 
+        // Validate transaction reference
+
         this.transactionReference = validateText(
+
                 transactionReference,
+
                 50,
+
                 "Transaction reference"
         );
 
+        // Validate idempotency key
+
         this.idempotencyKey = validateText(
+
                 idempotencyKey,
+
                 64,
+
                 "Idempotency key"
         );
 
+        // Validate transaction type
+
         this.transactionType = Objects.requireNonNull(
+
                 transactionType,
+
                 "Transaction type is required."
         );
 
-        this.amount = validateMoney(amount, false);
+        // Validate financial values
+
+        this.amount = validateMoney(
+                amount,
+                false
+        );
 
         this.previousBalance = validateMoney(
                 previousBalance,
@@ -210,11 +336,14 @@ public class Transaction {
                 true
         );
 
+        // Validate description
+
         if (description != null) {
 
             description = description.trim();
 
             if (description.length() > 255) {
+
                 throw new IllegalArgumentException(
                         "Description is too long."
                 );
@@ -222,32 +351,46 @@ public class Transaction {
         }
 
         this.description = description;
+
         this.currency = "INR";
+
         this.transactionStatus =
                 TransactionStatus.COMPLETED;
 
+        // Verify transaction calculation
+
         validateBalanceConsistency();
 
-        if (account.getBalance().compareTo(
-                this.updatedBalance) != 0) {
+        // Verify actual account balance
+
+        if (account.getBalance() == null
+                || account.getBalance().compareTo(
+                    this.updatedBalance
+                ) != 0) {
 
             throw new IllegalArgumentException(
-                    "Transaction balance does not match account balance."
+                    "Transaction balance does not "
+                    + "match account balance."
             );
         }
     }
 
-    // ==============================
-    // VALIDATION
-    // ==============================
+    // ==========================================
+    // 17. TEXT VALIDATION
+    // ==========================================
 
     private static String validateText(
+
             String value,
+
             int maxLength,
+
             String fieldName
+
     ) {
 
         if (value == null || value.isBlank()) {
+
             throw new IllegalArgumentException(
                     fieldName + " is required."
             );
@@ -256,6 +399,7 @@ public class Transaction {
         value = value.trim();
 
         if (value.length() > maxLength) {
+
             throw new IllegalArgumentException(
                     fieldName + " is too long."
             );
@@ -264,48 +408,70 @@ public class Transaction {
         return value;
     }
 
+    // ==========================================
+    // 18. MONEY VALIDATION
+    // ==========================================
+
     private static BigDecimal validateMoney(
+
             BigDecimal value,
+
             boolean allowZero
+
     ) {
 
         if (value == null) {
+
             throw new IllegalArgumentException(
                     "Money value is required."
             );
         }
 
         if (value.signum() < 0) {
+
             throw new IllegalArgumentException(
-                    "Negative money value is not allowed."
+                    "Negative money value "
+                    + "is not allowed."
             );
         }
 
         if (!allowZero && value.signum() == 0) {
+
             throw new IllegalArgumentException(
-                    "Transaction amount must be greater than zero."
+                    "Transaction amount must "
+                    + "be greater than zero."
             );
         }
 
         if (value.scale() > 2) {
+
             throw new IllegalArgumentException(
-                    "Maximum two decimal places are allowed."
+                    "Maximum two decimal places "
+                    + "are allowed."
             );
         }
 
         BigDecimal normalized = value.setScale(
+
                 2,
+
                 RoundingMode.UNNECESSARY
         );
 
         if (normalized.precision() > 19) {
+
             throw new IllegalArgumentException(
-                    "Money value exceeds the supported limit."
+                    "Money value exceeds "
+                    + "the supported limit."
             );
         }
 
         return normalized;
     }
+
+    // ==========================================
+    // 19. BALANCE CONSISTENCY VALIDATION
+    // ==========================================
 
     private void validateBalanceConsistency() {
 
@@ -313,33 +479,55 @@ public class Transaction {
 
         switch (transactionType) {
 
-            case DEPOSIT -> expectedBalance =
-                    previousBalance.add(amount);
+            // CREDIT TRANSACTIONS
 
-            case WITHDRAWAL -> expectedBalance =
-                    previousBalance.subtract(amount);
+            case DEPOSIT, TRANSFER_IN ->
 
-            default -> throw new IllegalArgumentException(
-                    "Unsupported transaction type."
-            );
+                    expectedBalance =
+                            previousBalance.add(
+                                    amount
+                            );
+
+            // DEBIT TRANSACTIONS
+
+            case WITHDRAWAL, TRANSFER_OUT ->
+
+                    expectedBalance =
+                            previousBalance.subtract(
+                                    amount
+                            );
+
+            default ->
+
+                    throw new IllegalArgumentException(
+                            "Unsupported transaction type."
+                    );
         }
 
+        // Prevent negative account balance
+
         if (expectedBalance.signum() < 0) {
+
             throw new IllegalArgumentException(
                     "Insufficient account balance."
             );
         }
 
-        if (expectedBalance.compareTo(updatedBalance) != 0) {
+        // Verify calculated balance
+
+        if (expectedBalance.compareTo(
+                updatedBalance) != 0) {
+
             throw new IllegalArgumentException(
-                    "Transaction balance calculation is invalid."
+                    "Transaction balance "
+                    + "calculation is invalid."
             );
         }
     }
 
-    // ==============================
-    // ENTITY LIFECYCLE
-    // ==============================
+    // ==========================================
+    // 20. ENTITY LIFECYCLE
+    // ==========================================
 
     @PrePersist
     private void onCreate() {
@@ -347,81 +535,104 @@ public class Transaction {
         validateBalanceConsistency();
 
         if (createdAt == null) {
+
             createdAt = LocalDateTime.now();
         }
     }
+
+    // ==========================================
+    // 21. PREVENT TRANSACTION MODIFICATION
+    // ==========================================
 
     @PreUpdate
     private void preventUpdate() {
 
         throw new IllegalStateException(
-                "Completed transactions cannot be modified."
+                "Completed transactions "
+                + "cannot be modified."
         );
     }
+
+    // ==========================================
+    // 22. PREVENT TRANSACTION DELETION
+    // ==========================================
 
     @PreRemove
     private void preventDelete() {
 
         throw new IllegalStateException(
-                "Completed transactions cannot be deleted."
+                "Completed transactions "
+                + "cannot be deleted."
         );
     }
 
-    // ==============================
-    // GETTERS
-    // ==============================
+    // ==========================================
+    // 23. GETTER METHODS
+    // ==========================================
 
     public Long getId() {
+
         return id;
     }
 
     public BankAccount getAccount() {
+
         return account;
     }
 
     public String getTransactionReference() {
+
         return transactionReference;
     }
 
     public String getIdempotencyKey() {
+
         return idempotencyKey;
     }
 
     public TransactionType getTransactionType() {
+
         return transactionType;
     }
 
     public BigDecimal getAmount() {
+
         return amount;
     }
 
     public BigDecimal getPreviousBalance() {
+
         return previousBalance;
     }
 
     public BigDecimal getUpdatedBalance() {
+
         return updatedBalance;
     }
 
     public String getCurrency() {
+
         return currency;
     }
 
     public String getDescription() {
+
         return description;
     }
 
     public TransactionStatus getTransactionStatus() {
+
         return transactionStatus;
     }
 
     public LocalDateTime getCreatedAt() {
+
         return createdAt;
     }
 
-    // ==============================
-    // HELPER METHODS
-    // ==============================
+    // ==========================================
+    // 24. DEPOSIT HELPER
+    // ==========================================
 
     public boolean isDeposit() {
 
@@ -429,11 +640,69 @@ public class Transaction {
                 TransactionType.DEPOSIT;
     }
 
+    // ==========================================
+    // 25. WITHDRAWAL HELPER
+    // ==========================================
+
     public boolean isWithdrawal() {
 
         return transactionType ==
                 TransactionType.WITHDRAWAL;
     }
+
+    // ==========================================
+    // 26. INCOMING TRANSFER HELPER
+    // ==========================================
+
+    public boolean isTransferIn() {
+
+        return transactionType ==
+                TransactionType.TRANSFER_IN;
+    }
+
+    // ==========================================
+    // 27. OUTGOING TRANSFER HELPER
+    // ==========================================
+
+    public boolean isTransferOut() {
+
+        return transactionType ==
+                TransactionType.TRANSFER_OUT;
+    }
+
+    // ==========================================
+    // 28. CREDIT TRANSACTION HELPER
+    // ==========================================
+
+    public boolean isCredit() {
+
+        return transactionType != null
+                && transactionType.isCredit();
+    }
+
+    // ==========================================
+    // 29. DEBIT TRANSACTION HELPER
+    // ==========================================
+
+    public boolean isDebit() {
+
+        return transactionType != null
+                && transactionType.isDebit();
+    }
+
+    // ==========================================
+    // 30. MONEY TRANSFER HELPER
+    // ==========================================
+
+    public boolean isTransfer() {
+
+        return transactionType != null
+                && transactionType.isTransfer();
+    }
+
+    // ==========================================
+    // 31. COMPLETED TRANSACTION HELPER
+    // ==========================================
 
     public boolean isCompleted() {
 
