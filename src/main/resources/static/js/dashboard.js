@@ -3324,3 +3324,88 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ==========================================
    END OF NEXA BANK SECURE BANKING DASHBOARD
    ========================================== */
+/* ==========================================
+   NEXA BANK - TRANSACTION NAVIGATION
+   Phase 25.12.2
+   ========================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const transactionLinks = [
+        "transactionsNavLink",
+        "welcomeTransactionsLink",
+        "quickStatementLink",
+        "viewTransactionsLink"
+    ];
+
+    transactionLinks.forEach(id => {
+
+        const link = document.getElementById(id);
+
+        if (!link) return;
+
+        link.setAttribute("href", "/transactions.html");
+        link.removeAttribute("aria-disabled");
+        link.removeAttribute("tabindex");
+
+        link.addEventListener("click", async event => {
+
+            event.preventDefault();
+
+            try {
+
+                const response = await fetch("/api/user/me", {
+                    method: "GET",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    redirect: "error",
+                    headers: {
+                        Accept: "application/json"
+                    }
+                });
+
+                if (response.status === 401 ||
+                    response.status === 403) {
+
+                    window.location.replace("/login.html");
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Service unavailable");
+                }
+
+                const data = await response.json();
+
+                if (
+                    data.success === true &&
+                    data.authenticated === true &&
+                    data.user?.emailVerified === true &&
+                    data.user?.termsAccepted === true &&
+                    data.user?.accountStatus === "ACTIVE" &&
+                    ["USER", "ADMIN"].includes(data.user?.role)
+                ) {
+
+                    window.location.assign("/transactions.html");
+
+                } else {
+
+                    window.location.replace("/login.html");
+
+                }
+
+            } catch (error) {
+
+                console.error("Transaction navigation unavailable.");
+
+                alert(
+                    "Unable to open transactions. Please try again."
+                );
+
+            }
+
+        });
+
+    });
+
+});
