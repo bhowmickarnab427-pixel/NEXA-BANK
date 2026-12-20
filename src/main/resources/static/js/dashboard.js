@@ -3316,7 +3316,982 @@ document.addEventListener("DOMContentLoaded", () => {
 
         await refreshDashboard(false);
     }
+    /* ==========================================
+       38. MONEY TRANSFER DASHBOARD INTEGRATION
+       NEXA BANK - VERSION 5.0
+       ========================================== */
 
+    const TRANSFER_TYPES = Object.freeze({
+        DEPOSIT: {
+            credit: true,
+            label: "Deposit",
+            description: "Deposit Money",
+            icon: "fa-solid fa-arrow-down",
+            css: "deposit"
+        },
+
+        WITHDRAWAL: {
+            credit: false,
+            label: "Withdrawal",
+            description: "Withdrawal Money",
+            icon: "fa-solid fa-arrow-up",
+            css: "withdrawal"
+        },
+
+        TRANSFER_IN: {
+            credit: true,
+            label: "Money Received",
+            description: "Incoming Transfer",
+            icon: "fa-solid fa-arrow-down",
+            css: "transfer-in"
+        },
+
+        TRANSFER_OUT: {
+            credit: false,
+            label: "Money Sent",
+            description: "Outgoing Transfer",
+            icon: "fa-solid fa-paper-plane",
+            css: "transfer-out"
+        }
+    });
+
+    /* ==========================================
+       39. SIGNED MONEY UTILITIES
+       ========================================== */
+
+    function toSignedPaise(value) {
+
+        if (
+            typeof value !== "number" &&
+            typeof value !== "string"
+        ) {
+            return null;
+        }
+
+        const text = String(value).trim();
+
+        const negative = text.startsWith("-");
+
+        const amount = toPaise(
+            negative ? text.substring(1) : text
+        );
+
+        if (amount === null) {
+            return null;
+        }
+
+        return negative ? -amount : amount;
+    }
+
+    function formatSignedPaise(value) {
+
+        if (typeof value !== "bigint") {
+            return "--";
+        }
+
+        if (value < 0n) {
+            return "−" + formatPaise(-value);
+        }
+
+        return formatPaise(value);
+    }
+
+    /* ==========================================
+       40. TRANSFER FINANCIAL VALIDATION
+       ========================================== */
+
+    function validateTransferTotals(
+        deposits,
+        withdrawals,
+        transferIn,
+        transferOut,
+        credits,
+        debits,
+        netCashFlow
+    ) {
+
+        const values = [
+            deposits,
+            withdrawals,
+            transferIn,
+            transferOut,
+            credits,
+            debits
+        ].map(toPaise);
+
+        if (values.some(value => value === null)) {
+
+            throw new ApiError(
+                "Invalid transfer financial information."
+            );
+        }
+
+        const [
+            depositAmount,
+            withdrawalAmount,
+            incomingAmount,
+            outgoingAmount,
+            creditAmount,
+            debitAmount
+        ] = values;
+
+        const net = toSignedPaise(netCashFlow);
+
+        if (
+            depositAmount + incomingAmount !== creditAmount ||
+            withdrawalAmount + outgoingAmount !== debitAmount ||
+            net === null ||
+            creditAmount - debitAmount !== net
+        ) {
+
+            throw new ApiError(
+                "Inconsistent financial totals."
+            );
+        }
+
+        return {
+            deposits: depositAmount,
+            withdrawals: withdrawalAmount,
+            transferIn: incomingAmount,
+            transferOut: outgoingAmount,
+            credits: creditAmount,
+            debits: debitAmount,
+            netCashFlow: net
+        };
+    }
+
+    const originalValidateDashboard =
+        validateDashboard;
+
+    validateDashboard = function (data, period) {
+
+        const dashboard =
+            originalValidateDashboard(data, period);
+
+        const summary = dashboard.summary;
+
+        const monthly = validateTransferTotals(
+            summary.monthlyDeposits,
+            summary.monthlyWithdrawals,
+            summary.monthlyTransferIn,
+            summary.monthlyTransferOut,
+            summary.monthlyCredits,
+            summary.monthlyDebits,
+            summary.monthlyNetCashFlow
+        );
+
+        if (
+            monthly.deposits !== toPaise(summary.monthlyIncome) ||
+            monthly.withdrawals !== toPaise(summary.monthlyExpenses)
+        ) {
+
+            throw new ApiError(
+                "Invalid monthly financial summary."
+            );
+        }
+
+        if (dashboard.availability.analytics === true) {
+
+            const transferSummary =
+                dashboard.transferSummary;
+
+            if (
+                !transferSummary ||
+                transferSummary.currency !== "INR"
+            ) {
+
+                throw new ApiError(
+                    "Transfer analytics unavailable."
+                );
+            }
+
+            const totals = {
+                deposits: 0n,
+                withdrawals: 0n,
+                transferIn: 0n,
+                transferOut: 0n,
+                credits: 0n,
+                debits: 0n,
+                netCashFlow: 0n
+            };
+
+            for (const point of dashboard.cashFlow) {
+
+                const validated = validateTransferTotals(
+                    point.deposits,
+                    point.withdrawals,
+                    point.transferIn,
+                    point.transferOut,
+                    point.credits,
+                    point.debits,
+                    point.netCashFlow
+                );
+
+                for (const key of Object.keys(totals)) {
+                    totals[key] += validated[key];
+                }
+            }
+
+            if (
+                totals.transferIn !==
+                    toPaise(transferSummary.totalTransferIn) ||
+
+                totals.transferOut !==
+                    toPaise(transferSummary.totalTransferOut) ||
+
+                totals.credits !==
+                    toPaise(transferSummary.totalCredits) ||
+
+                totals.debits !==
+                    toPaise(transferSummary.totalDebits) ||
+
+                totals.netCashFlow !==
+                    toSignedPaise(transferSummary.netCashFlow) ||
+
+                totals.transferIn - totals.transferOut !==
+                    toSignedPaise(transferSummary.netTransfers)
+            ) {
+
+                throw new ApiError(
+                    "Inconsistent transfer analytics."
+                );
+            }
+        }
+
+        return dashboard;
+    };
+
+    /* ==========================================
+       41. MONTHLY TRANSFER SUMMARY
+       ========================================== */
+
+    const originalRenderFinancialSummary =
+        renderFinancialSummary;
+
+    renderFinancialSummary = function () {
+
+        originalRenderFinancialSummary();
+
+        const summary =
+            state.dashboard?.summary;
+
+        const fields = [
+            ["monthlyTransferIn", "monthlyTransferIn"],
+            ["monthlyTransferOut", "monthlyTransferOut"],
+            ["monthlyCredits", "monthlyCredits"],
+            ["monthlyDebits", "monthlyDebits"],
+            ["overviewTransferIn", "monthlyTransferIn"],
+            ["overviewTransferOut", "monthlyTransferOut"]
+        ];
+
+        fields.forEach(([id, key]) => {
+
+            setText(
+                id,
+
+                !state.balanceVisible
+                    ? "₹ ••••••"
+                    : formatCurrency(summary?.[key])
+            );
+        });
+
+        const comparisons = [
+            "transferInComparison",
+            "transferOutComparison",
+            "creditComparison",
+            "debitComparison"
+        ];
+
+        comparisons.forEach(id => {
+
+            setText(
+                id,
+
+                !state.balanceVisible
+                    ? "Hidden"
+                    : summary?.[id] ||
+                        "No comparison available"
+            );
+        });
+
+        const incoming = toPaise(
+            summary?.monthlyTransferIn
+        );
+
+        const outgoing = toPaise(
+            summary?.monthlyTransferOut
+        );
+
+        const netTransfers =
+            incoming !== null && outgoing !== null
+                ? incoming - outgoing
+                : null;
+
+        const netCashFlow = toSignedPaise(
+            summary?.monthlyNetCashFlow
+        );
+
+        renderSignedFinancialValue(
+            "overviewNetTransfers",
+            netTransfers
+        );
+
+        renderSignedFinancialValue(
+            "monthlyNetCashFlow",
+            netCashFlow
+        );
+    };
+
+    function renderSignedFinancialValue(id, amount) {
+
+        const element = $(id);
+
+        if (!element) return;
+
+        element.classList.remove(
+            "positive",
+            "negative",
+            "neutral"
+        );
+
+        if (!state.balanceVisible) {
+
+            element.textContent = "₹ ••••••";
+
+            element.classList.add("neutral");
+
+            return;
+        }
+
+        element.textContent =
+            formatSignedPaise(amount);
+
+        element.classList.add(
+
+            typeof amount !== "bigint"
+                ? "neutral"
+
+                : amount > 0n
+                    ? "positive"
+
+                    : amount < 0n
+                        ? "negative"
+                        : "neutral"
+        );
+    }
+
+    /* ==========================================
+       42. TRANSFER TRANSACTION VALIDATION
+       ========================================== */
+
+    function isValidDashboardTransaction(transaction) {
+
+        if (
+            !transaction ||
+            !Object.hasOwn(
+                TRANSFER_TYPES,
+                transaction.type
+            ) ||
+            transaction.status !== "COMPLETED"
+        ) {
+            return false;
+        }
+
+        const amount = toPaise(transaction.amount);
+
+        if (amount === null || amount <= 0n) {
+            return false;
+        }
+
+        const type =
+            TRANSFER_TYPES[transaction.type];
+
+        return (
+            transaction.credit === type.credit &&
+            transaction.debit === !type.credit &&
+            transaction.direction ===
+                (type.credit ? "CREDIT" : "DEBIT") &&
+
+            transaction.transfer ===
+                ["TRANSFER_IN", "TRANSFER_OUT"]
+                    .includes(transaction.type)
+        );
+    }
+
+    /* ==========================================
+       43. UPGRADED RECENT TRANSACTIONS
+       ========================================== */
+
+    renderTransactions = function (transactions = []) {
+
+        const table = $("transactionTableBody");
+
+        if (!table) return;
+
+        table.replaceChildren();
+
+        const available =
+            state.dashboard?.availability?.transactions === true;
+
+        const validTransactions =
+            Array.isArray(transactions) &&
+            transactions.every(isValidDashboardTransaction);
+
+        if (
+            !available ||
+            !validTransactions ||
+            transactions.length === 0
+        ) {
+
+            const row = createElement("tr");
+
+            const cell = createElement("td");
+
+            cell.colSpan = 4;
+
+            cell.appendChild(
+
+                createEmptyState(
+
+                    "fa-solid fa-receipt",
+
+                    !available
+                        ? "Transaction history unavailable."
+
+                        : !validTransactions
+                            ? "Transaction information could not be validated."
+                            : "No completed transactions available."
+                )
+            );
+
+            row.appendChild(cell);
+
+            table.appendChild(row);
+
+            return;
+        }
+
+        transactions.slice(0, 10).forEach(transaction => {
+
+            const type =
+                TRANSFER_TYPES[transaction.type];
+
+            const row = createElement("tr");
+
+            const descriptionCell =
+                createElement("td");
+
+            const info = createElement(
+                "div",
+                "transaction-info"
+            );
+
+            const iconBox = createElement(
+                "div",
+
+                "transaction-icon " +
+                (type.credit ? "green " : "red ") +
+                type.css
+            );
+
+            iconBox.appendChild(
+                createIcon(type.icon)
+            );
+
+            const details = createElement("div");
+
+            const accountType =
+
+                transaction.accountType === "SAVINGS"
+                    ? "Savings Account"
+
+                    : transaction.accountType === "CURRENT"
+                        ? "Current Account"
+                        : "Bank Account";
+
+            const maskedAccount =
+
+                typeof transaction.maskedAccountNumber === "string" &&
+                /^XXXX XXXX \d{4}$/.test(
+                    transaction.maskedAccountNumber
+                )
+
+                    ? transaction.maskedAccountNumber
+                    : "";
+
+            const category =
+
+                type.label +
+                " • " +
+                accountType +
+
+                (
+                    maskedAccount
+                        ? " • " + maskedAccount
+                        : ""
+                );
+
+            details.append(
+
+                createElement(
+                    "span",
+                    "transaction-name",
+                    transaction.description ||
+                        type.description
+                ),
+
+                createElement(
+                    "span",
+                    "transaction-category",
+                    category
+                )
+            );
+
+            info.append(iconBox, details);
+
+            descriptionCell.appendChild(info);
+
+            const dateCell = createElement(
+                "td",
+                "",
+                formatDate(transaction.createdAt)
+            );
+
+            dateCell.title =
+                formatDateTime(transaction.createdAt);
+
+            const formattedAmount =
+
+                !state.balanceVisible
+
+                    ? "₹ ••••••"
+
+                    : (type.credit ? "+" : "−") +
+                        formatCurrency(transaction.amount);
+
+            const amountCell = createElement(
+
+                "td",
+
+                type.credit
+                    ? "amount-credit"
+                    : "amount-debit",
+
+                formattedAmount
+            );
+
+            const statusCell = createElement("td");
+
+            statusCell.appendChild(
+
+                createElement(
+                    "span",
+                    "status-success",
+                    "Completed"
+                )
+            );
+
+            row.append(
+                descriptionCell,
+                dateCell,
+                amountCell,
+                statusCell
+            );
+
+            table.appendChild(row);
+        });
+    };
+
+    /* ==========================================
+       44. CHART LABEL INTEGRATION
+       ========================================== */
+
+    function updateDashboardChartLabels() {
+
+        const incomeDot = document.querySelector(
+            ".chart-legend .income-dot"
+        );
+
+        const expenseDot = document.querySelector(
+            ".chart-legend .expense-dot"
+        );
+
+        function updateLegend(dot, label) {
+
+            if (!dot?.parentElement) return;
+
+            const parent = dot.parentElement;
+
+            if (
+                parent.querySelectorAll(".legend-dot").length !== 1
+            ) {
+                return;
+            }
+
+            parent.replaceChildren(
+                dot,
+                document.createTextNode(" " + label)
+            );
+        }
+
+        updateLegend(incomeDot, "Total Credits");
+
+        updateLegend(expenseDot, "Total Debits");
+
+        const sections = [
+
+            [
+                "cashFlowChart",
+                "Deposits and incoming transfers versus withdrawals and outgoing transfers."
+            ],
+
+            [
+                "transactionTableBody",
+                "Your latest deposits, withdrawals and money transfers."
+            ],
+
+            [
+                "spendingChart",
+                "Deposits, withdrawals and transfers by transaction type."
+            ]
+        ];
+
+        sections.forEach(([id, message]) => {
+
+            const section = $(id)?.closest(
+                ".dashboard-card"
+            );
+
+            const subtitle = section?.querySelector(
+                ".section-header p"
+            );
+
+            if (subtitle) {
+                subtitle.textContent = message;
+            }
+        });
+    }
+
+    /* ==========================================
+       45. CASH FLOW CREDIT AND DEBIT CHART
+       ========================================== */
+
+    const originalRenderCashFlow =
+        renderCashFlow;
+
+    renderCashFlow = function (data = []) {
+
+        const upgradedData =
+
+            Array.isArray(data)
+
+                ? data.map(item => ({
+
+                    ...item,
+
+                    income: item?.credits,
+
+                    expenses: item?.debits
+                }))
+
+                : [];
+
+        originalRenderCashFlow(upgradedData);
+
+        const chart = state.cashFlowChart;
+
+        if (chart) {
+
+            chart.data.datasets[0].label =
+                "Total Credits";
+
+            chart.data.datasets[1].label =
+                "Total Debits";
+
+            chart.update("none");
+        }
+
+        updateDashboardChartLabels();
+    };
+
+    /* ==========================================
+       46. TRANSACTION BREAKDOWN CHART
+       ========================================== */
+
+    const BREAKDOWN_COLORS = Object.freeze({
+
+        "Deposits": "#8b5cf6",
+
+        "Withdrawals": "#3b82f6",
+
+        "Transfers In": "#22c55e",
+
+        "Transfers Out": "#ef4444"
+    });
+
+    renderSpendingChart = function (data = []) {
+
+        state.spendingChart?.destroy();
+
+        state.spendingChart = null;
+
+        $("spendingLegend")?.replaceChildren();
+
+        setHidden("spendingChart", true);
+
+        setHidden("spendingChartEmpty", false);
+
+        if (!state.balanceVisible) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Financial amounts are hidden."
+            );
+
+            return;
+        }
+
+        if (
+            state.dashboard?.availability?.analytics !== true
+        ) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Transaction breakdown unavailable."
+            );
+
+            return;
+        }
+
+        const canvas = $("spendingChart");
+
+        if (!chartAvailable() || !canvas) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Chart library could not be loaded."
+            );
+
+            return;
+        }
+
+        if (!Array.isArray(data) || !data.length) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "No transactions in this period."
+            );
+
+            return;
+        }
+
+        const categories = new Set();
+
+        const validData = data.filter(item => {
+
+            if (
+                !item ||
+                !Object.hasOwn(
+                    BREAKDOWN_COLORS,
+                    item.category
+                ) ||
+                categories.has(item.category) ||
+                chartNumber(item.amount) === null ||
+                chartNumber(item.amount) <= 0
+            ) {
+                return false;
+            }
+
+            categories.add(item.category);
+
+            return true;
+        });
+
+        if (
+            validData.length !== data.length ||
+            !validData.length
+        ) {
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Invalid transaction breakdown."
+            );
+
+            return;
+        }
+
+        const total = validData.reduce(
+
+            (sum, item) =>
+                sum + toPaise(item.amount),
+
+            0n
+        );
+
+        setHidden("spendingChartEmpty", true);
+
+        setHidden("spendingChart", false);
+
+        try {
+
+            state.spendingChart = new window.Chart(
+
+                canvas,
+
+                {
+                    type: "doughnut",
+
+                    data: {
+
+                        labels: validData.map(
+                            item => item.category
+                        ),
+
+                        datasets: [
+                            {
+                                data: validData.map(
+                                    item => chartNumber(item.amount)
+                                ),
+
+                                backgroundColor: validData.map(
+                                    item => BREAKDOWN_COLORS[item.category]
+                                ),
+
+                                borderColor: "#141d30",
+
+                                borderWidth: 3,
+
+                                hoverOffset: 5
+                            }
+                        ]
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        cutout: "72%",
+
+                        animation: chartAnimation(),
+
+                        plugins: {
+
+                            legend: {
+                                display: false
+                            },
+
+                            tooltip: {
+
+                                callbacks: {
+
+                                    label(context) {
+
+                                        const item =
+                                            validData[context.dataIndex];
+
+                                        return item.category +
+                                            ": " +
+                                            formatCurrency(item.amount);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+            validData.forEach(item => {
+
+                const amount = toPaise(item.amount);
+
+                const percentage =
+
+                    total > 0n
+
+                        ? Number(
+                            (amount * 10000n + total / 2n) /
+                            total
+                        ) / 100
+
+                        : 0;
+
+                const row = createElement(
+                    "div",
+                    "spending-legend-item"
+                );
+
+                row.append(
+
+                    createElement(
+                        "span",
+                        "",
+                        `${item.category} (${percentage.toFixed(2)}%)`
+                    ),
+
+                    createElement(
+                        "strong",
+                        "",
+                        formatCurrency(item.amount)
+                    )
+                );
+
+                $("spendingLegend")?.appendChild(row);
+            });
+
+        } catch {
+
+            window.Chart.getChart?.(canvas)?.destroy();
+
+            state.spendingChart = null;
+
+            setHidden("spendingChart", true);
+
+            setHidden("spendingChartEmpty", false);
+
+            $("spendingLegend")?.replaceChildren();
+
+            setChartMessage(
+                "spendingChartEmpty",
+                "Unable to display transaction breakdown."
+            );
+        }
+    };
+
+    /* ==========================================
+       47. TRANSFER FEATURE SECURITY
+       ========================================== */
+
+    const originalDisableUnavailableFeatures =
+        disableUnavailableFeatures;
+
+    disableUnavailableFeatures = function () {
+
+        originalDisableUnavailableFeatures();
+
+        setDisabled("welcomeTransferBtn", true);
+
+        setDisabled("quickTransferBtn", true);
+
+        setDisabled("transferFields", true);
+
+        setDisabled("transferSubmitBtn", true);
+
+        setDisabled("confirmTransferBtn", true);
+
+        setText(
+            "transferAvailability",
+
+            "Money transfer execution will be available " +
+            "after secure receiver verification and " +
+            "email OTP integration."
+        );
+    };
+
+    /* ==========================================
+       END OF MONEY TRANSFER DASHBOARD INTEGRATION
+       ========================================== */
     initializeDashboard();
 
 });
