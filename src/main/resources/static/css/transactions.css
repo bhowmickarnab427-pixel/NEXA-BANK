@@ -2934,3 +2934,424 @@ dialog.session-modal {
 /* ==========================================
    END OF NEXA BANK TRANSACTIONS CSS
 ========================================== */
+/* ==========================================
+   44. MONEY TRANSFER THEME
+   NEXA BANK - VERSION 5.0
+========================================== */
+
+:root {
+    --tx-transfer-in: #4ade80;
+    --tx-transfer-out: #fb7185;
+
+    --tx-transfer-in-bg: rgba(74, 222, 128, 0.12);
+    --tx-transfer-out-bg: rgba(251, 113, 133, 0.12);
+
+    --tx-transfer-in-border: rgba(74, 222, 128, 0.25);
+    --tx-transfer-out-border: rgba(251, 113, 133, 0.25);
+}
+
+/* 45. PREMIUM FINANCIAL SUMMARY GRID */
+
+#transactionsApp .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+#transactionsApp .summary-card {
+    display: flex;
+    flex-direction: column;
+
+    position: relative;
+    overflow: hidden;
+
+    min-width: 0;
+    min-height: 170px;
+
+    padding: 20px;
+
+    transition:
+        border-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#transactionsApp .summary-card p {
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+#transactionsApp .summary-card h3 {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+#transactionsApp .summary-card-header {
+    min-height: 40px;
+}
+
+/* 46. MONEY RECEIVED CARD */
+
+#transactionsApp .transfer-in-card {
+    background: linear-gradient(
+        145deg,
+        rgba(74, 222, 128, 0.08),
+        var(--tx-surface) 65%
+    );
+
+    border-color: var(--tx-transfer-in-border);
+}
+
+#transactionsApp .transfer-in-card h3 {
+    color: var(--tx-transfer-in);
+}
+
+.transfer-in-card .summary-icon {
+    color: var(--tx-transfer-in);
+    background: var(--tx-transfer-in-bg);
+}
+
+/* 47. MONEY SENT CARD */
+
+#transactionsApp .transfer-out-card {
+    background: linear-gradient(
+        145deg,
+        rgba(251, 113, 133, 0.08),
+        var(--tx-surface) 65%
+    );
+
+    border-color: var(--tx-transfer-out-border);
+}
+
+#transactionsApp .transfer-out-card h3 {
+    color: var(--tx-transfer-out);
+}
+
+.transfer-out-card .summary-icon {
+    color: var(--tx-transfer-out);
+    background: var(--tx-transfer-out-bg);
+}
+
+/* 48. TOTAL CREDIT CARD */
+
+#transactionsApp .total-credit-card {
+    background: linear-gradient(
+        145deg,
+        rgba(74, 222, 128, 0.06),
+        var(--tx-surface) 70%
+    );
+
+    border-color: var(--tx-transfer-in-border);
+}
+
+#transactionsApp .total-credit-card h3 {
+    color: var(--tx-transfer-in);
+}
+
+.total-credit-card .summary-icon {
+    color: var(--tx-transfer-in);
+    background: var(--tx-transfer-in-bg);
+}
+
+/* 49. TOTAL DEBIT CARD */
+
+#transactionsApp .total-debit-card {
+    background: linear-gradient(
+        145deg,
+        rgba(251, 113, 133, 0.06),
+        var(--tx-surface) 70%
+    );
+
+    border-color: var(--tx-transfer-out-border);
+}
+
+#transactionsApp .total-debit-card h3 {
+    color: var(--tx-transfer-out);
+}
+
+.total-debit-card .summary-icon {
+    color: var(--tx-transfer-out);
+    background: var(--tx-transfer-out-bg);
+}
+
+/* 50. FINANCIAL AMOUNT STYLING */
+
+#totalTransferIn,
+#totalCredits {
+    color: var(--tx-transfer-in);
+}
+
+#totalTransferOut,
+#totalDebits {
+    color: var(--tx-transfer-out);
+}
+
+#transferInCount,
+#creditCount {
+    color: var(--tx-transfer-in);
+    font-weight: 650;
+}
+
+#transferOutCount,
+#debitCount {
+    color: var(--tx-transfer-out);
+    font-weight: 650;
+}
+
+#transactionsApp .financial-amount {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* 51. NET CASH FLOW COLORS */
+
+#transactionsApp .cashflow-card h3.positive {
+    color: var(--tx-positive);
+    background: transparent;
+}
+
+#transactionsApp .cashflow-card h3.negative {
+    color: var(--tx-negative);
+    background: transparent;
+}
+
+#transactionsApp .cashflow-card h3.neutral {
+    color: var(--tx-muted);
+    background: transparent;
+}
+
+/* 52. INCOMING TRANSACTION ICONS */
+
+.transaction-icon.transfer-in,
+.transaction-icon.transfer_in,
+.transaction-icon[data-type="TRANSFER_IN"] {
+    color: var(--tx-transfer-in);
+    background: var(--tx-transfer-in-bg);
+}
+
+/* 53. OUTGOING TRANSACTION ICONS */
+
+.transaction-icon.transfer-out,
+.transaction-icon.transfer_out,
+.transaction-icon[data-type="TRANSFER_OUT"] {
+    color: var(--tx-transfer-out);
+    background: var(--tx-transfer-out-bg);
+}
+
+/* 54. TRANSACTION AMOUNT COLORS */
+
+.transaction-table .amount-credit,
+.transaction-table .amount-transfer-in,
+.statement-table .amount-credit,
+.statement-table .amount-transfer-in {
+    color: var(--tx-transfer-in) !important;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.transaction-table .amount-debit,
+.transaction-table .amount-transfer-out,
+.statement-table .amount-debit,
+.statement-table .amount-transfer-out {
+    color: var(--tx-transfer-out) !important;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 55. TRANSACTION TYPE BADGES */
+
+.transaction-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+    padding: 6px 10px;
+
+    max-width: 100%;
+
+    border: 1px solid var(--tx-border);
+    border-radius: 20px;
+
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.transaction-type-badge.deposit,
+.transaction-type-badge.transfer-in,
+.transaction-type-badge[data-type="TRANSFER_IN"] {
+    color: var(--tx-transfer-in);
+    background: var(--tx-transfer-in-bg);
+    border-color: var(--tx-transfer-in-border);
+}
+
+.transaction-type-badge.withdrawal,
+.transaction-type-badge.transfer-out,
+.transaction-type-badge[data-type="TRANSFER_OUT"] {
+    color: var(--tx-transfer-out);
+    background: var(--tx-transfer-out-bg);
+    border-color: var(--tx-transfer-out-border);
+}
+
+/* 56. TRANSACTION TYPE FILTER */
+
+#transactionsApp select option[value="TRANSFER_IN"] {
+    color: var(--tx-transfer-in);
+}
+
+#transactionsApp select option[value="TRANSFER_OUT"] {
+    color: var(--tx-transfer-out);
+}
+
+/* 57. MONEY TRANSFER RECEIPT ICONS */
+
+.receipt-icon.transfer-in,
+.receipt-icon.transfer_in,
+.receipt-icon[data-type="TRANSFER_IN"] {
+    color: var(--tx-transfer-in);
+    background: var(--tx-transfer-in-bg);
+}
+
+.receipt-icon.transfer-out,
+.receipt-icon.transfer_out,
+.receipt-icon[data-type="TRANSFER_OUT"] {
+    color: var(--tx-transfer-out);
+    background: var(--tx-transfer-out-bg);
+}
+
+.receipt-hero .amount-credit,
+.receipt-hero .amount-transfer-in {
+    color: var(--tx-transfer-in);
+}
+
+.receipt-hero .amount-debit,
+.receipt-hero .amount-transfer-out {
+    color: var(--tx-transfer-out);
+}
+
+/* 58. BANK STATEMENT TRANSFER STYLING */
+
+.statement-table .transfer-in-label {
+    color: var(--tx-transfer-in);
+    font-weight: 600;
+}
+
+.statement-table .transfer-out-label {
+    color: var(--tx-transfer-out);
+    font-weight: 600;
+}
+
+.statement-table .statement-credit {
+    color: var(--tx-transfer-in);
+    font-weight: 650;
+}
+
+.statement-table .statement-debit {
+    color: var(--tx-transfer-out);
+    font-weight: 650;
+}
+
+.statement-table .statement-credit,
+.statement-table .statement-debit {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 59. PREMIUM CARD HOVER EFFECT */
+
+@media (hover: hover) and (pointer: fine) {
+
+    #transactionsApp .summary-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    #transactionsApp .transfer-in-card:hover,
+    #transactionsApp .total-credit-card:hover {
+        border-color: var(--tx-transfer-in);
+    }
+
+    #transactionsApp .transfer-out-card:hover,
+    #transactionsApp .total-debit-card:hover {
+        border-color: var(--tx-transfer-out);
+    }
+}
+
+/* 60. RESPONSIVE DESKTOP AND TABLET */
+
+@media (max-width: 1400px) {
+
+    #transactionsApp .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 61. RESPONSIVE MOBILE */
+
+@media (max-width: 600px) {
+
+    #transactionsApp .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #transactionsApp .summary-card {
+        min-height: 150px;
+        padding: 14px;
+    }
+
+    #transactionsApp .summary-card h3 {
+        font-size: clamp(16px, 4vw, 22px);
+    }
+
+    #transactionsApp .summary-card-header > span {
+        font-size: 12px;
+    }
+
+    #transactionsApp .summary-card .summary-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+    }
+
+    #transactionsApp .summary-card p {
+        font-size: 11px;
+    }
+}
+
+/* 62. SMALL MOBILE DEVICES */
+
+@media (max-width: 360px) {
+
+    #transactionsApp .summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #transactionsApp .summary-card {
+        min-height: 145px;
+    }
+
+    #transactionsApp .summary-card h3 {
+        font-size: 23px;
+    }
+}
+
+/* 63. ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #transactionsApp .summary-card {
+        transition: none;
+    }
+
+    #transactionsApp .summary-card:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================
+   END OF MONEY TRANSFER CSS UPGRADE
+========================================== */
