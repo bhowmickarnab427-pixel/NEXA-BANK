@@ -21,28 +21,28 @@ public interface BankAccountRepository
         extends JpaRepository<BankAccount, Long> {
 
 
-    // Find Account by Account Number
+    /* ==========================================
+       1. ACCOUNT NUMBER LOOKUP
+    ========================================== */
 
     Optional<BankAccount> findByAccountNumber(
             String accountNumber
     );
 
 
-    // Check Duplicate Account Number
-
     boolean existsByAccountNumber(
             String accountNumber
     );
 
 
-    // Find All Accounts of a User
+    /* ==========================================
+       2. CUSTOMER ACCOUNT LOOKUP
+    ========================================== */
 
     List<BankAccount> findByUser_IdOrderByCreatedAtDesc(
             Long userId
     );
 
-
-    // Find Account by ID and Owner
 
     Optional<BankAccount> findByIdAndUser_Id(
             Long accountId,
@@ -50,15 +50,15 @@ public interface BankAccountRepository
     );
 
 
-    // Find Account by Number and Owner
-
     Optional<BankAccount> findByAccountNumberAndUser_Id(
             String accountNumber,
             Long userId
     );
 
 
-    // Find Accounts by Account Type
+    /* ==========================================
+       3. ACCOUNT TYPE AND STATUS
+    ========================================== */
 
     List<BankAccount> findByUser_IdAndAccountType(
             Long userId,
@@ -66,14 +66,10 @@ public interface BankAccountRepository
     );
 
 
-    // Find Accounts by Status
-
     List<BankAccount> findByAccountStatus(
             AccountStatus accountStatus
     );
 
-
-    // Find User Accounts by Status
 
     List<BankAccount> findByUser_IdAndAccountStatus(
             Long userId,
@@ -81,21 +77,19 @@ public interface BankAccountRepository
     );
 
 
-    // Count User Accounts
+    /* ==========================================
+       4. ACCOUNT STATISTICS
+    ========================================== */
 
     long countByUser_Id(
             Long userId
     );
 
 
-    // Count Accounts by Status
-
     long countByAccountStatus(
             AccountStatus accountStatus
     );
 
-
-    // Count User Accounts by Type
 
     long countByUser_IdAndAccountType(
             Long userId,
@@ -103,7 +97,9 @@ public interface BankAccountRepository
     );
 
 
-    // Lock Account by ID
+    /* ==========================================
+       5. PESSIMISTIC ACCOUNT LOCKING
+    ========================================== */
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -115,8 +111,6 @@ public interface BankAccountRepository
     );
 
 
-    // Lock Account by Number
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT a FROM BankAccount a
@@ -126,8 +120,6 @@ public interface BankAccountRepository
             @Param("accountNumber") String accountNumber
     );
 
-
-    // Lock Account and Verify Ownership
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -141,7 +133,9 @@ public interface BankAccountRepository
     );
 
 
-    // Calculate User Total Balance
+    /* ==========================================
+       6. CUSTOMER BALANCE CALCULATION
+    ========================================== */
 
     @Query("""
         SELECT COALESCE(SUM(a.balance), 0)
@@ -156,12 +150,214 @@ public interface BankAccountRepository
     );
 
 
-    // Calculate Total Bank Balance
-
     @Query("""
         SELECT COALESCE(SUM(a.balance), 0)
         FROM BankAccount a
         """)
     BigDecimal calculateTotalBankBalance();
+
+
+    /* ==========================================
+       7. RECEIVER ACCOUNT VERIFICATION
+    ========================================== */
+
+    @Query("""
+        SELECT a FROM BankAccount a
+        JOIN FETCH a.user
+        WHERE a.accountNumber = :accountNumber
+        AND a.ifscCode = :ifscCode
+        """)
+    Optional<BankAccount> findReceiverAccount(
+            @Param("accountNumber")
+            String accountNumber,
+
+            @Param("ifscCode")
+            String ifscCode
+    );
+
+
+    /* ==========================================
+       8. ACTIVE RECEIVER ACCOUNT VERIFICATION
+    ========================================== */
+
+    @Query("""
+        SELECT a FROM BankAccount a
+        JOIN FETCH a.user
+        WHERE a.accountNumber = :accountNumber
+        AND a.ifscCode = :ifscCode
+        AND a.accountStatus = :accountStatus
+        """)
+    Optional<BankAccount> findEligibleReceiverAccount(
+            @Param("accountNumber")
+            String accountNumber,
+
+            @Param("ifscCode")
+            String ifscCode,
+
+            @Param("accountStatus")
+            AccountStatus accountStatus
+    );
+
+
+    /* ==========================================
+       9. ELIGIBLE SENDER ACCOUNT LOOKUP
+    ========================================== */
+
+    @Query("""
+        SELECT a FROM BankAccount a
+        WHERE a.id = :accountId
+        AND a.user.id = :userId
+        AND a.accountStatus = :accountStatus
+        """)
+    Optional<BankAccount> findEligibleSenderAccount(
+            @Param("accountId")
+            Long accountId,
+
+            @Param("userId")
+            Long userId,
+
+            @Param("accountStatus")
+            AccountStatus accountStatus
+    );
+
+
+    /* ==========================================
+       10. OWN ACCOUNT TRANSFER DESTINATIONS
+    ========================================== */
+
+    @Query("""
+        SELECT a FROM BankAccount a
+        WHERE a.user.id = :userId
+        AND a.id <> :senderAccountId
+        AND a.accountStatus = :accountStatus
+        ORDER BY a.createdAt DESC, a.id DESC
+        """)
+    List<BankAccount> findOwnTransferAccounts(
+            @Param("userId")
+            Long userId,
+
+            @Param("senderAccountId")
+            Long senderAccountId,
+
+            @Param("accountStatus")
+            AccountStatus accountStatus
+    );
+
+
+    /* ==========================================
+       11. AVAILABLE SENDER ACCOUNTS
+    ========================================== */
+
+    @Query("""
+        SELECT a FROM BankAccount a
+        WHERE a.user.id = :userId
+        AND a.accountStatus = :accountStatus
+        ORDER BY a.createdAt DESC, a.id DESC
+        """)
+    List<BankAccount> findAvailableTransferAccounts(
+            @Param("userId")
+            Long userId,
+
+            @Param("accountStatus")
+            AccountStatus accountStatus
+    );
+
+
+    /* ==========================================
+       12. ACCOUNT OWNERSHIP VERIFICATION
+    ========================================== */
+
+    boolean existsByIdAndUser_Id(
+            Long accountId,
+            Long userId
+    );
+
+
+    /* ==========================================
+       13. RECEIVER ACCOUNT EXISTENCE
+    ========================================== */
+
+    boolean existsByAccountNumberAndIfscCode(
+            String accountNumber,
+            String ifscCode
+    );
+
+
+    /* ==========================================
+       14. ACTIVE ACCOUNT STATISTICS
+    ========================================== */
+
+    long countByUser_IdAndAccountStatus(
+            Long userId,
+            AccountStatus accountStatus
+    );
+
+
+    /* ==========================================
+       15. ORDERED TRANSFER ACCOUNT LOCKING
+
+       Must be called inside a transaction.
+       Always lock the smaller account ID first.
+    ========================================== */
+
+    default List<BankAccount> lockTransferAccounts(
+            Long senderAccountId,
+            Long receiverAccountId
+    ) {
+
+        if (senderAccountId == null
+                || receiverAccountId == null
+                || senderAccountId <= 0
+                || receiverAccountId <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Invalid transfer account IDs."
+            );
+        }
+
+        if (senderAccountId.equals(receiverAccountId)) {
+
+            throw new IllegalArgumentException(
+                    "Sender and receiver accounts must be different."
+            );
+        }
+
+        Long firstAccountId = Math.min(
+                senderAccountId,
+                receiverAccountId
+        );
+
+        Long secondAccountId = Math.max(
+                senderAccountId,
+                receiverAccountId
+        );
+
+        BankAccount firstAccount =
+                findByIdForUpdate(firstAccountId)
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Transfer account unavailable."
+                                )
+                        );
+
+        BankAccount secondAccount =
+                findByIdForUpdate(secondAccountId)
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Transfer account unavailable."
+                                )
+                        );
+
+        return List.of(
+                firstAccount,
+                secondAccount
+        );
+    }
+
+
+    /* ==========================================
+       END OF BANK ACCOUNT REPOSITORY
+       NEXA BANK - MONEY TRANSFER INTEGRATION
+    ========================================== */
 
 }
