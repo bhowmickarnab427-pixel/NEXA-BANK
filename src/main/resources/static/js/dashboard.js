@@ -4463,3 +4463,47 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+
+
+// NEXA QUICK TRANSFER INTEGRATION
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("quickTransferForm");
+
+    if (!form) {
+        return;
+    }
+
+    const link = document.createElement("a");
+
+    link.href = "/transfer.html";
+
+    link.className = "primary-button";
+
+    link.textContent = "Quick Transfer";
+
+    link.style.display = "flex";
+
+    link.style.justifyContent = "center";
+
+    link.style.alignItems = "center";
+
+    link.style.textDecoration = "none";
+
+    link.style.padding = "14px";
+
+    const info = document.createElement("p");
+
+    info.textContent =
+        "Send money securely using Email OTP verification.";
+
+    info.style.marginBottom = "16px";
+
+    form.hidden = true;
+
+    form.style.display = "none";
+
+    form.after(info, link);
+
+});

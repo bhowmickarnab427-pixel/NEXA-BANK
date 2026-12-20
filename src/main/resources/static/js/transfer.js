@@ -3215,7 +3215,27 @@ document.addEventListener("DOMContentLoaded", () => {
          * Select Save as PDF to save the receipt.
          */
 
-        window.print();
+        const reference = state.receipt.transferReference;
+
+if (!/^NEXA-TRF-[A-F0-9]{32}$/.test(reference)) {
+    message("receiptMessage", "Invalid transfer reference.", "error");
+    return;
+}
+
+const link = document.createElement("a");
+
+link.href = "/api/transfers/receipt/" +
+    encodeURIComponent(reference) + "/download";
+
+link.download = "NEXA-BANK-Receipt-" + reference + ".pdf";
+
+document.body.appendChild(link);
+
+try {
+    link.click();
+} finally {
+    link.remove();
+}
 
     }
 
