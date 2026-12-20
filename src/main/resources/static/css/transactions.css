@@ -1,16 +1,13 @@
 /* ==========================================
    NEXA BANK
-   PREMIUM TRANSACTION HISTORY STYLESHEET
+   PREMIUM TRANSACTION & STATEMENT SECURITY
 ========================================== */
 
 @import url("./deposit.css");
 
-/* ==========================================
-   1. THEME VARIABLES
-========================================== */
+/* 1. THEME VARIABLES */
 
 :root {
-
     --tx-background: #090e1a;
     --tx-surface: #141c2e;
     --tx-surface-light: #1c263b;
@@ -30,100 +27,75 @@
     --tx-warning: #fbbf24;
 
     --tx-radius: 18px;
-
-    --tx-shadow:
-        0 12px 35px rgba(0, 0, 0, 0.18);
+    --tx-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
 
     color-scheme: dark;
 }
 
-/* ==========================================
-   2. GLOBAL STYLES
-========================================== */
+/* 2. GLOBAL STYLES */
 
 * {
-
     box-sizing: border-box;
-
 }
 
 body {
-
     margin: 0;
     background: var(--tx-background);
     color: var(--tx-text);
-
 }
 
 [hidden],
 .hidden {
-
     display: none !important;
-
 }
 
 button,
 input,
 select {
-
     font: inherit;
-
 }
 
 button,
 a,
 input,
 select {
-
     -webkit-tap-highlight-color: transparent;
-
 }
 
 button:disabled,
 select:disabled,
 input:disabled {
-
     opacity: 0.45;
     cursor: not-allowed;
-
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-
     outline: 2px solid var(--tx-primary-light);
     outline-offset: 4px;
-
 }
 
 button {
-
     transition:
         background 0.2s ease,
         border-color 0.2s ease,
         transform 0.2s ease;
-
 }
 
 button:not(:disabled):active {
-
     transform: translateY(1px);
-
 }
 
 fieldset {
-
     border: 0;
     padding: 0;
     margin: 0;
     min-width: 0;
-
 }
 
 .sr-only {
-
     position: absolute;
     width: 1px;
     height: 1px;
@@ -133,65 +105,47 @@ fieldset {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
-
 }
 
-/* ==========================================
-   3. MAIN CONTENT
-========================================== */
+/* 3. MAIN CONTENT */
 
 .main-content {
-
     min-width: 0;
-
 }
 
 #transactionsApp .main-content {
-
     padding-bottom: 30px;
-
 }
 
 #transactionsApp .top-header {
-
     margin-bottom: 28px;
-
 }
 
 .header-left,
 .header-actions {
-
     display: flex;
     align-items: center;
     gap: 14px;
-
 }
 
 .header-actions {
-
     flex-wrap: wrap;
-
 }
 
 .header-left h1 {
-
     margin: 0 0 5px;
     font-size: 28px;
     font-weight: 700;
-
 }
 
 .header-left p {
-
     margin: 0;
     color: var(--tx-muted);
     font-size: 14px;
-
 }
 
 #transactionsApp .icon-button,
 .modal .icon-button {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -206,39 +160,33 @@ fieldset {
     color: var(--tx-text);
     cursor: pointer;
     flex-shrink: 0;
-
 }
 
 #transactionsApp .icon-button:hover:not(:disabled),
 .modal .icon-button:hover:not(:disabled) {
-
     background: #30254e;
     border-color: var(--tx-primary);
-
 }
 
-/* ==========================================
-   4. SIDEBAR
-========================================== */
+#transactionsApp .menu-toggle {
+    display: none;
+}
+
+/* 4. SIDEBAR */
 
 #transactionsApp .sidebar {
-
     background: #101726;
     border-right: 1px solid var(--tx-border);
     overflow-y: auto;
-
 }
 
 #transactionsApp .sidebar-nav {
-
     display: flex;
     flex-direction: column;
     gap: 5px;
-
 }
 
 #transactionsApp .nav-link {
-
     display: flex;
     align-items: center;
     gap: 12px;
@@ -254,40 +202,30 @@ fieldset {
     color: var(--tx-muted);
     text-decoration: none;
     text-align: left;
-
 }
 
 #transactionsApp .nav-link i {
-
     width: 20px;
     text-align: center;
-
 }
 
 #transactionsApp .nav-link.active {
-
     background: rgba(139, 92, 246, 0.16);
     border-color: rgba(139, 92, 246, 0.28);
     color: var(--tx-primary-light);
-
 }
 
 #transactionsApp .nav-link:not(:disabled):hover {
-
     background: rgba(139, 92, 246, 0.12);
     color: var(--tx-text);
-
 }
 
 #transactionsApp .nav-link:disabled {
-
     opacity: 0.38;
     cursor: not-allowed;
-
 }
 
 #transactionsApp .nav-heading {
-
     margin: 20px 0 7px;
     padding-left: 12px;
 
@@ -296,15 +234,11 @@ fieldset {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 1.3px;
-
 }
 
-/* ==========================================
-   5. TRANSACTION HERO
-========================================== */
+/* 5. TRANSACTION HERO */
 
 .transactions-hero {
-
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -320,20 +254,17 @@ fieldset {
     border: 1px solid rgba(167, 139, 250, 0.28);
     border-radius: 22px;
 
-    background:
-        linear-gradient(
-            115deg,
-            #251c49 0%,
-            #382367 55%,
-            #191f36 100%
-        );
+    background: linear-gradient(
+        115deg,
+        #251c49 0%,
+        #382367 55%,
+        #191f36 100%
+    );
 
     box-shadow: var(--tx-shadow);
-
 }
 
 .transactions-hero::before {
-
     content: "";
 
     position: absolute;
@@ -346,13 +277,10 @@ fieldset {
     right: -50px;
 
     border-radius: 50%;
-
     background: rgba(167, 139, 250, 0.12);
-
 }
 
 .transactions-hero::after {
-
     content: "";
 
     position: absolute;
@@ -365,20 +293,15 @@ fieldset {
     right: 130px;
 
     border-radius: 50%;
-
     background: rgba(139, 92, 246, 0.12);
-
 }
 
 .hero-content {
-
     position: relative;
     max-width: 650px;
-
 }
 
 .hero-label {
-
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -388,21 +311,17 @@ fieldset {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.3px;
-
 }
 
 .transactions-hero h2 {
-
     margin: 16px 0 12px;
 
     font-size: clamp(25px, 3vw, 38px);
     font-weight: 750;
     line-height: 1.2;
-
 }
 
 .transactions-hero p {
-
     max-width: 540px;
     margin: 0 0 24px;
 
@@ -410,11 +329,9 @@ fieldset {
 
     font-size: 14px;
     line-height: 1.8;
-
 }
 
 .hero-illustration {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -431,54 +348,40 @@ fieldset {
     font-size: 105px;
 
     transform: rotate(-10deg);
-
 }
 
-/* ==========================================
-   6. SECTION HEADINGS
-========================================== */
+/* 6. SECTION HEADINGS */
 
 .section-heading {
-
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     gap: 16px;
-
     margin-bottom: 22px;
-
 }
 
 .section-heading h2 {
-
     margin: 0 0 7px;
 
     font-size: 19px;
     font-weight: 700;
-
 }
 
 .section-heading h2 i {
-
     margin-right: 6px;
     color: var(--tx-primary-light);
-
 }
 
 .section-heading p {
-
     margin: 0;
-
     color: var(--tx-muted);
 
     font-size: 13px;
     line-height: 1.6;
-
 }
 
 .period-label {
-
     flex-shrink: 0;
 
     padding: 7px 12px;
@@ -488,34 +391,22 @@ fieldset {
     border-radius: 8px;
 
     color: var(--tx-primary-light);
-
     font-size: 12px;
-
 }
 
-/* ==========================================
-   7. FINANCIAL SUMMARY CARDS
-========================================== */
+/* 7. FINANCIAL SUMMARY */
 
 .summary-section {
-
     margin-bottom: 28px;
-
 }
 
 .summary-grid {
-
     display: grid;
-
-    grid-template-columns:
-        repeat(4, minmax(0, 1fr));
-
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
-
 }
 
 .summary-card {
-
     position: relative;
     overflow: hidden;
 
@@ -529,30 +420,22 @@ fieldset {
     border-radius: var(--tx-radius);
 
     box-shadow: var(--tx-shadow);
-
 }
 
 .summary-card-header {
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     gap: 8px;
-
 }
 
-.summary-card-header > span {
-
+.summary-card-header > span:not(.summary-icon) {
     color: var(--tx-muted);
-
     font-size: 13px;
     font-weight: 500;
-
 }
 
 .summary-icon {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -563,93 +446,66 @@ fieldset {
     border-radius: 12px;
 
     font-size: 17px;
-
     flex-shrink: 0;
-
 }
 
 .positive {
-
     color: var(--tx-positive);
     background: rgba(74, 222, 128, 0.12);
-
 }
 
 .negative {
-
     color: var(--tx-negative);
     background: rgba(251, 113, 133, 0.12);
-
 }
 
 .purple {
-
     color: var(--tx-primary-light);
     background: rgba(139, 92, 246, 0.14);
-
 }
 
 .blue {
-
     color: var(--tx-blue);
     background: rgba(96, 165, 250, 0.12);
-
 }
 
 .summary-card h3 {
-
     margin: 18px 0 10px;
 
     font-size: clamp(20px, 2vw, 28px);
     font-weight: 750;
 
     font-variant-numeric: tabular-nums;
-
     overflow-wrap: anywhere;
-
 }
 
 .summary-card p {
-
     margin: 0;
-
     color: var(--tx-muted);
 
     font-size: 12px;
     line-height: 1.5;
-
 }
 
 .deposit-card h3 {
-
     color: var(--tx-positive);
-
 }
 
 .withdrawal-card h3 {
-
     color: var(--tx-negative);
-
 }
 
 .cashflow-card h3 {
-
     color: var(--tx-primary-light);
-
 }
 
 .transaction-card h3 {
-
     color: var(--tx-blue);
-
 }
 
-/* ==========================================
-   8. COMMON PANELS
-========================================== */
+/* 8. COMMON PANELS */
 
 #transactionsApp .panel {
-
     min-width: 0;
 
     padding: 25px;
@@ -660,15 +516,11 @@ fieldset {
     border-radius: var(--tx-radius);
 
     box-shadow: var(--tx-shadow);
-
 }
 
-/* ==========================================
-   9. FILTER FORM
-========================================== */
+/* 9. FILTER AND FORM STYLES */
 
 .filter-grid {
-
     display: grid;
 
     grid-template-columns:
@@ -676,33 +528,36 @@ fieldset {
         repeat(3, minmax(0, 1fr));
 
     gap: 18px;
-
 }
 
 .form-group {
-
     display: flex;
     flex-direction: column;
+
     gap: 9px;
-
     min-width: 0;
-
 }
 
 .form-group label {
-
     color: #cbd5e1;
 
     font-size: 13px;
     font-weight: 600;
+}
 
+.form-group small {
+    color: var(--tx-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 #transactionsApp input,
 #transactionsApp select,
 .statement-modal input,
-.statement-modal select {
-
+.statement-modal select,
+.statement-password-modal input,
+.statement-otp-modal input {
     width: 100%;
     min-width: 0;
     min-height: 46px;
@@ -710,60 +565,48 @@ fieldset {
     padding: 12px 14px;
 
     background: var(--tx-input);
-
     border: 1px solid var(--tx-border);
     border-radius: 10px;
 
     color: var(--tx-text);
-
     font-size: 13px;
 
     transition:
         border-color 0.2s ease,
         box-shadow 0.2s ease;
-
 }
 
 #transactionsApp input:focus,
 #transactionsApp select:focus,
 .statement-modal input:focus,
-.statement-modal select:focus {
-
+.statement-modal select:focus,
+.statement-password-modal input:focus,
+.statement-otp-modal input:focus {
     border-color: var(--tx-primary);
 
     box-shadow:
         0 0 0 3px rgba(139, 92, 246, 0.12);
-
 }
 
 input::placeholder {
-
     color: #64748b;
-
 }
 
 input[aria-invalid="true"],
 select[aria-invalid="true"] {
-
     border-color: var(--tx-negative) !important;
-
 }
 
 select option {
-
     background: var(--tx-surface);
     color: var(--tx-text);
-
 }
 
 .search-input {
-
     position: relative;
-
 }
 
 .search-input > i {
-
     position: absolute;
 
     top: 50%;
@@ -772,52 +615,38 @@ select option {
     transform: translateY(-50%);
 
     color: var(--tx-muted);
-
     font-size: 13px;
 
     pointer-events: none;
-
 }
 
 #transactionsApp .search-input input {
-
     padding-left: 38px;
-
 }
 
 .custom-date-grid {
-
     display: grid;
-
-    grid-template-columns:
-        repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
     gap: 18px;
-
     margin-top: 20px;
-
 }
 
 .filter-actions {
-
     display: flex;
     flex-wrap: wrap;
+
     gap: 12px;
-
     margin-top: 24px;
-
 }
 
-/* ==========================================
-   10. BUTTON STYLES
-========================================== */
+/* 10. BUTTON STYLES */
 
 #transactionsApp .primary-button,
 #transactionsApp .secondary-button,
 .modal .primary-button,
 .modal .secondary-button,
 .modal .danger-button {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -825,7 +654,6 @@ select option {
     gap: 9px;
 
     min-height: 43px;
-
     padding: 11px 17px;
 
     border: 1px solid transparent;
@@ -835,124 +663,91 @@ select option {
     font-weight: 600;
 
     text-decoration: none;
-
     cursor: pointer;
-
 }
 
 #transactionsApp .primary-button,
 .modal .primary-button {
-
     background: var(--tx-primary-dark);
     color: #ffffff;
-
 }
 
 #transactionsApp .primary-button:hover:not(:disabled),
 .modal .primary-button:hover:not(:disabled) {
-
     background: #6d28d9;
 
     box-shadow:
         0 5px 20px rgba(124, 58, 237, 0.25);
-
 }
 
 #transactionsApp .secondary-button,
 .modal .secondary-button {
-
     background: var(--tx-surface-light);
     border-color: var(--tx-border);
-
     color: var(--tx-text);
-
 }
 
 #transactionsApp .secondary-button:hover:not(:disabled),
 .modal .secondary-button:hover:not(:disabled) {
-
     border-color: var(--tx-primary);
-
     background: #29213f;
-
 }
 
 .modal .danger-button {
-
     background: #be123c;
     color: #ffffff;
-
 }
 
 .modal .danger-button:hover:not(:disabled) {
-
     background: #9f1239;
-
 }
 
 #transactionsApp button:disabled,
 .modal button:disabled {
-
     opacity: 0.45;
     cursor: not-allowed;
-
     box-shadow: none;
-
 }
 
 button.loading,
 button[aria-busy="true"] {
-
     cursor: wait;
-
 }
 
-/* ==========================================
-   11. ACTIVE FILTERS
-========================================== */
+/* 11. ACTIVE FILTERS */
 
 .active-filters {
-
     display: flex;
     align-items: center;
     flex-wrap: wrap;
 
     gap: 8px;
-
     margin-bottom: 20px;
-
 }
 
 .filter-chip,
 .active-filter-chip {
-
     display: inline-flex;
     align-items: center;
-    gap: 8px;
 
+    gap: 8px;
     max-width: 100%;
 
     padding: 7px 12px;
 
     background: rgba(139, 92, 246, 0.12);
-
     border: 1px solid rgba(139, 92, 246, 0.25);
     border-radius: 20px;
 
     color: var(--tx-primary-light);
-
     font-size: 12px;
 
     overflow-wrap: anywhere;
-
 }
 
-/* ==========================================
-   12. TRANSACTION HISTORY TABLE
-========================================== */
+/* 12. TRANSACTION TABLE */
 
 .table-wrapper {
-
     width: 100%;
     max-width: 100%;
 
@@ -962,38 +757,27 @@ button[aria-busy="true"] {
     border-radius: 12px;
 
     scrollbar-width: thin;
-    scrollbar-color:
-        #475569 var(--tx-input);
-
+    scrollbar-color: #475569 var(--tx-input);
 }
 
 .transaction-table,
 .statement-table {
-
     width: 100%;
-
     border-collapse: collapse;
-
     text-align: left;
-
 }
 
 .transaction-table {
-
     min-width: 950px;
-
 }
 
 .transaction-table thead,
 .statement-table thead {
-
     background: #101827;
-
 }
 
 .transaction-table th,
 .statement-table th {
-
     padding: 16px 14px;
 
     color: var(--tx-muted);
@@ -1003,12 +787,10 @@ button[aria-busy="true"] {
     letter-spacing: 0.4px;
 
     white-space: nowrap;
-
 }
 
 .transaction-table td,
 .statement-table td {
-
     padding: 17px 14px;
 
     border-top: 1px solid var(--tx-border);
@@ -1017,59 +799,44 @@ button[aria-busy="true"] {
 
     font-size: 13px;
     vertical-align: middle;
-
 }
 
 .transaction-table tbody tr:hover,
 .statement-table tbody tr:hover {
-
     background: rgba(139, 92, 246, 0.035);
-
 }
 
 .transaction-table th:nth-child(5),
 .transaction-table td:nth-child(5) {
-
     text-align: right;
-
 }
 
 .transaction-info,
 .transaction-cell {
-
     display: flex;
     align-items: center;
-
     gap: 12px;
-
 }
 
 .transaction-info strong,
 .transaction-cell strong {
-
     display: block;
 
     margin-bottom: 5px;
-
     font-size: 13px;
-
 }
 
 .transaction-info small,
 .transaction-cell small,
 .transaction-subtitle,
 .account-subtitle {
-
     display: block;
 
     color: var(--tx-muted);
-
     font-size: 11px;
-
 }
 
 .transaction-icon {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1078,77 +845,56 @@ button[aria-busy="true"] {
     height: 40px;
 
     border-radius: 12px;
-
     flex-shrink: 0;
-
 }
 
 .transaction-icon.deposit,
 .transaction-icon.credit {
-
     color: var(--tx-positive);
     background: rgba(74, 222, 128, 0.12);
-
 }
 
 .transaction-icon.withdrawal,
 .transaction-icon.debit {
-
     color: var(--tx-negative);
     background: rgba(251, 113, 133, 0.12);
-
 }
 
 .transaction-reference {
-
     display: inline-block;
-
     max-width: 165px;
 
     color: var(--tx-primary-light);
 
-    font-family:
-        Consolas, "Courier New", monospace;
-
+    font-family: Consolas, "Courier New", monospace;
     font-size: 11px;
 
     overflow-wrap: anywhere;
-
 }
 
 .transaction-amount {
-
     font-weight: 700;
-
     font-variant-numeric: tabular-nums;
-
     white-space: nowrap;
-
 }
 
 .amount-positive,
 .deposit-amount {
-
     color: var(--tx-positive) !important;
-
 }
 
 .amount-negative,
 .withdrawal-amount {
-
     color: var(--tx-negative) !important;
-
 }
 
 .status-badge,
 .transaction-status {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
 
     gap: 6px;
-
     padding: 6px 10px;
 
     border-radius: 20px;
@@ -1157,23 +903,17 @@ button[aria-busy="true"] {
     font-weight: 600;
 
     white-space: nowrap;
-
 }
 
 .status-completed,
 .status-badge.completed {
-
     background: rgba(74, 222, 128, 0.1);
-
     border: 1px solid rgba(74, 222, 128, 0.2);
-
     color: var(--tx-positive);
-
 }
 
 .view-details-btn,
 .details-button {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1181,105 +921,76 @@ button[aria-busy="true"] {
     gap: 7px;
 
     min-height: 34px;
-
     padding: 8px 11px;
 
     background: rgba(139, 92, 246, 0.12);
-
     border: 1px solid rgba(139, 92, 246, 0.25);
     border-radius: 8px;
 
     color: var(--tx-primary-light);
-
     font-size: 12px;
 
     cursor: pointer;
-
 }
 
 .view-details-btn:hover:not(:disabled),
 .details-button:hover:not(:disabled) {
-
     background: rgba(139, 92, 246, 0.25);
-
 }
 
 .table-placeholder {
-
     padding: 45px 20px !important;
 
     color: var(--tx-muted) !important;
-
     text-align: center !important;
-
 }
 
-/* ==========================================
-   13. PAGE SIZE CONTROL
-========================================== */
+/* 13. PAGE SIZE CONTROL */
 
 .page-size-control {
-
     display: flex;
     align-items: center;
 
     gap: 9px;
-
     flex-shrink: 0;
 
     color: var(--tx-muted);
-
     font-size: 12px;
-
 }
 
 #transactionsApp .page-size-control select {
-
     width: 75px;
     min-height: 36px;
 
     padding: 7px 9px;
-
 }
 
-/* ==========================================
-   14. PAGINATION
-========================================== */
+/* 14. PAGINATION */
 
 .pagination {
-
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     gap: 15px;
-
     margin-top: 22px;
-
 }
 
 .pagination p {
-
     margin: 0;
 
     color: var(--tx-muted);
-
     font-size: 12px;
-
 }
 
 .pagination-buttons {
-
     display: flex;
     align-items: center;
-
     gap: 7px;
-
 }
 
 .pagination-button,
 .current-page {
-
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1290,74 +1001,71 @@ button[aria-busy="true"] {
     padding: 0 9px;
 
     border-radius: 9px;
-
     font-size: 13px;
-
 }
 
 .pagination-button {
-
     background: var(--tx-input);
-
     border: 1px solid var(--tx-border);
 
     color: var(--tx-text);
-
     cursor: pointer;
-
 }
 
 .pagination-button:hover:not(:disabled) {
-
     background: rgba(139, 92, 246, 0.16);
     border-color: var(--tx-primary);
-
 }
 
 .current-page {
-
     background: var(--tx-primary-dark);
     color: #ffffff;
-
     font-weight: 700;
-
 }
 
-/* ==========================================
-   15. LOADING AND EMPTY STATES
-========================================== */
+/* 15. LOADING AND EMPTY STATES */
 
 .history-loading,
 .details-loading,
-.empty-state {
-
+.empty-state,
+.statement-loading {
     display: flex;
     flex-direction: column;
-
     align-items: center;
     justify-content: center;
 
     min-height: 220px;
 
     padding: 30px 15px;
-
     text-align: center;
-
 }
 
 .history-loading p,
 .details-loading p,
-.empty-state p {
-
+.empty-state p,
+.statement-loading p {
     color: var(--tx-muted);
 
     font-size: 13px;
     line-height: 1.7;
+}
 
+.statement-loading {
+    min-height: 110px;
+
+    margin: 16px 0;
+    padding: 20px;
+
+    background: var(--tx-input);
+    border: 1px solid var(--tx-border);
+    border-radius: 12px;
+}
+
+.statement-loading p {
+    margin: 14px 0 0;
 }
 
 .empty-icon {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1371,29 +1079,20 @@ button[aria-busy="true"] {
     border-radius: 22px;
 
     color: var(--tx-primary-light);
-
     font-size: 30px;
-
 }
 
 .empty-state h3 {
-
     margin: 0;
-
     font-size: 18px;
-
 }
 
 .empty-state p {
-
     max-width: 320px;
-
     margin: 10px 0 20px;
-
 }
 
 .loader-spinner {
-
     width: 36px;
     height: 36px;
 
@@ -1403,36 +1102,23 @@ button[aria-busy="true"] {
     border-radius: 50%;
 
     animation: transactionSpin 0.8s linear infinite;
-
 }
 
 @keyframes transactionSpin {
-
     to {
-
         transform: rotate(360deg);
-
     }
-
 }
 
-/* ==========================================
-   16. BANK STATEMENT FEATURE CARDS
-========================================== */
+/* 16. BANK STATEMENT FEATURE CARDS */
 
 .statement-feature-grid {
-
     display: grid;
-
-    grid-template-columns:
-        repeat(3, minmax(0, 1fr));
-
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
-
 }
 
 .statement-feature {
-
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1442,14 +1128,11 @@ button[aria-busy="true"] {
     padding: 23px;
 
     background: var(--tx-input);
-
     border: 1px solid var(--tx-border);
     border-radius: 15px;
-
 }
 
 .feature-icon {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1460,52 +1143,38 @@ button[aria-busy="true"] {
     margin-bottom: 18px;
 
     border-radius: 14px;
-
     font-size: 22px;
-
 }
 
 .statement-feature h3 {
-
     margin: 0 0 10px;
 
     font-size: 16px;
     font-weight: 650;
-
 }
 
 .statement-feature p {
-
     margin: 0 0 22px;
 
     color: var(--tx-muted);
 
     font-size: 13px;
     line-height: 1.7;
-
 }
 
 .statement-feature button {
-
     width: 100%;
     margin-top: auto;
-
 }
 
 #transactionsApp .email-button {
-
     color: var(--tx-positive);
-
     border-color: rgba(74, 222, 128, 0.25);
-
 }
 
-/* ==========================================
-   17. SECURITY NOTICES
-========================================== */
+/* 17. SECURITY NOTICES */
 
 .security-notice {
-
     display: flex;
     align-items: flex-start;
 
@@ -1515,34 +1184,29 @@ button[aria-busy="true"] {
     padding: 15px;
 
     background: rgba(139, 92, 246, 0.07);
-
     border: 1px solid rgba(139, 92, 246, 0.2);
     border-radius: 12px;
-
 }
 
 .security-notice > i {
-
     margin-top: 3px;
 
     color: var(--tx-primary-light);
 
     font-size: 17px;
-
     flex-shrink: 0;
+}
 
+.security-notice > div {
+    min-width: 0;
 }
 
 .security-notice strong {
-
     color: var(--tx-primary-light);
-
     font-size: 13px;
-
 }
 
 .security-notice p {
-
     margin: 5px 0;
 
     color: var(--tx-muted);
@@ -1550,23 +1214,55 @@ button[aria-busy="true"] {
     font-size: 12px;
     line-height: 1.7;
 
+    overflow-wrap: anywhere;
 }
 
-/* ==========================================
-   18. NATIVE DIALOGS
-========================================== */
+#statementDownloadNotice,
+#statementDeliveryWarning,
+.otp-expired-notice {
+    background: rgba(251, 191, 36, 0.07);
+    border-color: rgba(251, 191, 36, 0.25);
+}
+
+#statementDownloadNotice > i,
+#statementDownloadNotice strong,
+#statementDeliveryWarning > i,
+#statementDeliveryWarning strong,
+.otp-expired-notice > i,
+.otp-expired-notice strong {
+    color: var(--tx-warning);
+}
+
+#statementProtectedNotice,
+#statementDeliveryNotice {
+    background: rgba(74, 222, 128, 0.06);
+    border-color: rgba(74, 222, 128, 0.22);
+}
+
+#statementProtectedNotice > i,
+#statementProtectedNotice strong,
+#statementDeliveryNotice > i,
+#statementDeliveryNotice strong {
+    color: var(--tx-positive);
+}
+
+/* 18. NATIVE DIALOGS */
 
 dialog.modal {
-
     position: fixed;
+    inset: 0;
 
     width: min(560px, calc(100% - 28px));
 
     max-width: calc(100% - 28px);
+    max-height: calc(100vh - 40px);
     max-height: calc(100dvh - 40px);
 
+    height: fit-content;
+    margin: auto;
     padding: 26px;
 
+    overflow-x: hidden;
     overflow-y: auto;
 
     background: var(--tx-surface);
@@ -1579,80 +1275,73 @@ dialog.modal {
     box-shadow:
         0 25px 80px rgba(0, 0, 0, 0.5);
 
+    scrollbar-width: thin;
+    scrollbar-color: #475569 var(--tx-input);
+
+    overscroll-behavior: contain;
 }
 
 dialog.modal:not([open]) {
-
     display: none;
+}
 
+dialog.modal[open] {
+    display: block;
 }
 
 dialog.modal::backdrop {
-
     background: rgba(3, 7, 18, 0.78);
-
     backdrop-filter: blur(5px);
-
 }
 
 .modal-header {
-
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
 
     gap: 15px;
-
     margin-bottom: 22px;
+}
 
+.modal-header > div {
+    min-width: 0;
 }
 
 .modal-header h2 {
-
     margin: 0 0 6px;
 
     font-size: 21px;
-
+    overflow-wrap: anywhere;
 }
 
 .modal-header p {
-
     margin: 0;
 
     color: var(--tx-muted);
 
     font-size: 13px;
     line-height: 1.6;
-
 }
 
 .modal-actions {
-
     display: flex;
     justify-content: flex-end;
     flex-wrap: wrap;
 
     gap: 12px;
-
     margin-top: 24px;
-
 }
 
 .modal-actions > button {
-
     flex: 1;
-
+    min-width: 0;
 }
 
-/* ==========================================
-   19. TRANSACTION DETAILS RECEIPT
-========================================== */
+/* 19. TRANSACTION DETAILS RECEIPT */
 
 .receipt-hero {
-
     display: flex;
     flex-direction: column;
-
     align-items: center;
 
     padding: 22px 15px;
@@ -1660,14 +1349,11 @@ dialog.modal::backdrop {
     text-align: center;
 
     background: var(--tx-input);
-
     border: 1px solid var(--tx-border);
     border-radius: 15px;
-
 }
 
 .receipt-icon {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1683,77 +1369,56 @@ dialog.modal::backdrop {
     color: var(--tx-primary-light);
 
     font-size: 26px;
-
 }
 
 .receipt-icon.deposit {
-
     color: var(--tx-positive);
     background: rgba(74, 222, 128, 0.12);
-
 }
 
 .receipt-icon.withdrawal {
-
     color: var(--tx-negative);
     background: rgba(251, 113, 133, 0.12);
-
 }
 
 .receipt-hero p {
-
     margin: 0;
 
     color: var(--tx-muted);
-
     font-size: 13px;
-
 }
 
 .receipt-hero h2 {
-
     margin: 12px 0;
 
     font-size: clamp(24px, 5vw, 36px);
-
     overflow-wrap: anywhere;
-
 }
 
 .receipt-details {
-
     margin-top: 22px;
-
 }
 
 .receipt-row {
-
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
 
     gap: 18px;
-
     padding: 13px 0;
 
     border-bottom: 1px solid var(--tx-border);
-
 }
 
 .receipt-row > span {
-
     flex: 1;
 
     color: var(--tx-muted);
-
     font-size: 13px;
-
 }
 
 .receipt-row > strong {
-
     flex: 1.3;
-
     min-width: 0;
 
     color: var(--tx-text);
@@ -1762,231 +1427,929 @@ dialog.modal::backdrop {
     font-weight: 600;
 
     text-align: right;
-
     overflow-wrap: anywhere;
-
 }
 
 #detailReference,
-#previewStatementReference {
-
+#previewStatementReference,
+#statementDeliveryReference,
+#statementMailReference {
     color: var(--tx-primary-light);
 
-    font-family:
-        Consolas, "Courier New", monospace;
-
+    font-family: Consolas, "Courier New", monospace;
     font-size: 12px;
-
 }
 
 #detailDescription {
-
     white-space: pre-wrap;
-
 }
 
-/* ==========================================
-   20. STATEMENT REQUEST DIALOG
-========================================== */
+/* 20. STATEMENT REQUEST DIALOG */
 
-.statement-modal .form-group {
-
+.statement-modal .form-group,
+.statement-password-modal .form-group,
+.statement-otp-modal .form-group {
     margin-bottom: 18px;
-
 }
 
 .statement-modal .custom-date-grid {
-
     margin-top: 0;
-
 }
 
 .statement-modal .security-notice {
-
     margin-top: 10px;
-
 }
 
-/* ==========================================
-   21. STATEMENT PREVIEW DIALOG
-========================================== */
+/* 21. STATEMENT PREVIEW DIALOG */
 
 dialog.statement-preview-modal {
-
     width: min(1050px, calc(100% - 28px));
-
 }
 
 .statement-brand {
-
     padding: 25px 15px;
 
     text-align: center;
 
-    background:
-        linear-gradient(
-            135deg,
-            #292047,
-            #171f32
-        );
+    background: linear-gradient(
+        135deg,
+        #292047,
+        #171f32
+    );
 
     border: 1px solid rgba(139, 92, 246, 0.25);
     border-radius: 15px;
-
 }
 
 .statement-brand i {
-
     color: var(--tx-primary-light);
-
     font-size: 35px;
-
 }
 
 .statement-brand h2 {
-
     margin: 12px 0 5px;
 
     font-size: 24px;
     letter-spacing: 1px;
-
 }
 
 .statement-brand p {
-
     margin: 0;
 
     color: var(--tx-muted);
-
     font-size: 13px;
-
 }
 
 .statement-summary-grid {
-
     display: grid;
-
-    grid-template-columns:
-        repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 
     gap: 12px;
-
     margin: 24px 0;
-
 }
 
 .statement-summary-grid article {
-
     min-width: 0;
 
     padding: 17px;
 
     background: var(--tx-input);
-
     border: 1px solid var(--tx-border);
     border-radius: 12px;
-
 }
 
 .statement-summary-grid span {
-
     display: block;
 
     margin-bottom: 10px;
 
     color: var(--tx-muted);
-
     font-size: 12px;
-
 }
 
 .statement-summary-grid strong {
-
     display: block;
 
     font-size: 19px;
-
     overflow-wrap: anywhere;
-
 }
 
 .statement-table {
-
     min-width: 780px;
-
 }
 
 .statement-table td {
-
     font-size: 12px;
-
 }
 
 .statement-table th:nth-child(n+4),
 .statement-table td:nth-child(n+4) {
-
     text-align: right;
 
     font-variant-numeric: tabular-nums;
-
     white-space: nowrap;
-
 }
 
 .statement-generated-date,
 .statement-disclaimer {
-
     margin-top: 18px;
 
     color: var(--tx-muted);
 
     font-size: 12px;
     line-height: 1.7;
-
 }
 
 .statement-disclaimer {
-
     padding: 12px;
 
     background: rgba(139, 92, 246, 0.08);
-
     border-radius: 9px;
 
     text-align: center;
-
 }
 
 /* ==========================================
-   22. PRIVACY MODE
+   22. STATEMENT SECURITY DIALOGS
 ========================================== */
 
-.financial-amount {
-
-    font-variant-numeric: tabular-nums;
-
+dialog.statement-password-modal {
+    width: min(540px, calc(100% - 28px));
 }
 
-#toggleBalanceBtn[aria-pressed="true"] {
+dialog.statement-otp-modal {
+    width: min(600px, calc(100% - 28px));
+}
+
+dialog.statement-delivery-modal {
+    width: min(580px, calc(100% - 28px));
+}
+
+.statement-security-hero {
+    position: relative;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 25px 18px;
+    margin-bottom: 22px;
+
+    background: linear-gradient(
+        145deg,
+        rgba(139, 92, 246, 0.16),
+        rgba(16, 24, 39, 0.9)
+    );
+
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 16px;
+
+    text-align: center;
+}
+
+.statement-security-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 68px;
+    height: 68px;
+
+    margin-bottom: 15px;
+
+    background: rgba(139, 92, 246, 0.18);
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    border-radius: 20px;
 
     color: var(--tx-primary-light);
 
-    border-color: var(--tx-primary);
+    font-size: 29px;
 
+    box-shadow:
+        0 8px 24px rgba(124, 58, 237, 0.12);
+}
+
+.statement-security-hero h3 {
+    margin: 0 0 9px;
+
+    color: var(--tx-text);
+
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.statement-security-hero p {
+    max-width: 390px;
+
+    margin: 0;
+
+    color: var(--tx-muted);
+
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* 23. REGISTERED EMAIL CARD */
+
+.otp-email-card {
+    display: flex;
+    align-items: center;
+
+    gap: 14px;
+
+    margin-bottom: 18px;
+    padding: 16px;
+
+    background: var(--tx-input);
+
+    border: 1px solid var(--tx-border);
+    border-radius: 13px;
+}
+
+.otp-email-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 46px;
+    height: 46px;
+
+    background: rgba(74, 222, 128, 0.1);
+    border-radius: 12px;
+
+    color: var(--tx-positive);
+
+    font-size: 19px;
+
+    flex-shrink: 0;
+}
+
+.otp-email-card > div:last-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.otp-email-card span {
+    display: block;
+
+    margin-bottom: 6px;
+
+    color: var(--tx-muted);
+    font-size: 11px;
+}
+
+.otp-email-card strong {
+    display: block;
+
+    color: var(--tx-text);
+
+    font-size: 15px;
+    font-weight: 650;
+
+    overflow-wrap: anywhere;
+}
+
+/* 24. OTP REQUEST SUMMARY */
+
+.otp-request-summary {
+    padding: 4px 15px;
+    margin-bottom: 24px;
+
+    background: var(--tx-input);
+    border: 1px solid var(--tx-border);
+    border-radius: 12px;
+}
+
+.otp-request-summary .receipt-row:last-child {
+    border-bottom: 0;
+}
+
+#otpStatementAccount {
+    color: var(--tx-primary-light);
+}
+
+/* 25. SIX DIGIT OTP INPUT */
+
+.statement-otp-modal input.statement-otp-input {
+    width: 100%;
+    min-height: 65px;
+
+    padding: 15px 12px;
+
+    background: #0d1423;
+
+    border: 1px solid rgba(139, 92, 246, 0.5);
+    border-radius: 12px;
+
+    color: var(--tx-text);
+
+    font-family: Consolas, "Courier New", monospace;
+
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    letter-spacing: 0.42em;
+
+    text-align: center;
+
+    caret-color: var(--tx-primary-light);
+}
+
+.statement-otp-modal input.statement-otp-input::placeholder {
+    color: #64748b;
+    opacity: 0.7;
+}
+
+.statement-otp-modal input.statement-otp-input:focus {
+    border-color: var(--tx-primary-light);
+
+    box-shadow:
+        0 0 0 4px rgba(139, 92, 246, 0.13);
+}
+
+.statement-otp-modal input.statement-otp-input[aria-invalid="true"] {
+    border-color: var(--tx-negative);
+
+    box-shadow:
+        0 0 0 3px rgba(251, 113, 133, 0.1);
+}
+
+/* 26. OTP COUNTDOWN */
+
+.otp-timer-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+
+    padding: 14px 16px;
+    margin-top: 12px;
+
+    background: rgba(139, 92, 246, 0.08);
+
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    border-radius: 12px;
+}
+
+.otp-timer-label {
+    display: flex;
+    align-items: center;
+
+    gap: 9px;
+
+    color: var(--tx-muted);
+    font-size: 12px;
+}
+
+.otp-timer-label i {
+    color: var(--tx-primary-light);
+    font-size: 16px;
+}
+
+.otp-countdown {
+    color: var(--tx-primary-light);
+
+    font-size: 23px;
+    font-weight: 750;
+
+    font-variant-numeric: tabular-nums;
+
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+.otp-countdown.warning,
+.otp-countdown.is-warning {
+    color: var(--tx-warning);
+}
+
+.otp-countdown.expired,
+.otp-countdown.is-expired,
+.otp-countdown.danger {
+    color: var(--tx-negative);
+}
+
+/* 27. OTP PROGRESS BAR */
+
+.otp-progress {
+    display: block;
+
+    width: 100%;
+    height: 7px;
+
+    margin-top: 12px;
+
+    overflow: hidden;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    background: var(--tx-border);
+
+    border: 0;
+    border-radius: 20px;
+
+    accent-color: var(--tx-primary);
+}
+
+.otp-progress::-webkit-progress-bar {
+    background: var(--tx-border);
+    border-radius: 20px;
+}
+
+.otp-progress::-webkit-progress-value {
+    background: linear-gradient(
+        90deg,
+        #7c3aed,
+        #a78bfa
+    );
+
+    border-radius: 20px;
+
+    transition: width 0.3s linear;
+}
+
+.otp-progress::-moz-progress-bar {
+    background: linear-gradient(
+        90deg,
+        #7c3aed,
+        #a78bfa
+    );
+
+    border-radius: 20px;
+}
+
+.otp-progress.warning::-webkit-progress-value,
+.otp-progress.is-warning::-webkit-progress-value {
+    background: var(--tx-warning);
+}
+
+.otp-progress.warning::-moz-progress-bar,
+.otp-progress.is-warning::-moz-progress-bar {
+    background: var(--tx-warning);
+}
+
+.otp-progress.expired::-webkit-progress-value,
+.otp-progress.is-expired::-webkit-progress-value {
+    background: var(--tx-negative);
+}
+
+.otp-progress.expired::-moz-progress-bar,
+.otp-progress.is-expired::-moz-progress-bar {
+    background: var(--tx-negative);
+}
+
+/* 28. RESEND OTP SECTION */
+
+.otp-resend-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 10px;
+
+    margin: 20px 0 24px;
+    padding: 17px 12px;
+
+    background: rgba(148, 163, 184, 0.035);
+
+    border: 1px dashed var(--tx-border);
+    border-radius: 12px;
+
+    text-align: center;
+}
+
+.otp-resend-section p {
+    margin: 0;
+
+    color: var(--tx-muted);
+    font-size: 12px;
+}
+
+.modal .otp-resend-button {
+    min-height: 38px;
+
+    padding: 9px 17px;
+
+    color: var(--tx-primary-light);
+    border-color: rgba(139, 92, 246, 0.3);
+}
+
+.resend-countdown {
+    color: var(--tx-muted);
+
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.resend-countdown:empty {
+    display: none;
+}
+
+/* 29. PDF PASSWORD SECTION */
+
+.statement-password-section {
+    margin-top: 25px;
+    padding-top: 24px;
+
+    border-top: 1px solid var(--tx-border);
+}
+
+.security-section-heading {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 12px;
+
+    margin-bottom: 22px;
+}
+
+.security-section-heading > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    background: rgba(139, 92, 246, 0.12);
+    border-radius: 11px;
+
+    color: var(--tx-primary-light);
+    font-size: 17px;
+
+    flex-shrink: 0;
+}
+
+.security-section-heading h3 {
+    margin: 0 0 6px;
+
+    color: var(--tx-text);
+
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.security-section-heading p {
+    margin: 0;
+
+    color: var(--tx-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 30. PASSWORD INPUT WRAPPER */
+
+.password-input-wrapper {
+    position: relative;
+
+    width: 100%;
+    min-width: 0;
+}
+
+.password-input-wrapper > i {
+    position: absolute;
+
+    top: 50%;
+    left: 14px;
+
+    transform: translateY(-50%);
+
+    color: var(--tx-muted);
+    font-size: 14px;
+
+    pointer-events: none;
+}
+
+.statement-password-modal .password-input-wrapper input,
+.statement-otp-modal .password-input-wrapper input {
+    width: 100%;
+    min-height: 50px;
+
+    padding: 13px 48px 13px 40px;
+
+    background: #101827;
+
+    border: 1px solid var(--tx-border);
+    border-radius: 11px;
+
+    font-size: 14px;
+}
+
+.password-input-wrapper:focus-within > i {
+    color: var(--tx-primary-light);
+}
+
+.password-toggle {
+    position: absolute;
+
+    top: 50%;
+    right: 6px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    padding: 0;
+
+    background: transparent;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    color: var(--tx-muted);
+
+    font-size: 15px;
+
+    cursor: pointer;
+
+    transform: translateY(-50%);
+}
+
+.password-toggle:hover:not(:disabled) {
+    background: rgba(139, 92, 246, 0.12);
+    color: var(--tx-primary-light);
+}
+
+.password-toggle:not(:disabled):active {
+    transform: translateY(-50%);
+}
+
+.password-toggle[aria-pressed="true"] {
+    color: var(--tx-primary-light);
+}
+
+.password-toggle:focus-visible {
+    outline-offset: 1px;
+}
+
+/* Hide duplicate browser password reveal icon */
+
+.password-input-wrapper input::-ms-reveal,
+.password-input-wrapper input::-ms-clear {
+    display: none;
+}
+
+/* 31. LIVE PASSWORD REQUIREMENTS */
+
+.password-requirements {
+    margin-top: 18px;
+    padding: 17px;
+
+    background: var(--tx-input);
+
+    border: 1px solid var(--tx-border);
+    border-radius: 12px;
+}
+
+.password-requirements h4 {
+    margin: 0 0 14px;
+
+    color: var(--tx-text);
+
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.password-requirements ul {
+    display: flex;
+    flex-direction: column;
+
+    gap: 11px;
+
+    margin: 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.password-requirements li {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 10px;
+
+    color: var(--tx-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+
+    transition: color 0.2s ease;
+}
+
+.password-requirements li i {
+    width: 15px;
+
+    margin-top: 4px;
+
+    color: #64748b;
+
+    font-size: 9px;
+    text-align: center;
+
+    flex-shrink: 0;
+}
+
+.password-requirements li.valid,
+.password-requirements li.met,
+.password-requirements li.satisfied,
+.password-requirements li.is-valid {
+    color: var(--tx-positive);
+}
+
+.password-requirements li.valid i,
+.password-requirements li.met i,
+.password-requirements li.satisfied i,
+.password-requirements li.is-valid i {
+    color: var(--tx-positive);
+    font-size: 12px;
+}
+
+.password-requirements li.invalid,
+.password-requirements li.is-invalid {
+    color: var(--tx-negative);
+}
+
+.password-requirements li.invalid i,
+.password-requirements li.is-invalid i {
+    color: var(--tx-negative);
+    font-size: 12px;
+}
+
+.password-requirements.all-valid {
+    background: rgba(74, 222, 128, 0.04);
+    border-color: rgba(74, 222, 128, 0.25);
+}
+
+/* 32. STATEMENT SECURITY ACTIONS */
+
+#confirmProtectedDownloadBtn,
+#verifyStatementOtpBtn {
+    flex: 2;
+
+    min-height: 47px;
+
+    background: linear-gradient(
+        135deg,
+        #7c3aed,
+        #6d28d9
+    );
+
+    border-color: rgba(167, 139, 250, 0.2);
+}
+
+#confirmProtectedDownloadBtn:hover:not(:disabled),
+#verifyStatementOtpBtn:hover:not(:disabled) {
+    background: linear-gradient(
+        135deg,
+        #8b5cf6,
+        #7c3aed
+    );
+
+    box-shadow:
+        0 6px 22px rgba(124, 58, 237, 0.3);
+}
+
+#confirmProtectedDownloadBtn:disabled,
+#verifyStatementOtpBtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* 33. EMAIL DELIVERY RESULT */
+
+.statement-delivery-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 28px 18px;
+
+    background: var(--tx-input);
+
+    border: 1px solid var(--tx-border);
+    border-radius: 16px;
+
+    text-align: center;
+}
+
+.delivery-status-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 76px;
+    height: 76px;
+
+    margin-bottom: 18px;
+
+    background: rgba(139, 92, 246, 0.12);
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    border-radius: 50%;
+
+    color: var(--tx-primary-light);
+
+    font-size: 31px;
+}
+
+.delivery-status-icon.success,
+.delivery-status-icon.accepted,
+.delivery-status-icon.is-success {
+    background: rgba(74, 222, 128, 0.12);
+    border-color: rgba(74, 222, 128, 0.25);
+
+    color: var(--tx-positive);
+}
+
+.delivery-status-icon.error,
+.delivery-status-icon.failed,
+.delivery-status-icon.is-error {
+    background: rgba(251, 113, 133, 0.12);
+    border-color: rgba(251, 113, 133, 0.25);
+
+    color: var(--tx-negative);
+}
+
+.delivery-status-icon.warning,
+.delivery-status-icon.uncertain,
+.delivery-status-icon.is-warning {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.25);
+
+    color: var(--tx-warning);
+}
+
+.statement-delivery-hero h3 {
+    margin: 0 0 12px;
+
+    color: var(--tx-text);
+
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.statement-delivery-hero p {
+    max-width: 390px;
+
+    margin: 0;
+
+    color: var(--tx-muted);
+
+    font-size: 13px;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+#statementDeliveryStatus.success,
+#statementDeliveryStatus.accepted {
+    color: var(--tx-positive);
+}
+
+#statementDeliveryStatus.warning,
+#statementDeliveryStatus.uncertain {
+    color: var(--tx-warning);
+}
+
+#statementDeliveryStatus.error,
+#statementDeliveryStatus.failed {
+    color: var(--tx-negative);
+}
+
+#statementDeliveryProtection.protected,
+#statementDeliveryProtection.success {
+    color: var(--tx-positive);
+}
+
+/* 34. PRIVACY MODE */
+
+.financial-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+#toggleBalanceBtn[aria-pressed="true"] {
+    color: var(--tx-primary-light);
+    border-color: var(--tx-primary);
 }
 
 /*
-   JavaScript will replace financial text with
+   JavaScript replaces financial text with
    masked values when privacy mode is enabled.
+
    CSS alone does not provide data protection.
 */
 
-/* ==========================================
-   23. STATUS MESSAGES
-========================================== */
+/* 35. STATUS MESSAGES */
 
 .message {
-
     padding: 13px 15px;
     margin: 15px 0;
 
@@ -1999,59 +2362,39 @@ dialog.statement-preview-modal {
     line-height: 1.7;
 
     overflow-wrap: anywhere;
-
 }
 
 .message.success,
 .message-success {
-
     background: rgba(74, 222, 128, 0.08);
-
     border-color: rgba(74, 222, 128, 0.25);
-
     color: var(--tx-positive);
-
 }
 
 .message.error,
 .message-error {
-
     background: rgba(251, 113, 133, 0.08);
-
     border-color: rgba(251, 113, 133, 0.25);
-
     color: var(--tx-negative);
-
 }
 
 .message.warning,
 .message-warning {
-
     background: rgba(251, 191, 36, 0.08);
-
     border-color: rgba(251, 191, 36, 0.25);
-
     color: var(--tx-warning);
-
 }
 
 .message.info,
 .message-info {
-
     background: rgba(96, 165, 250, 0.08);
-
     border-color: rgba(96, 165, 250, 0.25);
-
     color: var(--tx-blue);
-
 }
 
-/* ==========================================
-   24. TOAST NOTIFICATIONS
-========================================== */
+/* 36. TOAST NOTIFICATIONS */
 
 .toast-container {
-
     position: fixed;
 
     right: 24px;
@@ -2067,16 +2410,13 @@ dialog.statement-preview-modal {
     width: min(360px, calc(100% - 32px));
 
     pointer-events: none;
-
 }
 
 .toast {
-
     display: flex;
     align-items: flex-start;
 
     gap: 10px;
-
     padding: 15px;
 
     background: var(--tx-surface-light);
@@ -2092,55 +2432,39 @@ dialog.statement-preview-modal {
     box-shadow: var(--tx-shadow);
 
     overflow-wrap: anywhere;
-
 }
 
 .toast.success {
-
     border-left: 4px solid var(--tx-positive);
-
 }
 
 .toast.error {
-
     border-left: 4px solid var(--tx-negative);
-
 }
 
 .toast.warning {
-
     border-left: 4px solid var(--tx-warning);
-
 }
 
 .toast.info {
-
     border-left: 4px solid var(--tx-blue);
-
 }
 
-/* ==========================================
-   25. SESSION AND LOGOUT DIALOGS
-========================================== */
+/* 37. SESSION AND LOGOUT DIALOGS */
 
 .logout-modal > p,
 .session-modal > p {
-
     color: var(--tx-muted);
 
     font-size: 14px;
     line-height: 1.8;
-
 }
 
 dialog.session-modal {
-
     text-align: center;
-
 }
 
 .session-icon {
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2151,21 +2475,15 @@ dialog.session-modal {
     margin: 0 auto 20px;
 
     background: rgba(139, 92, 246, 0.12);
-
     border-radius: 50%;
 
     color: var(--tx-primary-light);
-
     font-size: 28px;
-
 }
 
-/* ==========================================
-   26. FOOTER
-========================================== */
+/* 38. FOOTER */
 
 .main-footer {
-
     padding: 18px 10px;
 
     color: var(--tx-muted);
@@ -2174,70 +2492,52 @@ dialog.session-modal {
     line-height: 1.7;
 
     text-align: center;
-
 }
 
 .main-footer p {
-
     margin: 4px 0;
-
 }
 
 /* ==========================================
-   27. DESKTOP RESPONSIVE DESIGN
+   39. DESKTOP RESPONSIVE DESIGN
 ========================================== */
 
 @media (max-width: 1400px) {
 
     .summary-grid {
-
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
-
     }
 
     .filter-grid {
-
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
-
     }
-
 }
 
 @media (max-width: 1200px) {
 
     .statement-feature-grid {
-
         gap: 12px;
-
     }
 
     .statement-feature {
-
         padding: 17px;
-
     }
 
     .hero-illustration {
-
         width: 130px;
         height: 130px;
 
         font-size: 80px;
-
     }
-
 }
 
-/* ==========================================
-   28. TABLET RESPONSIVE DESIGN
-========================================== */
+/* 40. TABLET RESPONSIVE DESIGN */
 
 @media (max-width: 900px) {
 
     #transactionsApp .sidebar {
-
         position: fixed;
 
         top: 0;
@@ -2249,390 +2549,386 @@ dialog.session-modal {
         width: min(280px, 85vw);
 
         transform: translateX(-100%);
-
         visibility: hidden;
 
         transition:
             transform 0.25s ease,
             visibility 0.25s ease;
-
     }
 
     #transactionsApp .sidebar.open,
     #transactionsApp .sidebar.active {
-
         transform: translateX(0);
-
         visibility: visible;
-
     }
 
     #transactionsApp .sidebar-overlay {
-
         position: fixed;
-
         inset: 0;
 
         z-index: 190;
 
         background: rgba(0, 0, 0, 0.65);
-
     }
 
     body.sidebar-open {
-
         overflow: hidden;
-
     }
 
     #transactionsApp .main-content {
-
         width: 100%;
-
         margin-left: 0;
-
         padding: 20px;
-
     }
 
     #transactionsApp .menu-toggle {
-
         display: inline-flex;
-
     }
 
     .statement-feature-grid {
-
         grid-template-columns:
             repeat(3, minmax(0, 1fr));
-
     }
 
     .statement-summary-grid {
-
         grid-template-columns:
             repeat(2, minmax(0, 1fr));
-
     }
-
 }
 
-/* ==========================================
-   29. MOBILE RESPONSIVE DESIGN
-========================================== */
+/* 41. MOBILE RESPONSIVE DESIGN */
 
 @media (max-width: 600px) {
 
     #transactionsApp .main-content {
-
         padding: 14px;
-
     }
 
     #transactionsApp .top-header {
-
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
 
         gap: 10px;
-
         margin-bottom: 20px;
-
     }
 
     .header-left {
-
         gap: 9px;
-
     }
 
     .header-left h1 {
-
         font-size: 21px;
-
     }
 
     .header-left p {
-
         font-size: 11px;
-
     }
 
     .header-actions {
-
         gap: 7px;
-
     }
 
     #refreshTransactionsBtn span {
-
         display: none;
-
     }
 
     #refreshTransactionsBtn {
-
         min-width: 40px;
-
         padding: 10px;
-
     }
 
     .transactions-hero {
-
         min-height: 220px;
 
         padding: 23px;
-
         margin-bottom: 22px;
-
     }
 
     .transactions-hero h2 {
-
         font-size: 27px;
-
     }
 
     .transactions-hero p {
-
         font-size: 13px;
-
     }
 
     .hero-illustration {
-
         display: none;
-
     }
 
     .hero-label {
-
         font-size: 9px;
-
         letter-spacing: 0.7px;
-
     }
 
     .summary-grid {
-
         gap: 10px;
-
     }
 
     .summary-card {
-
         min-height: 135px;
 
         padding: 14px;
-
         border-radius: 13px;
-
     }
 
-    .summary-card-header > span {
-
+    .summary-card-header > span:not(.summary-icon) {
         font-size: 11px;
-
     }
 
     .summary-icon {
-
         width: 30px;
         height: 30px;
 
         border-radius: 9px;
-
         font-size: 13px;
-
     }
 
     .summary-card h3 {
-
         font-size: 20px;
-
     }
 
     .summary-card p {
-
         font-size: 10px;
-
     }
 
     #transactionsApp .panel {
-
         padding: 17px;
-
         border-radius: 14px;
-
     }
 
     .section-heading h2 {
-
         font-size: 17px;
-
     }
 
     .section-heading p {
-
         font-size: 12px;
-
     }
 
     .filter-grid,
     .custom-date-grid {
-
         grid-template-columns: 1fr;
-
         gap: 15px;
-
     }
 
     .filter-actions {
-
         display: grid;
-
         grid-template-columns: 1fr 1fr;
-
     }
 
     .filter-actions button {
-
         padding: 10px;
-
         font-size: 12px;
-
     }
 
     .history-heading {
-
         align-items: flex-start;
         flex-direction: column;
-
     }
 
     .pagination {
-
         flex-direction: column;
-
         align-items: center;
-
     }
 
     .statement-feature-grid {
-
         grid-template-columns: 1fr;
-
     }
 
     .statement-feature {
-
         padding: 20px;
-
     }
 
     dialog.modal {
-
         padding: 19px;
-
         border-radius: 15px;
-
     }
 
     .receipt-row {
-
         gap: 10px;
-
     }
 
     .receipt-row > span,
     .receipt-row > strong {
-
         font-size: 12px;
-
     }
 
     .statement-summary-grid article {
-
         padding: 13px;
-
     }
 
     .statement-summary-grid strong {
-
         font-size: 16px;
-
     }
 
     .toast-container {
-
         right: 16px;
         bottom: 16px;
-
     }
 
+    /* Mobile security dialogs */
+
+    dialog.statement-otp-modal,
+    dialog.statement-password-modal,
+    dialog.statement-delivery-modal {
+        width: calc(100% - 20px);
+        max-width: calc(100% - 20px);
+
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+
+        padding: 17px;
+    }
+
+    .statement-security-hero {
+        padding: 20px 12px;
+    }
+
+    .statement-security-icon {
+        width: 58px;
+        height: 58px;
+
+        font-size: 25px;
+    }
+
+    .statement-security-hero h3 {
+        font-size: 17px;
+    }
+
+    .statement-security-hero p {
+        font-size: 12px;
+    }
+
+    .otp-email-card {
+        padding: 13px;
+        gap: 10px;
+    }
+
+    .otp-email-card strong {
+        font-size: 13px;
+    }
+
+    .statement-otp-modal input.statement-otp-input {
+        min-height: 60px;
+
+        font-size: 26px;
+        letter-spacing: 0.3em;
+    }
+
+    .otp-countdown {
+        font-size: 21px;
+    }
+
+    .password-requirements {
+        padding: 14px;
+    }
+
+    .password-requirements li {
+        font-size: 11px;
+    }
+
+    .statement-password-modal input,
+    .statement-otp-modal input {
+        font-size: 16px;
+    }
+
+    .statement-password-modal .password-input-wrapper input,
+    .statement-otp-modal .password-input-wrapper input {
+        font-size: 16px;
+    }
+
+    .statement-delivery-hero {
+        padding: 22px 13px;
+    }
+
+    .statement-delivery-hero h3 {
+        font-size: 18px;
+    }
+
+    .statement-preview-modal .modal-actions,
+    .statement-otp-modal .modal-actions,
+    .statement-password-modal .modal-actions,
+    .statement-delivery-modal .modal-actions {
+        flex-direction: column;
+    }
+
+    .statement-preview-modal .modal-actions > button,
+    .statement-otp-modal .modal-actions > button,
+    .statement-password-modal .modal-actions > button,
+    .statement-delivery-modal .modal-actions > button {
+        width: 100%;
+    }
 }
 
-/* ==========================================
-   30. SMALL MOBILE DEVICES
-========================================== */
+/* 42. SMALL MOBILE DEVICES */
 
 @media (max-width: 360px) {
 
     .summary-grid {
-
         grid-template-columns: 1fr;
-
     }
 
     .header-left h1 {
-
         font-size: 18px;
-
     }
 
     .filter-actions,
     .statement-summary-grid {
-
         grid-template-columns: 1fr;
-
     }
 
     .modal-actions {
-
         flex-direction: column;
-
     }
 
     .modal-actions > button {
-
         width: 100%;
-
     }
 
+    .statement-otp-modal input.statement-otp-input {
+        font-size: 23px;
+        letter-spacing: 0.24em;
+    }
+
+    .otp-timer-card {
+        padding: 12px;
+    }
+
+    .otp-timer-label {
+        font-size: 11px;
+    }
+
+    .otp-countdown {
+        font-size: 19px;
+    }
+
+    .otp-email-icon {
+        width: 36px;
+        height: 36px;
+
+        font-size: 15px;
+    }
+
+    .modal-header h2 {
+        font-size: 18px;
+    }
 }
 
-/* ==========================================
-   31. ACCESSIBILITY - REDUCED MOTION
-========================================== */
+/* 43. ACCESSIBILITY - REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
 
     *,
     *::before,
     *::after {
-
         animation-duration: 0.01ms !important;
-
         animation-iteration-count: 1 !important;
 
         transition-duration: 0.01ms !important;
 
         scroll-behavior: auto !important;
-
     }
-
 }
 
 /* ==========================================
