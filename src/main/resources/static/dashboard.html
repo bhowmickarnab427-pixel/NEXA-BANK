@@ -23,7 +23,9 @@
 
 <body>
 
-    <!-- APPLICATION LOADER -->
+    <!-- =====================================
+         APPLICATION LOADER
+    ====================================== -->
 
     <div id="appLoader"
          class="app-loader"
@@ -37,14 +39,14 @@
         <p>Initializing your banking dashboard...</p>
     </div>
 
-    <!-- SIDEBAR OVERLAY -->
-
     <div id="sidebarOverlay"
          class="sidebar-overlay"
          hidden>
     </div>
 
-    <!-- DASHBOARD APPLICATION -->
+    <!-- =====================================
+         DASHBOARD APPLICATION
+    ====================================== -->
 
     <div class="dashboard-layout"
          id="dashboardApp"
@@ -103,8 +105,6 @@
                         <span>My Accounts</span>
                     </a>
 
-                    <!-- DEPOSIT NAVIGATION -->
-
                     <a href="/deposit.html"
                        id="depositNavLink"
                        class="nav-link">
@@ -114,8 +114,6 @@
 
                         <span>Deposit Money</span>
                     </a>
-
-                    <!-- WITHDRAWAL NAVIGATION -->
 
                     <a href="/withdraw.html"
                        id="withdrawNavLink"
@@ -127,8 +125,6 @@
                         <span>Withdraw Money</span>
                     </a>
 
-                    <!-- TRANSACTION NAVIGATION -->
-
                     <a href="/transactions.html"
                        id="transactionsNavLink"
                        class="nav-link">
@@ -139,9 +135,8 @@
                         <span>Transactions</span>
                     </a>
 
-                    <!-- FUTURE BANKING SERVICES -->
-
                     <button type="button"
+                            id="transferNavBtn"
                             class="nav-link"
                             data-feature="transfer"
                             disabled>
@@ -281,7 +276,9 @@
 
         </aside>
 
-        <!-- MAIN CONTENT -->
+        <!-- =====================================
+             MAIN CONTENT
+        ====================================== -->
 
         <main class="main-content" id="mainContent">
 
@@ -303,8 +300,13 @@
                     </button>
 
                     <div class="page-heading">
+
                         <h1>Overview</h1>
-                        <p>Your banking activity at a glance</p>
+
+                        <p>
+                            Your banking activity at a glance
+                        </p>
+
                     </div>
 
                 </div>
@@ -320,8 +322,6 @@
 
                     </div>
 
-                    <!-- REFRESH DASHBOARD -->
-
                     <button type="button"
                             id="refreshDashboardBtn"
                             class="icon-button"
@@ -329,6 +329,7 @@
 
                         <i class="fa-solid fa-rotate"
                            aria-hidden="true"></i>
+
                     </button>
 
                     <!-- NOTIFICATIONS -->
@@ -381,7 +382,9 @@
                                     <i class="fa-regular fa-bell"
                                        aria-hidden="true"></i>
 
-                                    <p>No notifications available.</p>
+                                    <p>
+                                        No notifications available.
+                                    </p>
 
                                 </div>
 
@@ -487,7 +490,9 @@
 
             </header>
 
-            <!-- DASHBOARD BODY -->
+            <!-- =====================================
+                 DASHBOARD BODY
+            ====================================== -->
 
             <div class="dashboard-content">
 
@@ -505,8 +510,6 @@
                     </p>
 
                 </div>
-
-                <!-- DASHBOARD MESSAGE -->
 
                 <div id="dashboardMessage"
                      class="dashboard-message"
@@ -595,17 +598,22 @@
                          aria-hidden="true">
 
                         <div class="decoration-circle circle-one"></div>
+
                         <div class="decoration-circle circle-two"></div>
 
                         <div class="welcome-bank-icon">
+
                             <i class="fa-solid fa-building-columns"></i>
+
                         </div>
 
                     </div>
 
                 </section>
 
-                <!-- FINANCIAL SUMMARY -->
+                <!-- =====================================
+                     FINANCIAL SUMMARY
+                ====================================== -->
 
                 <section class="summary-grid"
                          aria-label="Financial summary">
@@ -748,9 +756,262 @@
 
                     </article>
 
+                    <!-- MONTHLY MONEY RECEIVED -->
+
+                    <article class="summary-card transfer-in-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon green">
+
+                                <i class="fa-solid fa-arrow-down"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Money Received
+                        </p>
+
+                        <h3 id="monthlyTransferIn"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p id="transferInComparison"
+                           class="summary-description">
+
+                            Incoming transfers this month
+
+                        </p>
+
+                    </article>
+
+                    <!-- MONTHLY MONEY SENT -->
+
+                    <article class="summary-card transfer-out-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon red">
+
+                                <i class="fa-solid fa-paper-plane"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Money Sent
+                        </p>
+
+                        <h3 id="monthlyTransferOut"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p id="transferOutComparison"
+                           class="summary-description">
+
+                            Outgoing transfers this month
+
+                        </p>
+
+                    </article>
+
+                    <!-- MONTHLY CREDITS -->
+
+                    <article class="summary-card total-credit-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon green">
+
+                                <i class="fa-solid fa-circle-plus"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Monthly Credits
+                        </p>
+
+                        <h3 id="monthlyCredits"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p id="creditComparison"
+                           class="summary-description">
+
+                            Deposits and incoming transfers
+
+                        </p>
+
+                    </article>
+
+                    <!-- MONTHLY DEBITS -->
+
+                    <article class="summary-card total-debit-card">
+
+                        <div class="summary-card-header">
+
+                            <div class="summary-icon red">
+
+                                <i class="fa-solid fa-circle-minus"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                        </div>
+
+                        <p class="summary-label">
+                            Monthly Debits
+                        </p>
+
+                        <h3 id="monthlyDebits"
+                            class="summary-value">
+                            --
+                        </h3>
+
+                        <p id="debitComparison"
+                           class="summary-description">
+
+                            Withdrawals and outgoing transfers
+
+                        </p>
+
+                    </article>
+
                 </section>
 
-                <!-- QUICK BANKING ACTIONS -->
+                <!-- =====================================
+                     MONEY TRANSFER OVERVIEW
+                ====================================== -->
+
+                <section class="dashboard-card transfer-overview-card"
+                         id="transferOverviewSection"
+                         aria-labelledby="transferOverviewTitle">
+
+                    <div class="section-header">
+
+                        <div>
+
+                            <h2 id="transferOverviewTitle">
+                                Money Transfer Overview
+                            </h2>
+
+                            <p>
+                                Monthly simulated transfer activity
+                            </p>
+
+                        </div>
+
+                        <div class="summary-icon purple">
+
+                            <i class="fa-solid fa-money-bill-transfer"
+                               aria-hidden="true"></i>
+
+                        </div>
+
+                    </div>
+
+                    <div class="transfer-overview-grid">
+
+                        <article class="transfer-overview-item">
+
+                            <div class="summary-icon green">
+
+                                <i class="fa-solid fa-arrow-down"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <p>Incoming Transfers</p>
+
+                            <h3 id="overviewTransferIn">
+                                --
+                            </h3>
+
+                        </article>
+
+                        <article class="transfer-overview-item">
+
+                            <div class="summary-icon red">
+
+                                <i class="fa-solid fa-arrow-up"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <p>Outgoing Transfers</p>
+
+                            <h3 id="overviewTransferOut">
+                                --
+                            </h3>
+
+                        </article>
+
+                        <article class="transfer-overview-item">
+
+                            <div class="summary-icon blue">
+
+                                <i class="fa-solid fa-chart-line"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <p>Net Transfers</p>
+
+                            <h3 id="overviewNetTransfers">
+                                --
+                            </h3>
+
+                        </article>
+
+                        <article class="transfer-overview-item">
+
+                            <div class="summary-icon purple">
+
+                                <i class="fa-solid fa-wallet"
+                                   aria-hidden="true"></i>
+
+                            </div>
+
+                            <p>Net Cash Flow</p>
+
+                            <h3 id="monthlyNetCashFlow">
+                                --
+                            </h3>
+
+                        </article>
+
+                    </div>
+
+                    <div class="transfer-information">
+
+                        <i class="fa-solid fa-circle-info"
+                           aria-hidden="true"></i>
+
+                        <p>
+                            Transfers between your own accounts do not
+                            change your combined account balance.
+                            Incoming and outgoing transfers are included
+                            in gross credit and debit activity.
+                        </p>
+
+                    </div>
+
+                </section>
+
+                <!-- =====================================
+                     QUICK BANKING ACTIONS
+                ====================================== -->
 
                 <section class="dashboard-card quick-actions-card">
 
@@ -759,6 +1020,7 @@
                         <div>
 
                             <h2>Quick Actions</h2>
+
                             <p>Access your banking services</p>
 
                         </div>
@@ -856,8 +1118,6 @@
 
                         </a>
 
-                        <!-- LEGACY STATEMENT BUTTON -->
-
                         <button type="button"
                                 id="quickStatementBtn"
                                 disabled
@@ -889,7 +1149,9 @@
 
                 </section>
 
-                <!-- ANALYTICS AND DEBIT CARD -->
+                <!-- =====================================
+                     ANALYTICS AND DEBIT CARD
+                ====================================== -->
 
                 <div class="dashboard-grid">
 
@@ -902,7 +1164,10 @@
                             <div>
 
                                 <h2>Cash Flow Analytics</h2>
-                                <p>Deposit and withdrawal overview</p>
+
+                                <p id="cashFlowDescription">
+                                    Deposit and withdrawal overview
+                                </p>
 
                             </div>
 
@@ -937,13 +1202,16 @@
 
                         </div>
 
-                        <div class="chart-legend">
+                        <div class="chart-legend"
+                             id="cashFlowLegend">
 
                             <span>
 
                                 <span class="legend-dot income-dot"></span>
 
-                                Deposits
+                                <span id="cashFlowCreditLabel">
+                                    Deposits
+                                </span>
 
                             </span>
 
@@ -951,7 +1219,9 @@
 
                                 <span class="legend-dot expense-dot"></span>
 
-                                Withdrawals
+                                <span id="cashFlowDebitLabel">
+                                    Withdrawals
+                                </span>
 
                             </span>
 
@@ -961,7 +1231,7 @@
 
                             <canvas id="cashFlowChart"
                                     role="img"
-                                    aria-label="Deposit and withdrawal cash flow chart"
+                                    aria-label="Account cash flow chart"
                                     hidden>
                             </canvas>
 
@@ -971,9 +1241,26 @@
                                 <i class="fa-solid fa-chart-line"
                                    aria-hidden="true"></i>
 
-                                <p>No cash flow data available.</p>
+                                <p>
+                                    No cash flow data available.
+                                </p>
 
                             </div>
+
+                        </div>
+
+                        <div id="cashFlowTransferNote"
+                             class="transfer-information"
+                             hidden>
+
+                            <i class="fa-solid fa-circle-info"
+                               aria-hidden="true"></i>
+
+                            <p>
+                                Gross credits include deposits and incoming
+                                transfers. Gross debits include withdrawals
+                                and outgoing transfers.
+                            </p>
 
                         </div>
 
@@ -988,6 +1275,7 @@
                             <div>
 
                                 <h2>My Debit Card</h2>
+
                                 <p>Virtual banking card</p>
 
                             </div>
@@ -1115,7 +1403,9 @@
 
                 </div>
 
-                <!-- RECENT TRANSACTIONS AND BREAKDOWN -->
+                <!-- =====================================
+                     RECENT TRANSACTIONS AND BREAKDOWN
+                ====================================== -->
 
                 <div class="dashboard-grid">
 
@@ -1129,11 +1419,12 @@
 
                                 <h2>Recent Transactions</h2>
 
-                                <p>Your latest deposits and withdrawals</p>
+                                <p>
+                                    Your latest deposits, withdrawals
+                                    and transfers
+                                </p>
 
                             </div>
-
-                            <!-- FULL TRANSACTION HISTORY -->
 
                             <a href="/transactions.html"
                                id="viewTransactionsLink"
@@ -1145,8 +1436,6 @@
                                    aria-hidden="true"></i>
 
                             </a>
-
-                            <!-- LEGACY JAVASCRIPT COMPATIBILITY -->
 
                             <button type="button"
                                     id="viewTransactionsBtn"
@@ -1230,7 +1519,9 @@
 
                                 <h2>Transaction Breakdown</h2>
 
-                                <p>Deposits and withdrawals by type</p>
+                                <p>
+                                    Gross transaction activity by type
+                                </p>
 
                             </div>
 
@@ -1240,7 +1531,7 @@
 
                             <canvas id="spendingChart"
                                     role="img"
-                                    aria-label="Transaction amount breakdown chart"
+                                    aria-label="Deposit withdrawal and transfer breakdown chart"
                                     hidden>
                             </canvas>
 
@@ -1250,7 +1541,9 @@
                                 <i class="fa-solid fa-chart-pie"
                                    aria-hidden="true"></i>
 
-                                <p>No transaction breakdown available.</p>
+                                <p>
+                                    No transaction breakdown available.
+                                </p>
 
                             </div>
 
@@ -1260,11 +1553,26 @@
                              class="spending-legend">
                         </div>
 
+                        <div class="transfer-information">
+
+                            <i class="fa-solid fa-circle-info"
+                               aria-hidden="true"></i>
+
+                            <p>
+                                Own-account transfers contribute to both
+                                incoming and outgoing transaction activity.
+                                This chart does not represent net spending.
+                            </p>
+
+                        </div>
+
                     </section>
 
                 </div>
 
-                <!-- QUICK TRANSFER AND SECURITY -->
+                <!-- =====================================
+                     QUICK TRANSFER AND SECURITY
+                ====================================== -->
 
                 <div class="dashboard-grid">
 
@@ -1302,6 +1610,8 @@
                             <fieldset id="transferFields"
                                       disabled>
 
+                                <!-- SOURCE ACCOUNT -->
+
                                 <div class="form-group">
 
                                     <label for="sourceAccount">
@@ -1320,6 +1630,8 @@
 
                                 </div>
 
+                                <!-- RECIPIENT ACCOUNT -->
+
                                 <div class="form-group">
 
                                     <label for="recipientAccount">
@@ -1337,6 +1649,8 @@
 
                                 </div>
 
+                                <!-- TRANSFER AMOUNT -->
+
                                 <div class="form-group">
 
                                     <label for="transferAmount">
@@ -1350,7 +1664,8 @@
                                         <input type="number"
                                                id="transferAmount"
                                                name="transferAmount"
-                                               min="1"
+                                               min="0.01"
+                                               max="1000000"
                                                step="0.01"
                                                placeholder="0.00"
                                                required>
@@ -1358,6 +1673,8 @@
                                     </div>
 
                                 </div>
+
+                                <!-- TRANSFER NOTE -->
 
                                 <div class="form-group">
 
@@ -1391,6 +1708,8 @@
                                class="form-help">
 
                                 Money transfer is not available yet.
+                                Receiver verification and email OTP
+                                authorization are under development.
                                 Deposit and withdrawal services
                                 can be accessed from Quick Actions.
 
@@ -1407,7 +1726,9 @@
 
                     </section>
 
-                    <!-- ACCOUNT SECURITY -->
+                    <!-- =====================================
+                         ACCOUNT SECURITY
+                    ====================================== -->
 
                     <section class="dashboard-card security-card">
 
@@ -1416,6 +1737,7 @@
                             <div>
 
                                 <h2>Account Security</h2>
+
                                 <p>Your verification status</p>
 
                             </div>
@@ -1445,6 +1767,7 @@
                                 <div class="security-item-details">
 
                                     <h3>Mobile Verification</h3>
+
                                     <p id="maskedMobile">--</p>
 
                                 </div>
@@ -1472,6 +1795,7 @@
                                 <div class="security-item-details">
 
                                     <h3>Email Verification</h3>
+
                                     <p id="maskedEmail">--</p>
 
                                 </div>
@@ -1499,6 +1823,7 @@
                                 <div class="security-item-details">
 
                                     <h3>Login Session</h3>
+
                                     <p>Session-based authentication</p>
 
                                 </div>
@@ -1544,8 +1869,9 @@
 
                             <p>
                                 Never share your email OTP,
-                                statement password or login credentials
-                                with anyone, including bank administrators.
+                                transfer OTP, statement password
+                                or login credentials with anyone,
+                                including bank administrators.
                             </p>
 
                         </div>
@@ -1576,7 +1902,9 @@
 
     </div>
 
-    <!-- LOGOUT CONFIRMATION -->
+    <!-- =====================================
+         LOGOUT CONFIRMATION DIALOG
+    ====================================== -->
 
     <dialog id="logoutDialog"
             class="modal-dialog"
@@ -1629,7 +1957,9 @@
 
     </dialog>
 
-    <!-- SESSION EXPIRED DIALOG -->
+    <!-- =====================================
+         SESSION EXPIRED DIALOG
+    ====================================== -->
 
     <dialog id="sessionExpiredDialog"
             class="modal-dialog"
@@ -1664,7 +1994,9 @@
 
     </dialog>
 
-    <!-- TRANSFER CONFIRMATION DIALOG -->
+    <!-- =====================================
+         TRANSFER CONFIRMATION DIALOG
+    ====================================== -->
 
     <dialog id="transferDialog"
             class="modal-dialog"
@@ -1757,7 +2089,9 @@
 
     </dialog>
 
-    <!-- GLOBAL TOAST NOTIFICATIONS -->
+    <!-- =====================================
+         GLOBAL TOAST NOTIFICATIONS
+    ====================================== -->
 
     <div id="toastContainer"
          class="toast-container"
