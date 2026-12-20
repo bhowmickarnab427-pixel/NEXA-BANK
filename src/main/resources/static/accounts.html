@@ -35,11 +35,9 @@
 
     </div>
 
-
     <!-- Main Application -->
 
     <div id="accountsApp" class="app-container" hidden>
-
 
         <!-- Sidebar -->
 
@@ -59,7 +57,6 @@
 
             </div>
 
-
             <!-- Customer Profile -->
 
             <div class="sidebar-profile">
@@ -76,8 +73,7 @@
 
             </div>
 
-
-            <!-- Navigation -->
+            <!-- Banking Navigation -->
 
             <nav class="navigation"
                  aria-label="Banking navigation">
@@ -132,15 +128,16 @@
 
                 </button>
 
-                <button type="button"
-                        data-feature="transactions"
-                        disabled>
+                <!-- Transaction Navigation -->
+
+                <a href="/transactions.html"
+                   id="transactionsNavLink">
 
                     <i class="fa-solid fa-clock-rotate-left"></i>
 
                     Transactions
 
-                </button>
+                </a>
 
                 <button type="button"
                         data-feature="cards"
@@ -161,7 +158,6 @@
                     Analytics
 
                 </button>
-
 
                 <!-- Customer Services -->
 
@@ -199,7 +195,6 @@
 
                 </button>
 
-
                 <!-- Administration -->
 
                 <div id="adminNavigation" hidden>
@@ -221,7 +216,6 @@
                 </div>
 
             </nav>
-
 
             <!-- Sidebar Footer -->
 
@@ -249,7 +243,6 @@
 
         </aside>
 
-
         <!-- Mobile Sidebar Overlay -->
 
         <div id="sidebarOverlay"
@@ -257,11 +250,9 @@
              hidden>
         </div>
 
-
         <!-- Main Content -->
 
         <main class="main-content">
-
 
             <!-- Header -->
 
@@ -304,7 +295,6 @@
 
             </header>
 
-
             <!-- Status Message -->
 
             <div id="pageMessage"
@@ -313,7 +303,6 @@
                  aria-live="polite"
                  hidden>
             </div>
-
 
             <!-- Welcome Banner -->
 
@@ -331,8 +320,9 @@
 
                     <p>
                         Open and manage your digital bank
-                        accounts, deposit money and withdraw
-                        available funds securely.
+                        accounts, deposit money, withdraw
+                        available funds, view transaction
+                        history and access bank statements.
                     </p>
 
                     <button id="openCreateAccountBtn"
@@ -346,6 +336,16 @@
 
                     </button>
 
+                    <a href="/transactions.html"
+                       id="welcomeTransactionsLink"
+                       class="secondary-btn">
+
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+
+                        View Transactions
+
+                    </a>
+
                 </div>
 
                 <div class="banner-icon">
@@ -356,12 +356,10 @@
 
             </section>
 
-
             <!-- Account Summary -->
 
             <section class="summary-grid"
                      aria-label="Account summary">
-
 
                 <!-- Total Balance -->
 
@@ -383,7 +381,6 @@
 
                 </article>
 
-
                 <!-- Total Accounts -->
 
                 <article class="summary-card">
@@ -404,7 +401,6 @@
 
                 </article>
 
-
                 <!-- Active Accounts -->
 
                 <article class="summary-card">
@@ -424,7 +420,6 @@
                     </span>
 
                 </article>
-
 
                 <!-- Frozen Accounts -->
 
@@ -448,7 +443,6 @@
 
             </section>
 
-
             <!-- Account List -->
 
             <section class="accounts-section">
@@ -460,8 +454,9 @@
                         <h2>Your Bank Accounts</h2>
 
                         <p>
-                            View balances, manage accounts
-                            and perform banking transactions.
+                            View balances, manage accounts,
+                            perform banking transactions
+                            and access account statements.
                         </p>
 
                     </div>
@@ -479,7 +474,6 @@
 
                 </div>
 
-
                 <!-- Account Loading -->
 
                 <div id="accountsLoading"
@@ -491,7 +485,6 @@
                     <p>Fetching your accounts...</p>
 
                 </div>
-
 
                 <!-- Empty State -->
 
@@ -525,7 +518,6 @@
 
                 </div>
 
-
                 <!-- Dynamic Accounts -->
 
                 <div id="accountsGrid"
@@ -535,6 +527,140 @@
 
             </section>
 
+            <!-- Bank Statement Services -->
+
+            <section class="accounts-section"
+                     aria-labelledby="statementServicesTitle">
+
+                <div class="section-header">
+
+                    <div>
+
+                        <h2 id="statementServicesTitle">
+
+                            <i class="fa-solid fa-file-invoice"></i>
+
+                            Bank Statements
+
+                        </h2>
+
+                        <p>
+                            Access your financial records
+                            and account transaction history.
+                        </p>
+
+                    </div>
+
+                    <a href="/transactions.html"
+                       id="bankStatementLink"
+                       class="primary-btn">
+
+                        <i class="fa-solid fa-file-pdf"></i>
+
+                        Bank Statements
+
+                    </a>
+
+                </div>
+
+                <div class="summary-grid">
+
+                    <!-- Transaction History -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-icon purple">
+
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+
+                        </div>
+
+                        <h3>Transaction History</h3>
+
+                        <p>
+                            Review completed deposits and
+                            withdrawals for your accounts.
+                        </p>
+
+                        <span>
+                            Account and date filters
+                        </span>
+
+                    </article>
+
+                    <!-- PDF Statements -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-icon blue">
+
+                            <i class="fa-solid fa-file-pdf"></i>
+
+                        </div>
+
+                        <h3>PDF Statements</h3>
+
+                        <p>
+                            Preview and download account
+                            statements for a selected period.
+                        </p>
+
+                        <span>
+                            Detailed financial records
+                        </span>
+
+                    </article>
+
+                    <!-- Protected Statements -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-icon green">
+
+                            <i class="fa-solid fa-file-shield"></i>
+
+                        </div>
+
+                        <h3>Protected PDF</h3>
+
+                        <p>
+                            Protect your downloaded statement
+                            with a personal PDF password.
+                        </p>
+
+                        <span>
+                            Password protection
+                        </span>
+
+                    </article>
+
+                    <!-- Email Statements -->
+
+                    <article class="summary-card">
+
+                        <div class="summary-icon orange">
+
+                            <i class="fa-solid fa-envelope-circle-check"></i>
+
+                        </div>
+
+                        <h3>Email Statements</h3>
+
+                        <p>
+                            Request a protected statement
+                            through your verified email
+                            using security OTP verification.
+                        </p>
+
+                        <span>
+                            Email OTP authorization
+                        </span>
+
+                    </article>
+
+                </div>
+
+            </section>
 
             <!-- Transaction Information -->
 
@@ -552,13 +678,39 @@
                         accounts. Withdrawals cannot exceed
                         the available account balance.
                         Frozen and closed accounts cannot
-                        perform transactions.
+                        perform new financial transactions.
+                        Existing transaction records and
+                        statements may still be accessed
+                        subject to account ownership and
+                        customer access permissions.
                     </p>
 
                 </div>
 
             </section>
 
+            <!-- Statement Security Information -->
+
+            <section class="security-notice">
+
+                <i class="fa-solid fa-file-shield"></i>
+
+                <div>
+
+                    <h3>Secure Bank Statements</h3>
+
+                    <p>
+                        Use a strong and unique password
+                        when downloading protected bank
+                        statements. Email statement delivery
+                        requires security OTP verification.
+                        Never share your statement password
+                        or verification OTP with anyone.
+                    </p>
+
+                </div>
+
+            </section>
 
             <!-- Security Information -->
 
@@ -580,7 +732,6 @@
 
             </section>
 
-
             <!-- Footer -->
 
             <footer class="page-footer">
@@ -600,7 +751,6 @@
 
     </div>
 
-
     <!-- ==========================================
          ACCOUNT CARD TEMPLATE
          ========================================== -->
@@ -608,7 +758,6 @@
     <template id="accountCardTemplate">
 
         <article class="bank-account-card">
-
 
             <!-- Account Card Header -->
 
@@ -628,13 +777,11 @@
 
             </div>
 
-
             <!-- Account Type -->
 
             <p data-field="accountType"
                class="account-type">
             </p>
-
 
             <!-- Account Balance -->
 
@@ -646,7 +793,6 @@
 
             </div>
 
-
             <!-- Masked Account Number -->
 
             <div class="account-number">
@@ -656,7 +802,6 @@
                 <h3 data-field="accountNumber">--</h3>
 
             </div>
-
 
             <!-- Account Information -->
 
@@ -682,11 +827,9 @@
 
             </div>
 
-
             <!-- Account Actions -->
 
             <div class="account-actions">
-
 
                 <!-- Account Details -->
 
@@ -698,7 +841,6 @@
                     Details
 
                 </button>
-
 
                 <!-- Account Deposit -->
 
@@ -712,7 +854,6 @@
                     Deposit
 
                 </button>
-
 
                 <!-- Account Withdrawal -->
 
@@ -729,14 +870,14 @@
 
             </div>
 
-
-            <!-- Future Transaction History -->
+            <!-- Account Transaction History -->
 
             <div class="account-actions">
 
                 <button type="button"
                         data-action="transactions"
-                        title="Full transaction history is coming soon"
+                        title="View transaction history for this account"
+                        aria-label="View account transaction history"
                         disabled>
 
                     <i class="fa-solid fa-clock-rotate-left"></i>
@@ -745,8 +886,21 @@
 
                 </button>
 
-            </div>
+                <!-- Account Bank Statement -->
 
+                <button type="button"
+                        data-action="statement"
+                        title="Access statements for this account"
+                        aria-label="Access account bank statements"
+                        disabled>
+
+                    <i class="fa-solid fa-file-pdf"></i>
+
+                    Statement
+
+                </button>
+
+            </div>
 
             <!-- Account Transaction Restriction -->
 
@@ -759,7 +913,6 @@
         </article>
 
     </template>
-
 
     <!-- ==========================================
          CREATE ACCOUNT DIALOG
@@ -786,7 +939,6 @@
 
         </div>
 
-
         <!-- Create Account Form -->
 
         <form id="createAccountForm"
@@ -799,13 +951,11 @@
 
             </p>
 
-
             <!-- Account Type Selection -->
 
             <fieldset class="account-type-options">
 
                 <legend>Select Account Type</legend>
-
 
                 <!-- Savings Account -->
 
@@ -838,7 +988,6 @@
                     </div>
 
                 </label>
-
 
                 <!-- Current Account -->
 
@@ -874,7 +1023,6 @@
 
             </fieldset>
 
-
             <!-- Account Creation Notice -->
 
             <div class="account-notice">
@@ -887,7 +1035,6 @@
                 </p>
 
             </div>
-
 
             <!-- Terms and Conditions -->
 
@@ -907,7 +1054,6 @@
 
             </label>
 
-
             <!-- Account Creation Message -->
 
             <div id="createAccountMessage"
@@ -916,7 +1062,6 @@
                  aria-live="polite"
                  hidden>
             </div>
-
 
             <!-- Account Creation Actions -->
 
@@ -947,7 +1092,6 @@
 
     </dialog>
 
-
     <!-- ==========================================
          ACCOUNT DETAILS DIALOG
          ========================================== -->
@@ -973,7 +1117,6 @@
 
         </div>
 
-
         <!-- Account Details -->
 
         <dl class="details-list">
@@ -982,38 +1125,31 @@
 
             <dd id="detailHolderName">--</dd>
 
-
             <dt>Account Number</dt>
 
             <dd id="detailAccountNumber">--</dd>
-
 
             <dt>Account Type</dt>
 
             <dd id="detailAccountType">--</dd>
 
-
             <dt>Demo IFSC Code</dt>
 
             <dd id="detailIfscCode">--</dd>
-
 
             <dt>Account Balance</dt>
 
             <dd id="detailBalance">--</dd>
 
-
             <dt>Account Status</dt>
 
             <dd id="detailStatus">--</dd>
-
 
             <dt>Created On</dt>
 
             <dd id="detailCreatedAt">--</dd>
 
         </dl>
-
 
         <!-- Transaction Availability -->
 
@@ -1023,7 +1159,6 @@
              aria-live="polite"
              hidden>
         </div>
-
 
         <!-- Account Transaction Actions -->
 
@@ -1053,6 +1188,33 @@
 
         </div>
 
+        <!-- Transaction History and Statement Actions -->
+
+        <div class="modal-actions">
+
+            <button id="detailTransactionsBtn"
+                    class="secondary-btn"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-clock-rotate-left"></i>
+
+                Transaction History
+
+            </button>
+
+            <button id="detailStatementBtn"
+                    class="secondary-btn"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-file-pdf"></i>
+
+                Bank Statement
+
+            </button>
+
+        </div>
 
         <!-- Account Details Actions -->
 
@@ -1080,7 +1242,6 @@
         </div>
 
     </dialog>
-
 
     <!-- ==========================================
          LOGOUT CONFIRMATION DIALOG
@@ -1132,7 +1293,6 @@
         </div>
 
     </dialog>
-
 
     <!-- Toast Notifications -->
 
