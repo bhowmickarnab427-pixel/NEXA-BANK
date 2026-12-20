@@ -2,66 +2,89 @@
 
 /* ==========================================
    NEXA BANK - DEPOSIT MONEY
-   Secure Transaction Integration
+   Account-wise Deposit Integration
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const API = Object.freeze({
-
         profile: "/api/user/me",
-
         accounts: "/api/accounts",
-
         deposit: "/api/transactions/deposit",
-
         history: "/api/transactions/type/DEPOSIT?page=0&size=10",
-
         csrf: "/api/auth/csrf",
-
         logout: "/api/auth/logout"
-
     });
 
     const MAX_AMOUNT = 100000000n;
-
     const MAX_BALANCE = 9999999999999999999n;
 
     const $ = id => document.getElementById(id);
 
     const state = {
-
         user: null,
-
         accounts: [],
-
         accountsLoaded: false,
-
         loading: false,
-
+        refreshing: false,
         historyLoading: false,
-
         processing: false,
-
         loggingOut: false,
-
         sessionExpired: false,
-
         pendingTransaction: null,
-
         uncertainTransaction: false,
-
         receipt: null,
-
-        generation: 0
-
+        generation: 0,
+        requestedAccountId: null,
+        invalidAccountRequest: false,
+        initialSelectionPending: true
     };
 
     const activeRequests = new Set();
 
+    /* ==========================================
+       1. READ ACCOUNT ID FROM URL
+    ========================================== */
+
+    function readRequestedAccount() {
+
+        const params = new URLSearchParams(
+            window.location.search
+        );
+
+        const values = params.getAll("accountId");
+
+        if (values.length === 0) {
+            return;
+        }
+
+        if (
+            values.length !== 1 ||
+            !/^[1-9]\d{0,15}$/.test(values[0])
+        ) {
+
+            state.invalidAccountRequest = true;
+
+            return;
+        }
+
+        const accountId = Number(values[0]);
+
+        if (
+            !Number.isSafeInteger(accountId) ||
+            accountId <= 0
+        ) {
+
+            state.invalidAccountRequest = true;
+
+            return;
+        }
+
+        state.requestedAccountId = accountId;
+    }
 
     /* ==========================================
-       API ERROR CLASS
+       2. API ERROR CLASS
     ========================================== */
 
     class ApiError extends Error {
@@ -71,29 +94,20 @@ document.addEventListener("DOMContentLoaded", () => {
             super(message);
 
             this.name = "ApiError";
-
             this.status = status;
-
             this.code = code;
-
         }
-
     }
 
-
     /* ==========================================
-       SECURE API REQUEST
+       3. SECURE API REQUEST
     ========================================== */
 
     async function apiRequest(url, options = {}) {
 
         if (state.sessionExpired) {
 
-            throw new ApiError(
-                "Session expired.",
-                401
-            );
-
+            throw new ApiError("Session expired.", 401);
         }
 
         const controller = new AbortController();
@@ -115,29 +129,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 ...options,
 
                 credentials: "same-origin",
-
                 cache: "no-store",
-
                 redirect: "error",
-
+                referrerPolicy: "no-referrer",
                 signal: controller.signal,
 
                 headers: {
-
-                    "Accept": "application/json",
-
+                    Accept: "application/json",
                     ...(options.headers || {})
-
                 }
-
             });
 
-            if (generation !== state.generation) {
+            if (
+                state.sessionExpired ||
+                generation !== state.generation
+            ) {
 
-                throw new ApiError(
-                    "Request cancelled."
-                );
-
+                throw new ApiError("Request cancelled.");
             }
 
             if (response.status === 401) {
@@ -148,7 +156,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Please log in again.",
                     401
                 );
-
             }
 
             const contentType =
@@ -157,31 +164,35 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!contentType.includes("application/json")) {
 
                 throw new ApiError(
-
                     "Unexpected server response.",
-
                     response.status
-
                 );
-
             }
 
             const data = await response.json();
 
-            if (!response.ok || data.success !== true) {
+            if (
+                state.sessionExpired ||
+                generation !== state.generation
+            ) {
+
+                throw new ApiError("Request cancelled.");
+            }
+
+            if (!response.ok || data?.success !== true) {
 
                 throw new ApiError(
 
-                    typeof data.message === "string"
+                    typeof data?.message === "string"
+
                         ? data.message
+
                         : "Request could not be completed.",
 
                     response.status,
 
-                    data.errorCode || null
-
+                    data?.errorCode || null
                 );
-
             }
 
             return data;
@@ -189,9 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
 
             if (error instanceof ApiError) {
-
                 throw error;
-
             }
 
             if (error.name === "AbortError") {
@@ -199,7 +208,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new ApiError(
                     "Request timed out or was cancelled."
                 );
-
             }
 
             throw new ApiError(
@@ -211,14 +219,11 @@ document.addEventListener("DOMContentLoaded", () => {
             clearTimeout(timeout);
 
             activeRequests.delete(controller);
-
         }
-
     }
 
-
     /* ==========================================
-       CSRF PROTECTION
+       4. CSRF PROTECTION
     ========================================== */
 
     async function getCsrfToken() {
@@ -229,7 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             typeof data.token !== "string" ||
 
-            !data.token ||
+            !data.token.trim() ||
 
             typeof data.headerName !== "string" ||
 
@@ -240,23 +245,27 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new ApiError(
                 "Unable to establish secure transaction protection."
             );
-
         }
 
         return {
-
             headerName: data.headerName,
-
             token: data.token
-
         };
-
     }
-
 
     async function securePost(url, body) {
 
+        const generation = state.generation;
+
         const csrf = await getCsrfToken();
+
+        if (
+            state.sessionExpired ||
+            generation !== state.generation
+        ) {
+
+            throw new ApiError("Request cancelled.");
+        }
 
         return apiRequest(url, {
 
@@ -267,19 +276,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Content-Type": "application/json",
 
                 [csrf.headerName]: csrf.token
-
             },
 
             body: JSON.stringify(body)
-
         });
-
     }
 
-
     /* ==========================================
-       MONEY VALIDATION
-       Integer Paise Using BigInt
+       5. MONEY VALIDATION
     ========================================== */
 
     function toPaise(value) {
@@ -292,32 +296,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 value < 0 ||
 
-                value > Number.MAX_SAFE_INTEGER / 100
+                value >= 2 ** 46
 
             ) {
 
                 throw new Error(
                     "Unsupported money value."
                 );
-
             }
 
         } else if (typeof value !== "string") {
 
-            throw new Error(
-                "Invalid money value."
-            );
-
+            throw new Error("Invalid money value.");
         }
 
         const text = String(value).trim();
 
         if (!/^\d{1,17}(\.\d{1,2})?$/.test(text)) {
 
-            throw new Error(
-                "Invalid money format."
-            );
-
+            throw new Error("Invalid money format.");
         }
 
         const [rupees, fraction = ""] = text.split(".");
@@ -333,13 +330,10 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error(
                 "Money value exceeds supported limit."
             );
-
         }
 
         return paise;
-
     }
-
 
     function decimalMoney(paise) {
 
@@ -350,9 +344,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ).padStart(2, "0");
 
         return `${rupees}.${fraction}`;
-
     }
-
 
     function formatMoney(paise) {
 
@@ -363,9 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ).padStart(2, "0");
 
         return `₹${rupees.toLocaleString("en-IN")}.${fraction}`;
-
     }
-
 
     function getDepositAmount() {
 
@@ -378,7 +368,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (paise <= 0n || paise > MAX_AMOUNT) {
 
                 return null;
-
             }
 
             return paise;
@@ -386,14 +375,11 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch {
 
             return null;
-
         }
-
     }
 
-
     /* ==========================================
-       UI HELPERS
+       6. UI HELPERS
     ========================================== */
 
     function setText(id, value) {
@@ -402,12 +388,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (element) {
 
-            element.textContent = String(value);
-
+            element.textContent = String(value ?? "--");
         }
-
     }
-
 
     function showMessage(id, message, type = "info") {
 
@@ -420,9 +403,7 @@ document.addEventListener("DOMContentLoaded", () => {
         element.textContent = message;
 
         element.hidden = false;
-
     }
-
 
     function clearMessage(id) {
 
@@ -433,11 +414,13 @@ document.addEventListener("DOMContentLoaded", () => {
         element.textContent = "";
 
         element.hidden = true;
-
     }
 
-
     function showToast(message, type = "info") {
+
+        if (state.sessionExpired) return;
+
+        const container = $("toastContainer");
 
         const toast = document.createElement("div");
 
@@ -445,12 +428,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         toast.textContent = message;
 
-        $("toastContainer").appendChild(toast);
+        while (container.children.length >= 4) {
+
+            container.firstElementChild.remove();
+        }
+
+        container.appendChild(toast);
 
         setTimeout(() => toast.remove(), 4500);
-
     }
-
 
     function openDialog(id) {
 
@@ -459,11 +445,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (dialog && !dialog.open) {
 
             dialog.showModal();
-
         }
-
     }
-
 
     function closeDialog(id) {
 
@@ -472,18 +455,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (dialog && dialog.open) {
 
             dialog.close();
-
         }
-
     }
-
 
     function formatDate(value) {
 
         if (typeof value !== "string") {
 
             return "--";
-
         }
 
         const date = new Date(value);
@@ -491,7 +470,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (Number.isNaN(date.getTime())) {
 
             return "--";
-
         }
 
         return date.toLocaleString("en-IN", {
@@ -499,25 +477,26 @@ document.addEventListener("DOMContentLoaded", () => {
             dateStyle: "medium",
 
             timeStyle: "short"
-
         });
-
     }
-
 
     function accountTypeLabel(type) {
 
-        return type === "SAVINGS"
+        if (type === "SAVINGS") {
 
-            ? "Savings Account"
+            return "Savings Account";
+        }
 
-            : "Current Account";
+        if (type === "CURRENT") {
 
+            return "Current Account";
+        }
+
+        return "Unknown Account";
     }
 
-
     /* ==========================================
-       LOAD AUTHENTICATED PROFILE
+       7. LOAD AUTHENTICATED PROFILE
     ========================================== */
 
     async function loadProfile() {
@@ -533,6 +512,8 @@ document.addEventListener("DOMContentLoaded", () => {
             !user ||
 
             typeof user.fullName !== "string" ||
+
+            !user.fullName.trim() ||
 
             user.emailVerified !== true ||
 
@@ -550,7 +531,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Account authentication required.",
                 401
             );
-
         }
 
         state.user = user;
@@ -562,9 +542,10 @@ document.addEventListener("DOMContentLoaded", () => {
             "profileRole",
 
             user.role === "ADMIN"
-                ? "Administrator"
-                : "Customer"
 
+                ? "Administrator"
+
+                : "Customer"
         );
 
         const initials = user.fullName
@@ -582,20 +563,25 @@ document.addEventListener("DOMContentLoaded", () => {
             .toUpperCase();
 
         setText("profileAvatar", initials || "U");
-
     }
 
-
     /* ==========================================
-       LOAD BANK ACCOUNTS
+       8. LOAD BANK ACCOUNTS
     ========================================== */
 
-    async function loadAccounts() {
+    async function loadAccounts(preferredSelection = null) {
 
-        if (state.loading || state.sessionExpired) {
+        if (
 
-            return;
+            state.loading ||
 
+            state.sessionExpired ||
+
+            state.loggingOut
+
+        ) {
+
+            return false;
         }
 
         state.loading = true;
@@ -603,7 +589,12 @@ document.addEventListener("DOMContentLoaded", () => {
         state.accountsLoaded = false;
 
         const previousSelection =
-            $("accountSelect").value;
+
+            preferredSelection === null
+
+                ? $("accountSelect").value
+
+                : String(preferredSelection);
 
         $("depositFields").disabled = true;
 
@@ -615,27 +606,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await apiRequest(API.accounts);
 
-            if (!Array.isArray(data.accounts)) {
+            if (
+
+                !Array.isArray(data.accounts) ||
+
+                data.accounts.length > 2
+
+            ) {
 
                 throw new Error(
                     "Invalid account response."
                 );
-
             }
 
             const accounts = [];
 
             const seenIds = new Set();
 
+            const seenTypes = new Set();
+
             for (const account of data.accounts) {
 
                 if (
+
+                    !account ||
 
                     !Number.isSafeInteger(account.id) ||
 
                     account.id <= 0 ||
 
                     seenIds.has(account.id) ||
+
+                    seenTypes.has(account.accountType) ||
 
                     account.currency !== "INR" ||
 
@@ -645,18 +647,24 @@ document.addEventListener("DOMContentLoaded", () => {
                     !["ACTIVE", "FROZEN", "CLOSED"]
                         .includes(account.accountStatus) ||
 
-                    typeof account.maskedAccountNumber
-                        !== "string"
+                    typeof account.transactionsAllowed !== "boolean" ||
+
+                    typeof account.maskedAccountNumber !== "string" ||
+
+                    !/^XXXX XXXX \d{4}$/.test(
+                        account.maskedAccountNumber
+                    )
 
                 ) {
 
                     throw new Error(
                         "Invalid bank account data."
                     );
-
                 }
 
                 seenIds.add(account.id);
+
+                seenTypes.add(account.accountType);
 
                 const balancePaise = toPaise(
                     account.balance
@@ -680,11 +688,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             account.maskedAccountNumber,
 
                         balancePaise
-
                     });
-
                 }
-
             }
 
             state.accounts = accounts;
@@ -693,11 +698,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
             renderAccounts(previousSelection);
 
+            return true;
+
         } catch (error) {
 
-            if (state.sessionExpired) return;
+            if (state.sessionExpired) return false;
 
             state.accounts = [];
+
+            state.accountsLoaded = false;
 
             renderAccounts("");
 
@@ -708,19 +717,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Unable to load bank accounts. Refresh the page and try again.",
 
                 "error"
-
             );
+
+            return false;
 
         } finally {
 
             state.loading = false;
 
             updateForm();
-
         }
-
     }
 
+    /* ==========================================
+       9. ACCOUNT-WISE AUTO SELECTION
+    ========================================== */
 
     function renderAccounts(previousSelection) {
 
@@ -728,9 +739,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         select.replaceChildren();
 
-        const placeholder = document.createElement(
-            "option"
-        );
+        const placeholder = document.createElement("option");
 
         placeholder.value = "";
 
@@ -741,9 +750,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         for (const account of state.accounts) {
 
-            const option = document.createElement(
-                "option"
-            );
+            const option = document.createElement("option");
 
             option.value = String(account.id);
 
@@ -754,27 +761,93 @@ document.addEventListener("DOMContentLoaded", () => {
                 account.maskedAccountNumber;
 
             select.appendChild(option);
-
         }
 
-        if (
+        select.value = "";
 
-            state.accounts.some(account =>
+        if (state.accountsLoaded) {
 
-                String(account.id) === previousSelection
+            if (state.initialSelectionPending) {
 
-            )
+                state.initialSelectionPending = false;
 
-        ) {
+                if (state.invalidAccountRequest) {
 
-            select.value = previousSelection;
+                    showMessage(
 
-        } else if (state.accounts.length === 1) {
+                        "pageMessage",
 
-            select.value = String(
-                state.accounts[0].id
-            );
+                        "Invalid account selection. Please select an eligible account manually.",
 
+                        "warning"
+                    );
+
+                } else if (state.requestedAccountId !== null) {
+
+                    const requestedAccount = state.accounts.find(
+
+                        account =>
+                            account.id === state.requestedAccountId
+                    );
+
+                    if (requestedAccount) {
+
+                        select.value = String(
+                            requestedAccount.id
+                        );
+
+                        showMessage(
+
+                            "pageMessage",
+
+                            `${accountTypeLabel(requestedAccount.accountType)} selected successfully.`,
+
+                            "success"
+                        );
+
+                    } else {
+
+                        showMessage(
+
+                            "pageMessage",
+
+                            "The requested account is unavailable for deposits. Please select an eligible account manually.",
+
+                            "warning"
+                        );
+                    }
+
+                } else if (state.accounts.length === 1) {
+
+                    select.value = String(
+                        state.accounts[0].id
+                    );
+                }
+
+            } else if (previousSelection) {
+
+                const available = state.accounts.some(
+
+                    account =>
+                        String(account.id) === previousSelection
+                );
+
+                if (available) {
+
+                    select.value = previousSelection;
+
+                } else {
+
+                    showMessage(
+
+                        "pageMessage",
+
+                        "Your previously selected account is no longer available. Select another eligible account.",
+
+                        "warning"
+                    );
+                }
+            }
         }
 
         $("noAccounts").hidden =
@@ -788,25 +861,32 @@ document.addEventListener("DOMContentLoaded", () => {
             state.accountsLoaded &&
 
             state.accounts.length === 0;
-
     }
-
 
     function getSelectedAccount() {
 
+        if (!state.accountsLoaded) return null;
+
         const selectedId = $("accountSelect").value;
 
-        return state.accounts.find(account =>
+        return state.accounts.find(
 
-            String(account.id) === selectedId
+            account => String(account.id) === selectedId
 
         ) || null;
-
     }
 
+    function handleAccountChange() {
+
+        clearMessage("pageMessage");
+
+        clearMessage("depositMessage");
+
+        updateForm();
+    }
 
     /* ==========================================
-       LIVE BALANCE CALCULATION
+       10. LIVE BALANCE CALCULATION
     ========================================== */
 
     function updateForm() {
@@ -824,6 +904,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.loading ||
 
+            state.refreshing ||
+
             state.processing ||
 
             state.loggingOut ||
@@ -836,6 +918,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             busy ||
 
+            !state.user ||
+
             !state.accountsLoaded ||
 
             state.accounts.length === 0;
@@ -845,7 +929,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "descriptionCount",
 
             description.length
-
         );
 
         $("accountBalanceCard").hidden = !account;
@@ -857,7 +940,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "currentBalance",
 
                 formatMoney(account.balancePaise)
-
             );
 
             setText(
@@ -865,7 +947,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "selectedAccountNumber",
 
                 account.maskedAccountNumber
-
             );
 
             setText(
@@ -873,7 +954,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "summaryAccountType",
 
                 accountTypeLabel(account.accountType)
-
             );
 
             setText(
@@ -881,7 +961,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "summaryCurrentBalance",
 
                 formatMoney(account.balancePaise)
-
             );
 
         } else {
@@ -893,7 +972,6 @@ document.addEventListener("DOMContentLoaded", () => {
             setText("summaryAccountType", "--");
 
             setText("summaryCurrentBalance", "--");
-
         }
 
         setText(
@@ -901,9 +979,10 @@ document.addEventListener("DOMContentLoaded", () => {
             "summaryDepositAmount",
 
             amount !== null
-                ? formatMoney(amount)
-                : "--"
 
+                ? formatMoney(amount)
+
+                : "--"
         );
 
         const validBalance =
@@ -925,12 +1004,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
 
                 : "--"
-
         );
 
         $("reviewDepositBtn").disabled =
 
             busy ||
+
+            !state.user ||
 
             !state.accountsLoaded ||
 
@@ -964,16 +1044,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     "aria-pressed",
 
                     String(selected)
-
                 );
-
             });
-
     }
 
-
     /* ==========================================
-       GENERATE TRANSACTION REQUEST ID
+       11. GENERATE TRANSACTION REQUEST ID
     ========================================== */
 
     function generateRequestId() {
@@ -989,16 +1065,13 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error(
                 "Secure request generation is unavailable."
             );
-
         }
 
         return window.crypto.randomUUID();
-
     }
 
-
     /* ==========================================
-       REVIEW DEPOSIT
+       12. REVIEW DEPOSIT
     ========================================== */
 
     function reviewDeposit(event) {
@@ -1009,18 +1082,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (
 
+            state.loading ||
+
+            state.refreshing ||
+
             state.processing ||
 
             state.loggingOut ||
 
             state.sessionExpired ||
 
-            state.uncertainTransaction
+            state.uncertainTransaction ||
+
+            !state.user
 
         ) {
 
             return;
-
         }
 
         const account = getSelectedAccount();
@@ -1054,11 +1132,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Please enter valid deposit details.",
 
                 "error"
-
             );
 
             return;
-
         }
 
         try {
@@ -1072,7 +1148,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 description,
 
                 idempotencyKey: generateRequestId()
-
             });
 
         } catch (error) {
@@ -1084,11 +1159,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 error.message,
 
                 "error"
-
             );
 
             return;
-
         }
 
         setText(
@@ -1098,7 +1171,6 @@ document.addEventListener("DOMContentLoaded", () => {
             `${accountTypeLabel(account.accountType)} — ` +
 
             account.maskedAccountNumber
-
         );
 
         setText(
@@ -1106,7 +1178,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "reviewAmount",
 
             formatMoney(amount)
-
         );
 
         setText(
@@ -1116,7 +1187,6 @@ document.addEventListener("DOMContentLoaded", () => {
             formatMoney(
                 account.balancePaise + amount
             )
-
         );
 
         setText(
@@ -1124,22 +1194,22 @@ document.addEventListener("DOMContentLoaded", () => {
             "reviewDescription",
 
             description || "No description"
-
         );
 
         clearMessage("reviewMessage");
+
+        $("confirmDepositBtn").textContent =
+            "Confirm Deposit";
 
         $("confirmDepositBtn").disabled = false;
 
         $("cancelDepositBtn").disabled = false;
 
         openDialog("reviewDepositDialog");
-
     }
 
-
     /* ==========================================
-       VALIDATE SERVER TRANSACTION RECEIPT
+       13. VALIDATE TRANSACTION RECEIPT
     ========================================== */
 
     function validateReceipt(transaction, request) {
@@ -1164,6 +1234,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             typeof transaction.maskedAccountNumber !== "string" ||
 
+            !/^XXXX XXXX \d{4}$/.test(
+                transaction.maskedAccountNumber
+            ) ||
+
             typeof transaction.transactionReference !== "string" ||
 
             !/^NEXA-[A-F0-9]{32}$/.test(
@@ -1178,7 +1252,6 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error(
                 "Transaction receipt could not be verified."
             );
-
         }
 
         const amount = toPaise(transaction.amount);
@@ -1193,6 +1266,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (
 
+            amount <= 0n ||
+
             amount !== toPaise(request.amount) ||
 
             previous + amount !== updated
@@ -1202,16 +1277,13 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new Error(
                 "Transaction receipt balance is inconsistent."
             );
-
         }
 
         return transaction;
-
     }
 
-
     /* ==========================================
-       CONFIRM DEPOSIT
+       14. CONFIRM DEPOSIT
     ========================================== */
 
     async function confirmDeposit() {
@@ -1224,12 +1296,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.sessionExpired ||
 
-            !state.pendingTransaction
+            !state.pendingTransaction ||
+
+            !$("reviewDepositDialog").open
 
         ) {
 
             return;
-
         }
 
         const request = state.pendingTransaction;
@@ -1241,13 +1314,17 @@ document.addEventListener("DOMContentLoaded", () => {
         $("cancelDepositBtn").disabled = true;
 
         $("confirmDepositBtn").setAttribute(
+
             "aria-busy",
+
             "true"
         );
 
         clearMessage("reviewMessage");
 
         updateForm();
+
+        let transaction = null;
 
         try {
 
@@ -1256,15 +1333,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 API.deposit,
 
                 request
-
             );
 
-            const transaction = validateReceipt(
+            transaction = validateReceipt(
 
                 data.transaction,
 
                 request
-
             );
 
             state.receipt = transaction;
@@ -1272,32 +1347,6 @@ document.addEventListener("DOMContentLoaded", () => {
             state.pendingTransaction = null;
 
             state.uncertainTransaction = false;
-
-            closeDialog("reviewDepositDialog");
-
-            $("depositForm").reset();
-
-            showReceipt(transaction);
-
-            showToast(
-
-                transaction.duplicateRequest
-
-                    ? "Existing deposit receipt recovered."
-
-                    : "Deposit completed successfully.",
-
-                "success"
-
-            );
-
-            await Promise.allSettled([
-
-                loadAccounts(),
-
-                loadRecentDeposits()
-
-            ]);
 
         } catch (error) {
 
@@ -1340,15 +1389,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     error.message,
 
                     "error"
-
                 );
 
-                await loadAccounts();
+                await loadAccounts(request.accountId);
 
             } else {
 
-                // The server may have committed the deposit.
-                // Keep the same request ID for safe retry.
+                // Keep the original request and
+                // idempotency key for safe retry.
 
                 state.uncertainTransaction = true;
 
@@ -1365,7 +1413,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "the previous transaction is resolved.",
 
                     "warning"
-
                 );
 
                 $("confirmDepositBtn").textContent =
@@ -1374,47 +1421,101 @@ document.addEventListener("DOMContentLoaded", () => {
                 $("confirmDepositBtn").disabled = false;
 
                 $("cancelDepositBtn").disabled = true;
-
             }
 
         } finally {
 
-            state.processing = false;
+            if (!transaction) {
 
-            $("confirmDepositBtn").removeAttribute(
-                "aria-busy"
-            );
-
-            if (
-
-                state.pendingTransaction &&
-
-                !state.sessionExpired
-
-            ) {
-
-                $("confirmDepositBtn").disabled = false;
-
+                finishDepositProcessing();
             }
-
-            if (!state.uncertainTransaction) {
-
-                $("confirmDepositBtn").textContent =
-                    "Confirm Deposit";
-
-                $("cancelDepositBtn").disabled = false;
-
-            }
-
-            updateForm();
-
         }
 
+        if (!transaction || state.sessionExpired) {
+
+            return;
+        }
+
+        // The server has confirmed the transaction.
+        // UI errors must not trigger another deposit.
+
+        try {
+
+            closeDialog("reviewDepositDialog");
+
+            $("depositForm").reset();
+
+            showReceipt(transaction);
+
+            showToast(
+
+                transaction.duplicateRequest
+
+                    ? "Existing deposit receipt recovered."
+
+                    : "Deposit completed successfully.",
+
+                "success"
+            );
+
+            await Promise.allSettled([
+
+                loadAccounts(request.accountId),
+
+                loadRecentDeposits()
+            ]);
+
+        } catch {
+
+            if (!state.sessionExpired) {
+
+                showMessage(
+
+                    "pageMessage",
+
+                    "Deposit completed. Reference: " +
+
+                    transaction.transactionReference +
+
+                    ". Refresh to view the updated balance.",
+
+                    "success"
+                );
+            }
+
+        } finally {
+
+            finishDepositProcessing();
+        }
     }
 
+    function finishDepositProcessing() {
+
+        state.processing = false;
+
+        $("confirmDepositBtn").removeAttribute(
+            "aria-busy"
+        );
+
+        $("confirmDepositBtn").disabled =
+
+            state.sessionExpired ||
+
+            !state.pendingTransaction;
+
+        if (!state.uncertainTransaction) {
+
+            $("confirmDepositBtn").textContent =
+                "Confirm Deposit";
+
+            $("cancelDepositBtn").disabled = false;
+        }
+
+        updateForm();
+    }
 
     /* ==========================================
-       TRANSACTION RECEIPT
+       15. TRANSACTION RECEIPT
     ========================================== */
 
     function showReceipt(transaction) {
@@ -1426,7 +1527,6 @@ document.addEventListener("DOMContentLoaded", () => {
             formatMoney(
                 toPaise(transaction.amount)
             )
-
         );
 
         setText(
@@ -1434,7 +1534,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "receiptReference",
 
             transaction.transactionReference
-
         );
 
         setText(
@@ -1444,7 +1543,6 @@ document.addEventListener("DOMContentLoaded", () => {
             `${accountTypeLabel(transaction.accountType)} — ` +
 
             transaction.maskedAccountNumber
-
         );
 
         setText(
@@ -1454,7 +1552,6 @@ document.addEventListener("DOMContentLoaded", () => {
             formatMoney(
                 toPaise(transaction.updatedBalance)
             )
-
         );
 
         setText(
@@ -1462,7 +1559,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "receiptDate",
 
             formatDate(transaction.createdAt)
-
         );
 
         setText("receiptStatus", "COMPLETED");
@@ -1470,9 +1566,7 @@ document.addEventListener("DOMContentLoaded", () => {
         $("copyReferenceBtn").disabled = false;
 
         openDialog("depositSuccessDialog");
-
     }
-
 
     function clearReceipt() {
 
@@ -1495,20 +1589,17 @@ document.addEventListener("DOMContentLoaded", () => {
         ].forEach(id => setText(id, "--"));
 
         $("copyReferenceBtn").disabled = true;
-
     }
-
 
     async function copyReference() {
 
-        if (!state.receipt) return;
+        if (!state.receipt || state.sessionExpired) return;
 
         try {
 
             await navigator.clipboard.writeText(
 
                 state.receipt.transactionReference
-
             );
 
             showToast(
@@ -1516,7 +1607,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Transaction reference copied.",
 
                 "success"
-
             );
 
         } catch {
@@ -1526,16 +1616,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Unable to copy reference. Please copy it manually.",
 
                 "warning"
-
             );
-
         }
-
     }
 
-
     /* ==========================================
-       RECENT DEPOSITS
+       16. RECENT DEPOSITS
     ========================================== */
 
     function historyMessage(message) {
@@ -1555,9 +1641,7 @@ document.addEventListener("DOMContentLoaded", () => {
         row.appendChild(cell);
 
         body.appendChild(row);
-
     }
-
 
     function appendCell(row, value, className = "") {
 
@@ -1568,15 +1652,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (className) {
 
             cell.className = className;
-
         }
 
         row.appendChild(cell);
 
         return cell;
-
     }
-
 
     async function loadRecentDeposits() {
 
@@ -1584,12 +1665,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.historyLoading ||
 
-            state.sessionExpired
+            state.sessionExpired ||
+
+            state.loggingOut
 
         ) {
 
             return;
-
         }
 
         state.historyLoading = true;
@@ -1597,7 +1679,9 @@ document.addEventListener("DOMContentLoaded", () => {
         $("refreshDepositsBtn").disabled = true;
 
         $("refreshDepositsBtn").setAttribute(
+
             "aria-busy",
+
             "true"
         );
 
@@ -1612,7 +1696,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(
                     "Invalid transaction history."
                 );
-
             }
 
             if (data.transactions.length === 0) {
@@ -1622,15 +1705,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 return;
-
             }
 
             const fragment =
                 document.createDocumentFragment();
 
-            for (const transaction of data.transactions) {
+            for (const transaction of data.transactions.slice(0, 10)) {
 
                 if (
+
+                    !transaction ||
 
                     transaction.transactionType !== "DEPOSIT" ||
 
@@ -1640,14 +1724,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     typeof transaction.transactionReference !== "string" ||
 
-                    typeof transaction.maskedAccountNumber !== "string"
+                    !/^NEXA-[A-F0-9]{32}$/.test(
+                        transaction.transactionReference
+                    ) ||
+
+                    typeof transaction.maskedAccountNumber !== "string" ||
+
+                    !/^XXXX XXXX \d{4}$/.test(
+                        transaction.maskedAccountNumber
+                    )
 
                 ) {
 
                     throw new Error(
                         "Invalid transaction record."
                     );
+                }
 
+                const amount = toPaise(transaction.amount);
+
+                if (amount <= 0n) {
+
+                    throw new Error(
+                        "Invalid transaction amount."
+                    );
                 }
 
                 const row = document.createElement("tr");
@@ -1659,7 +1759,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     transaction.transactionReference,
 
                     "transaction-reference"
-
                 );
 
                 appendCell(
@@ -1667,19 +1766,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     row,
 
                     transaction.maskedAccountNumber
-
                 );
 
                 appendCell(
 
                     row,
 
-                    "+" + formatMoney(
-                        toPaise(transaction.amount)
-                    ),
+                    "+" + formatMoney(amount),
 
                     "transaction-amount"
-
                 );
 
                 appendCell(
@@ -1687,7 +1782,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     row,
 
                     formatDate(transaction.createdAt)
-
                 );
 
                 const statusCell =
@@ -1705,7 +1799,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 row.appendChild(statusCell);
 
                 fragment.appendChild(row);
-
             }
 
             $("recentDepositsBody").replaceChildren(
@@ -1719,39 +1812,43 @@ document.addEventListener("DOMContentLoaded", () => {
                 historyMessage(
                     "Unable to load recent deposits."
                 );
-
             }
 
         } finally {
 
             state.historyLoading = false;
 
-            $("refreshDepositsBtn").disabled = false;
+            $("refreshDepositsBtn").disabled =
+
+                state.sessionExpired ||
+
+                state.loggingOut;
 
             $("refreshDepositsBtn").removeAttribute(
                 "aria-busy"
             );
-
         }
-
     }
 
-
     /* ==========================================
-       SIDEBAR NAVIGATION
+       17. SIDEBAR NAVIGATION
     ========================================== */
 
     function setSidebar(open) {
 
         $("sidebar").classList.toggle(
+
             "open",
+
             open
         );
 
         $("sidebarOverlay").hidden = !open;
 
         document.body.classList.toggle(
+
             "sidebar-open",
+
             open
         );
 
@@ -1760,14 +1857,11 @@ document.addEventListener("DOMContentLoaded", () => {
             "aria-expanded",
 
             String(open)
-
         );
-
     }
 
-
     /* ==========================================
-       CLEAR PRIVATE BANKING DATA
+       18. CLEAR PRIVATE BANKING DATA
     ========================================== */
 
     function clearPrivateData() {
@@ -1777,7 +1871,6 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const controller of activeRequests) {
 
             controller.abort();
-
         }
 
         activeRequests.clear();
@@ -1863,12 +1956,10 @@ document.addEventListener("DOMContentLoaded", () => {
         setSidebar(false);
 
         $("depositApp").hidden = true;
-
     }
 
-
     /* ==========================================
-       SESSION EXPIRATION
+       19. SESSION EXPIRATION
     ========================================== */
 
     function expireSession() {
@@ -1889,29 +1980,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (unresolved) {
 
+            const dialog = $("sessionExpiredDialog");
+
             const message =
 
-                $("sessionExpiredDialog")
+                dialog.querySelector(".modal-content > p") ||
 
-                    .querySelector(".modal-content > p");
+                dialog.querySelector("p");
 
-            message.textContent =
+            if (message) {
 
-                "Your session has expired. Log in again " +
+                message.textContent =
 
-                "and check transaction history before " +
+                    "Your session has expired. Log in again " +
 
-                "attempting another deposit.";
+                    "and check transaction history before " +
 
+                    "attempting another deposit.";
+            }
         }
 
         openDialog("sessionExpiredDialog");
-
     }
 
-
     /* ==========================================
-       SECURE LOGOUT
+       20. SECURE LOGOUT
     ========================================== */
 
     async function logout() {
@@ -1922,12 +2015,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             state.processing ||
 
-            state.uncertainTransaction
+            state.uncertainTransaction ||
+
+            state.sessionExpired
 
         ) {
 
             return;
-
         }
 
         state.loggingOut = true;
@@ -1961,7 +2055,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Logout could not be confirmed. Please try again.",
 
                 "error"
-
             );
 
         } finally {
@@ -1973,14 +2066,91 @@ document.addEventListener("DOMContentLoaded", () => {
             $("cancelLogoutBtn").disabled = false;
 
             updateForm();
-
         }
-
     }
 
+    /* ==========================================
+       21. REFRESH BANKING DATA
+    ========================================== */
+
+    async function refreshBankingData() {
+
+        if (
+
+            !state.user ||
+
+            state.sessionExpired ||
+
+            state.processing ||
+
+            state.loggingOut ||
+
+            state.loading ||
+
+            state.refreshing ||
+
+            state.uncertainTransaction ||
+
+            $("reviewDepositDialog").open ||
+
+            $("depositSuccessDialog").open ||
+
+            $("logoutDialog").open
+
+        ) {
+
+            return;
+        }
+
+        state.refreshing = true;
+
+        updateForm();
+
+        try {
+
+            await loadProfile();
+
+            await Promise.allSettled([
+
+                loadAccounts(),
+
+                loadRecentDeposits()
+            ]);
+
+        } catch {
+
+            if (!state.sessionExpired) {
+
+                state.accountsLoaded = false;
+
+                state.accounts = [];
+
+                renderAccounts("");
+
+                historyMessage(
+                    "Refresh the page to verify your session."
+                );
+
+                showMessage(
+
+                    "pageMessage",
+
+                    "Unable to verify your banking session. Refresh the page.",
+
+                    "warning"
+                );
+            }
+
+        } finally {
+
+            state.refreshing = false;
+
+            updateForm();
+        }
+    }
 
     /* ==========================================
-       EVENT LISTENERS
+       22. EVENT LISTENERS
     ========================================== */
 
     $("depositForm").addEventListener(
@@ -1988,18 +2158,14 @@ document.addEventListener("DOMContentLoaded", () => {
         "submit",
 
         reviewDeposit
-
     );
-
 
     $("accountSelect").addEventListener(
 
         "change",
 
-        updateForm
-
+        handleAccountChange
     );
-
 
     $("depositAmount").addEventListener(
 
@@ -2010,29 +2176,22 @@ document.addEventListener("DOMContentLoaded", () => {
             clearMessage("depositMessage");
 
             updateForm();
-
         }
-
     );
-
 
     $("depositDescription").addEventListener(
 
         "input",
 
         updateForm
-
     );
-
 
     $("depositTerms").addEventListener(
 
         "change",
 
         updateForm
-
     );
-
 
     document.querySelectorAll("[data-amount]")
 
@@ -2044,12 +2203,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     state.processing ||
 
-                    state.uncertainTransaction
+                    state.uncertainTransaction ||
+
+                    state.sessionExpired ||
+
+                    state.loading ||
+
+                    state.refreshing ||
+
+                    state.loggingOut
 
                 ) {
 
                     return;
-
                 }
 
                 $("depositAmount").value =
@@ -2058,20 +2224,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 clearMessage("depositMessage");
 
                 updateForm();
-
             });
-
         });
-
 
     $("confirmDepositBtn").addEventListener(
 
         "click",
 
         confirmDeposit
-
     );
-
 
     $("cancelDepositBtn").addEventListener(
 
@@ -2088,17 +2249,13 @@ document.addEventListener("DOMContentLoaded", () => {
             ) {
 
                 return;
-
             }
 
             state.pendingTransaction = null;
 
             closeDialog("reviewDepositDialog");
-
         }
-
     );
-
 
     $("reviewDepositDialog").addEventListener(
 
@@ -2119,49 +2276,37 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
 
                 state.pendingTransaction = null;
-
             }
-
         }
-
     );
-
 
     $("doneDepositBtn").addEventListener(
 
         "click",
 
         () => closeDialog("depositSuccessDialog")
-
     );
-
 
     $("depositSuccessDialog").addEventListener(
 
         "close",
 
         clearReceipt
-
     );
-
 
     $("copyReferenceBtn").addEventListener(
 
         "click",
 
         copyReference
-
     );
-
 
     $("refreshDepositsBtn").addEventListener(
 
         "click",
 
         loadRecentDeposits
-
     );
-
 
     $("menuToggleBtn").addEventListener(
 
@@ -2170,20 +2315,15 @@ document.addEventListener("DOMContentLoaded", () => {
         () => setSidebar(
 
             !$("sidebar").classList.contains("open")
-
         )
-
     );
-
 
     $("sidebarOverlay").addEventListener(
 
         "click",
 
         () => setSidebar(false)
-
     );
-
 
     $("logoutBtn").addEventListener(
 
@@ -2195,12 +2335,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 state.processing ||
 
-                state.uncertainTransaction
+                state.uncertainTransaction ||
+
+                state.sessionExpired ||
+
+                state.loggingOut
 
             ) {
 
                 return;
-
             }
 
             setSidebar(false);
@@ -2208,11 +2351,8 @@ document.addEventListener("DOMContentLoaded", () => {
             clearMessage("logoutMessage");
 
             openDialog("logoutDialog");
-
         }
-
     );
-
 
     $("cancelLogoutBtn").addEventListener(
 
@@ -2223,22 +2363,16 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!state.loggingOut) {
 
                 closeDialog("logoutDialog");
-
             }
-
         }
-
     );
-
 
     $("confirmLogoutBtn").addEventListener(
 
         "click",
 
         logout
-
     );
-
 
     $("logoutDialog").addEventListener(
 
@@ -2249,33 +2383,28 @@ document.addEventListener("DOMContentLoaded", () => {
             if (state.loggingOut) {
 
                 event.preventDefault();
-
             }
-
         }
-
     );
-
 
     $("sessionExpiredDialog").addEventListener(
 
         "cancel",
 
         event => event.preventDefault()
-
     );
-
 
     window.addEventListener("resize", () => {
 
         if (window.innerWidth > 900) {
 
             setSidebar(false);
-
         }
-
     });
 
+    /* ==========================================
+       23. BROWSER SESSION PROTECTION
+    ========================================== */
 
     window.addEventListener("beforeunload", event => {
 
@@ -2290,110 +2419,59 @@ document.addEventListener("DOMContentLoaded", () => {
             event.preventDefault();
 
             event.returnValue = "";
-
         }
-
     });
-
 
     window.addEventListener("pagehide", () => {
 
         state.sessionExpired = true;
 
         clearPrivateData();
-
     });
-
 
     window.addEventListener("pageshow", event => {
 
         if (event.persisted) {
 
             window.location.reload();
-
         }
-
     });
-
 
     document.addEventListener(
 
         "visibilitychange",
 
-        async () => {
+        () => {
 
-            if (
+            if (document.visibilityState === "visible") {
 
-                document.visibilityState !== "visible" ||
-
-                !state.user ||
-
-                state.sessionExpired ||
-
-                state.processing ||
-
-                state.loggingOut ||
-
-                state.loading ||
-
-                state.uncertainTransaction ||
-
-                $("reviewDepositDialog").open ||
-
-                $("depositSuccessDialog").open ||
-
-                $("logoutDialog").open
-
-            ) {
-
-                return;
-
+                refreshBankingData();
             }
-
-            try {
-
-                await loadProfile();
-
-                await Promise.allSettled([
-
-                    loadAccounts(),
-
-                    loadRecentDeposits()
-
-                ]);
-
-            } catch {
-
-                if (!state.sessionExpired) {
-
-                    state.accountsLoaded = false;
-
-                    updateForm();
-
-                    showMessage(
-
-                        "pageMessage",
-
-                        "Unable to verify your banking session. Refresh the page.",
-
-                        "warning"
-
-                    );
-
-                }
-
-            }
-
         }
-
     );
 
+    window.addEventListener("online", () => {
+
+        refreshBankingData();
+    });
+
+    window.addEventListener("offline", () => {
+
+        showToast(
+
+            "Network connection unavailable.",
+
+            "warning"
+        );
+    });
 
     /* ==========================================
-       APPLICATION INITIALIZATION
+       24. APPLICATION INITIALIZATION
     ========================================== */
 
     async function initialize() {
+
+        readRequestedAccount();
 
         $("depositFields").disabled = true;
 
@@ -2414,7 +2492,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 loadAccounts(),
 
                 loadRecentDeposits()
-
             ]);
 
             updateForm();
@@ -2433,7 +2510,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const heading = document.createElement("h2");
 
-            heading.textContent = "Connection Unavailable";
+            heading.textContent =
+                "Connection Unavailable";
 
             const message = document.createElement("p");
 
@@ -2454,7 +2532,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "click",
 
                 () => window.location.reload()
-
             );
 
             const login = document.createElement("a");
@@ -2474,11 +2551,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 retry,
 
                 login
-
             );
-
         }
-
     }
 
     initialize();
@@ -2486,5 +2560,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================
-   END OF DEPOSIT.JS
+   END OF NEXA BANK DEPOSIT.JS
 ========================================== */
