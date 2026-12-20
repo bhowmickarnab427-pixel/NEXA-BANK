@@ -2881,3 +2881,747 @@ button.loading::after {
 /* ==========================================
    END OF NEXA BANK DASHBOARD STYLESHEET
    ========================================== */
+/* ==========================================
+   39. MONEY TRANSFER DASHBOARD INTEGRATION
+   NEXA BANK - VERSION 2.0
+   ========================================== */
+
+:root {
+    --transfer-credit: #4ade80;
+    --transfer-debit: #f87171;
+    --transfer-blue: #60a5fa;
+    --transfer-purple: #a78bfa;
+
+    --transfer-credit-background: rgba(34, 197, 94, 0.08);
+    --transfer-debit-background: rgba(239, 68, 68, 0.08);
+}
+
+/* ==========================================
+   40. UPGRADED FINANCIAL SUMMARY GRID
+   ========================================== */
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+.summary-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 175px;
+    overflow: hidden;
+    isolation: isolate;
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.summary-card-header {
+    min-height: 43px;
+}
+
+.summary-card .summary-description {
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+.summary-value {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
+/* ==========================================
+   41. MONEY RECEIVED CARD
+   ========================================== */
+
+.transfer-in-card {
+    background: linear-gradient(
+        145deg,
+        rgba(34, 197, 94, 0.11),
+        var(--card-background) 75%
+    );
+
+    border-color: rgba(34, 197, 94, 0.17);
+}
+
+.transfer-in-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #22c55e,
+        transparent
+    );
+
+    pointer-events: none;
+}
+
+.transfer-in-card .summary-value {
+    color: var(--transfer-credit);
+}
+
+.transfer-in-card:hover {
+    border-color: rgba(74, 222, 128, 0.4);
+
+    box-shadow:
+        0 15px 35px rgba(0, 0, 0, 0.25),
+        0 0 25px rgba(34, 197, 94, 0.07);
+}
+
+/* ==========================================
+   42. MONEY SENT CARD
+   ========================================== */
+
+.transfer-out-card {
+    background: linear-gradient(
+        145deg,
+        rgba(239, 68, 68, 0.11),
+        var(--card-background) 75%
+    );
+
+    border-color: rgba(239, 68, 68, 0.17);
+}
+
+.transfer-out-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #ef4444,
+        transparent
+    );
+
+    pointer-events: none;
+}
+
+.transfer-out-card .summary-value {
+    color: var(--transfer-debit);
+}
+
+.transfer-out-card:hover {
+    border-color: rgba(248, 113, 113, 0.4);
+
+    box-shadow:
+        0 15px 35px rgba(0, 0, 0, 0.25),
+        0 0 25px rgba(239, 68, 68, 0.07);
+}
+
+/* ==========================================
+   43. MONTHLY CREDIT AND DEBIT CARDS
+   ========================================== */
+
+.total-credit-card {
+    background: linear-gradient(
+        145deg,
+        rgba(16, 185, 129, 0.09),
+        var(--card-background) 75%
+    );
+
+    border-color: rgba(16, 185, 129, 0.16);
+}
+
+.total-credit-card .summary-value {
+    color: var(--transfer-credit);
+}
+
+.total-credit-card:hover {
+    border-color: rgba(74, 222, 128, 0.35);
+}
+
+.total-debit-card {
+    background: linear-gradient(
+        145deg,
+        rgba(244, 63, 94, 0.09),
+        var(--card-background) 75%
+    );
+
+    border-color: rgba(244, 63, 94, 0.16);
+}
+
+.total-debit-card .summary-value {
+    color: var(--transfer-debit);
+}
+
+.total-debit-card:hover {
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* ==========================================
+   44. MONEY TRANSFER OVERVIEW
+   ========================================== */
+
+.transfer-overview-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+
+    background: linear-gradient(
+        135deg,
+        rgba(124, 58, 237, 0.07),
+        var(--card-background) 65%
+    );
+
+    border-color: rgba(167, 139, 250, 0.19);
+}
+
+.transfer-overview-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #7c3aed,
+        #6366f1,
+        #3b82f6,
+        transparent
+    );
+
+    pointer-events: none;
+}
+
+.transfer-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.transfer-overview-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    min-width: 0;
+    min-height: 145px;
+    padding: 18px;
+
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    transition:
+        transform 0.25s ease,
+        background 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.transfer-overview-item:hover {
+    transform: translateY(-3px);
+    background: rgba(124, 58, 237, 0.07);
+    border-color: rgba(167, 139, 250, 0.25);
+}
+
+.transfer-overview-item p {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.transfer-overview-item h3 {
+    max-width: 100%;
+    margin-top: auto;
+
+    font-size: clamp(18px, 1.8vw, 26px);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   45. TRANSFER AMOUNT COLORS
+   ========================================== */
+
+#overviewTransferIn {
+    color: var(--transfer-credit);
+}
+
+#overviewTransferOut {
+    color: var(--transfer-debit);
+}
+
+#overviewNetTransfers,
+#monthlyNetCashFlow {
+    color: var(--text-primary);
+}
+
+#overviewNetTransfers.positive,
+#monthlyNetCashFlow.positive {
+    color: var(--transfer-credit);
+}
+
+#overviewNetTransfers.negative,
+#monthlyNetCashFlow.negative {
+    color: var(--transfer-debit);
+}
+
+#overviewNetTransfers.neutral,
+#monthlyNetCashFlow.neutral {
+    color: var(--text-secondary);
+}
+
+/* ==========================================
+   46. TRANSFER INFORMATION BOX
+   ========================================== */
+
+.transfer-information {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+
+    margin-top: 20px;
+    padding: 14px 16px;
+
+    background: rgba(59, 130, 246, 0.055);
+    border: 1px solid rgba(59, 130, 246, 0.16);
+    border-radius: 11px;
+
+    color: #93c5fd;
+}
+
+.transfer-information > i {
+    flex-shrink: 0;
+    margin-top: 3px;
+    font-size: 15px;
+}
+
+.transfer-information p {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   47. TRANSACTION TYPE COLORS
+   ========================================== */
+
+.transaction-icon.deposit,
+.transaction-icon.transfer-in,
+.transaction-icon.transfer_in,
+.transaction-icon[data-type="DEPOSIT"],
+.transaction-icon[data-type="TRANSFER_IN"] {
+    background: var(--transfer-credit-background);
+    color: var(--transfer-credit);
+}
+
+.transaction-icon.withdrawal,
+.transaction-icon.transfer-out,
+.transaction-icon.transfer_out,
+.transaction-icon[data-type="WITHDRAWAL"],
+.transaction-icon[data-type="TRANSFER_OUT"] {
+    background: var(--transfer-debit-background);
+    color: var(--transfer-debit);
+}
+
+.transaction-type-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    padding: 5px 9px;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.transaction-type-badge.deposit,
+.transaction-type-badge.transfer-in {
+    background: var(--transfer-credit-background);
+    border-color: rgba(34, 197, 94, 0.15);
+    color: var(--transfer-credit);
+}
+
+.transaction-type-badge.withdrawal,
+.transaction-type-badge.transfer-out {
+    background: var(--transfer-debit-background);
+    border-color: rgba(239, 68, 68, 0.15);
+    color: var(--transfer-debit);
+}
+
+/* ==========================================
+   48. CREDIT AND DEBIT AMOUNTS
+   ========================================== */
+
+.amount-credit,
+.amount-transfer-in {
+    color: var(--transfer-credit) !important;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.amount-debit,
+.amount-transfer-out {
+    color: var(--transfer-debit) !important;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================
+   49. TRANSACTION TABLE IMPROVEMENTS
+   ========================================== */
+
+.transaction-table {
+    min-width: 450px;
+}
+
+.transaction-table td {
+    vertical-align: middle;
+}
+
+.transaction-info {
+    min-width: 0;
+}
+
+.transaction-info > div:last-child {
+    min-width: 0;
+}
+
+.transaction-name,
+.transaction-category {
+    overflow-wrap: anywhere;
+}
+
+.transaction-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.transaction-table tbody tr:hover {
+    background: rgba(124, 58, 237, 0.045);
+}
+
+/* ==========================================
+   50. ANALYTICS AND CHART LEGENDS
+   ========================================== */
+
+.legend-dot {
+    flex-shrink: 0;
+}
+
+.transfer-in-dot {
+    background: #22c55e;
+}
+
+.transfer-out-dot {
+    background: #ef4444;
+}
+
+.deposit-dot {
+    background: #8b5cf6;
+}
+
+.withdrawal-dot {
+    background: #3b82f6;
+}
+
+.credit-dot {
+    background: #22c55e;
+}
+
+.debit-dot {
+    background: #ef4444;
+}
+
+.spending-legend-item {
+    min-width: 0;
+    padding: 9px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.spending-legend-item:last-child {
+    border-bottom: none;
+}
+
+.spending-legend-item strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+#cashFlowTransferNote {
+    margin-top: 18px;
+}
+
+/* ==========================================
+   51. QUICK TRANSFER AVAILABILITY
+   ========================================== */
+
+.quick-transfer-card {
+    min-width: 0;
+}
+
+#transferFields:disabled {
+    opacity: 0.65;
+}
+
+#transferFields:disabled input,
+#transferFields:disabled select,
+#transferFields:disabled button {
+    cursor: not-allowed;
+}
+
+#transferAvailability {
+    line-height: 1.7;
+}
+
+#quickTransferBtn:not(:disabled):hover {
+    background: rgba(124, 58, 237, 0.12);
+    border-color: var(--primary-light);
+}
+
+/* ==========================================
+   52. LARGE DESKTOP RESPONSIVE DESIGN
+   ========================================== */
+
+@media (min-width: 1600px) {
+
+    .summary-grid {
+        gap: 22px;
+    }
+
+    .summary-card {
+        min-height: 185px;
+        padding: 25px;
+    }
+
+    .transfer-overview-grid {
+        gap: 20px;
+    }
+
+    .transfer-overview-item {
+        min-height: 165px;
+        padding: 22px;
+    }
+}
+
+/* ==========================================
+   53. SMALL DESKTOP RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 1200px) {
+
+    .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .transfer-overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .transfer-overview-item {
+        min-height: 140px;
+    }
+
+    .transfer-overview-item h3 {
+        font-size: 24px;
+    }
+}
+
+/* ==========================================
+   54. TABLET RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 992px) {
+
+    .summary-grid {
+        gap: 15px;
+    }
+
+    .transfer-overview-grid {
+        gap: 14px;
+    }
+
+    .transfer-overview-item {
+        padding: 17px;
+    }
+}
+
+/* ==========================================
+   55. MOBILE RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 768px) {
+
+    .summary-grid {
+        gap: 12px;
+    }
+
+    .summary-card {
+        min-height: 155px;
+        padding: 16px;
+    }
+
+    .transfer-overview-grid {
+        gap: 12px;
+    }
+
+    .transfer-overview-item {
+        min-height: 130px;
+        padding: 15px;
+    }
+
+    .transfer-overview-item h3 {
+        font-size: 22px;
+    }
+
+    .transfer-information {
+        padding: 12px;
+    }
+
+    .transfer-information p {
+        font-size: 11px;
+    }
+}
+
+/* ==========================================
+   56. SMALL MOBILE RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 480px) {
+
+    .summary-grid {
+        gap: 10px;
+    }
+
+    .summary-card {
+        min-height: 145px;
+        padding: 13px;
+    }
+
+    .summary-value {
+        font-size: 19px;
+    }
+
+    .summary-card-header {
+        min-height: 36px;
+    }
+
+    .transfer-overview-grid {
+        gap: 10px;
+    }
+
+    .transfer-overview-item {
+        min-height: 120px;
+        padding: 12px;
+        gap: 9px;
+    }
+
+    .transfer-overview-item p {
+        font-size: 11px;
+    }
+
+    .transfer-overview-item h3 {
+        font-size: 18px;
+    }
+
+    .transfer-information {
+        gap: 8px;
+        padding: 11px;
+    }
+
+    .transfer-information > i {
+        font-size: 13px;
+    }
+
+    .welcome-actions a,
+    .welcome-actions button {
+        padding: 10px 12px;
+        font-size: 11px;
+    }
+
+    .spending-legend-item {
+        font-size: 11px;
+    }
+}
+
+/* ==========================================
+   57. EXTRA SMALL MOBILE SCREENS
+   ========================================== */
+
+@media (max-width: 350px) {
+
+    .summary-grid,
+    .transfer-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .summary-card {
+        min-height: 140px;
+    }
+
+    .transfer-overview-item {
+        min-height: 115px;
+    }
+
+    .transfer-overview-item h3 {
+        font-size: 22px;
+    }
+}
+
+/* ==========================================
+   58. TOUCH DEVICE OPTIMIZATION
+   ========================================== */
+
+@media (hover: none) {
+
+    .summary-card:hover,
+    .transfer-overview-item:hover,
+    .quick-action:not(:disabled):hover {
+        transform: none;
+    }
+}
+
+/* ==========================================
+   59. REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .summary-card,
+    .transfer-overview-item,
+    .transaction-table tbody tr {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .summary-card:hover,
+    .transfer-overview-item:hover {
+        transform: none;
+    }
+}
+
+/* ==========================================
+   END OF MONEY TRANSFER DASHBOARD UPGRADE
+   NEXA BANK VERSION 2.0
+   ========================================== */
