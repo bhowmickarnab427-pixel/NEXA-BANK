@@ -1,5 +1,7 @@
 package com.nexabank.service;
 
+import com.nexabank.event.TransferCompletedEvent;
+
 import com.nexabank.model.BankAccount;
 import com.nexabank.model.MoneyTransfer;
 import com.nexabank.model.MoneyTransfer.TransferType;
@@ -16,6 +18,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -40,6 +46,11 @@ public class MoneyTransferService {
     // ==========================================
     // 1. TRANSFER CONFIGURATION
     // ==========================================
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(
+                    MoneyTransferService.class
+            );
 
     private static final BigDecimal MAX_TRANSFER_AMOUNT =
             new BigDecimal("1000000.00");
@@ -68,6 +79,9 @@ public class MoneyTransferService {
     private final UserRepository
             userRepository;
 
+    private final ApplicationEventPublisher
+            eventPublisher;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -79,8 +93,10 @@ public class MoneyTransferService {
             BankAccountRepository bankAccountRepository,
             MoneyTransferRepository moneyTransferRepository,
             TransactionRepository transactionRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
+
         this.bankAccountRepository =
                 bankAccountRepository;
 
@@ -92,6 +108,9 @@ public class MoneyTransferService {
 
         this.userRepository =
                 userRepository;
+
+        this.eventPublisher =
+                eventPublisher;
     }
 
     // ==========================================
@@ -278,10 +297,16 @@ public class MoneyTransferService {
         // --------------------------------------
 
         Long firstCustomerId =
-                Math.min(customerId, receiverCustomerId);
+                Math.min(
+                        customerId,
+                        receiverCustomerId
+                );
 
         Long secondCustomerId =
-                Math.max(customerId, receiverCustomerId);
+                Math.max(
+                        customerId,
+                        receiverCustomerId
+                );
 
         User firstCustomer =
                 lockCustomer(firstCustomerId);
@@ -300,8 +325,6 @@ public class MoneyTransferService {
                 receiverCustomerId.equals(firstCustomerId)
                         ? firstCustomer
                         : secondCustomer;
-
-        // Customer state is refreshed after locking.
 
         validateCustomer(senderCustomer);
 
@@ -434,7 +457,7 @@ public class MoneyTransferService {
         }
 
         // --------------------------------------
-        // Check duplicate transfer after locking
+        // Duplicate transfer protection
         // --------------------------------------
 
         Optional<MoneyTransfer> existingTransfer =
@@ -458,6 +481,9 @@ public class MoneyTransferService {
                     description
             );
 
+            // No duplicate debit or credit.
+            // No duplicate notification email.
+
             return buildTransferResponse(
                     previousTransfer,
                     sender,
@@ -480,10 +506,14 @@ public class MoneyTransferService {
         // --------------------------------------
 
         BigDecimal senderPreviousBalance =
-                normalizeBalance(sender.getBalance());
+                normalizeBalance(
+                        sender.getBalance()
+                );
 
         BigDecimal receiverPreviousBalance =
-                normalizeBalance(receiver.getBalance());
+                normalizeBalance(
+                        receiver.getBalance()
+                );
 
         // --------------------------------------
         // Insufficient balance protection
@@ -543,10 +573,14 @@ public class MoneyTransferService {
         receiver.deposit(amount);
 
         BigDecimal senderUpdatedBalance =
-                normalizeBalance(sender.getBalance());
+                normalizeBalance(
+                        sender.getBalance()
+                );
 
         BigDecimal receiverUpdatedBalance =
-                normalizeBalance(receiver.getBalance());
+                normalizeBalance(
+                        receiver.getBalance()
+                );
 
         // --------------------------------------
         // Verify financial consistency
@@ -632,19 +666,146 @@ public class MoneyTransferService {
         entityManager.flush();
 
         // --------------------------------------
-        // Return completed transfer response
+        // Prepare completed transfer response
         // --------------------------------------
 
-        return buildTransferResponse(
+        TransferResponse response =
+                buildTransferResponse(
+                        savedTransfer,
+                        sender,
+                        receiver,
+                        false
+                );
+
+        // --------------------------------------
+        // Publish transfer notification event
+        // Email delivery occurs AFTER_COMMIT
+        // --------------------------------------
+
+        publishTransferNotification(
                 savedTransfer,
+                senderCustomer,
+                receiverCustomer,
                 sender,
                 receiver,
-                false
+                senderPreviousBalance,
+                receiverPreviousBalance,
+                senderUpdatedBalance,
+                receiverUpdatedBalance,
+                senderTransactionReference,
+                receiverTransactionReference
         );
+
+        return response;
     }
 
     // ==========================================
-    // 7. AUTHENTICATED CUSTOMER
+    // 7. AUTOMATIC TRANSFER EMAIL EVENT
+    // ==========================================
+
+    private void publishTransferNotification(
+            MoneyTransfer transfer,
+            User senderCustomer,
+            User receiverCustomer,
+            BankAccount sender,
+            BankAccount receiver,
+            BigDecimal senderPreviousBalance,
+            BigDecimal receiverPreviousBalance,
+            BigDecimal senderUpdatedBalance,
+            BigDecimal receiverUpdatedBalance,
+            String senderTransactionReference,
+            String receiverTransactionReference
+    ) {
+
+        try {
+
+            // Sender notification snapshot
+
+            TransferCompletedEvent.Party senderParty =
+                    new TransferCompletedEvent.Party(
+
+                            senderCustomer.getId(),
+
+                            senderCustomer.getEmail(),
+
+                            senderCustomer.getFullName(),
+
+                            sender.getMaskedAccountNumber(),
+
+                            sender.getAccountType().name(),
+
+                            senderPreviousBalance,
+
+                            senderUpdatedBalance,
+
+                            senderTransactionReference
+                    );
+
+            // Receiver notification snapshot
+
+            TransferCompletedEvent.Party receiverParty =
+                    new TransferCompletedEvent.Party(
+
+                            receiverCustomer.getId(),
+
+                            receiverCustomer.getEmail(),
+
+                            receiverCustomer.getFullName(),
+
+                            receiver.getMaskedAccountNumber(),
+
+                            receiver.getAccountType().name(),
+
+                            receiverPreviousBalance,
+
+                            receiverUpdatedBalance,
+
+                            receiverTransactionReference
+                    );
+
+            // Completed transfer event
+
+            TransferCompletedEvent completedEvent =
+                    new TransferCompletedEvent(
+
+                            transfer.getId(),
+
+                            transfer.getTransferReference(),
+
+                            transfer.getTransferType().name(),
+
+                            transfer.getAmount(),
+
+                            transfer.getCurrency(),
+
+                            transfer.getCreatedAt(),
+
+                            senderParty,
+
+                            receiverParty
+                    );
+
+            // Register the notification event.
+            // The listener executes after commit.
+
+            eventPublisher.publishEvent(
+                    completedEvent
+            );
+
+        } catch (RuntimeException exception) {
+
+            // Notification preparation errors
+            // must not intentionally cancel transfers.
+
+            logger.warn(
+                    "Unable to prepare transfer notification. Error type: {}",
+                    exception.getClass().getSimpleName()
+            );
+        }
+    }
+
+    // ==========================================
+    // 8. AUTHENTICATED CUSTOMER
     // ==========================================
 
     private User getAuthenticatedUser() {
@@ -693,7 +854,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 8. LOCK AND REFRESH CUSTOMER
+    // 9. LOCK AND REFRESH CUSTOMER
     // ==========================================
 
     private User lockCustomer(Long customerId) {
@@ -716,7 +877,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 9. CUSTOMER STATUS VALIDATION
+    // 10. CUSTOMER STATUS VALIDATION
     // ==========================================
 
     private void validateCustomer(User customer) {
@@ -734,7 +895,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 10. AUTHORIZATION VALIDATION
+    // 11. AUTHORIZATION VALIDATION
     // ==========================================
 
     private void validateAuthenticatedRole(
@@ -796,7 +957,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 11. BANK ACCOUNT VALIDATION
+    // 12. BANK ACCOUNT VALIDATION
     // ==========================================
 
     private void validateAccount(
@@ -820,11 +981,13 @@ public class MoneyTransferService {
             );
         }
 
-        normalizeBalance(account.getBalance());
+        normalizeBalance(
+                account.getBalance()
+        );
     }
 
     // ==========================================
-    // 12. ACCOUNT ID VALIDATION
+    // 13. ACCOUNT ID VALIDATION
     // ==========================================
 
     private void validateAccountId(Long accountId) {
@@ -838,7 +1001,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 13. AMOUNT VALIDATION
+    // 14. AMOUNT VALIDATION
     // ==========================================
 
     private BigDecimal validateAmount(
@@ -873,7 +1036,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 14. BALANCE VALIDATION
+    // 15. BALANCE VALIDATION
     // ==========================================
 
     private BigDecimal normalizeBalance(
@@ -917,7 +1080,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 15. ACCOUNT NUMBER VALIDATION
+    // 16. ACCOUNT NUMBER VALIDATION
     // ==========================================
 
     private String normalizeAccountNumber(
@@ -945,7 +1108,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 16. IFSC VALIDATION
+    // 17. IFSC VALIDATION
     // ==========================================
 
     private String normalizeIfsc(String ifscCode) {
@@ -972,7 +1135,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 17. IDEMPOTENCY KEY VALIDATION
+    // 18. IDEMPOTENCY KEY VALIDATION
     // ==========================================
 
     private String normalizeIdempotencyKey(
@@ -1007,7 +1170,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 18. DESCRIPTION VALIDATION
+    // 19. DESCRIPTION VALIDATION
     // ==========================================
 
     private String normalizeDescription(
@@ -1042,7 +1205,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 19. DUPLICATE REQUEST VALIDATION
+    // 20. DUPLICATE REQUEST VALIDATION
     // ==========================================
 
     private void validateDuplicateRequest(
@@ -1078,7 +1241,9 @@ public class MoneyTransferService {
                 || existing.getTransferStatus()
                         != MoneyTransfer.TransferStatus.COMPLETED
 
-                || !CURRENCY.equals(existing.getCurrency())) {
+                || !CURRENCY.equals(
+                        existing.getCurrency()
+                )) {
 
             throw new IllegalArgumentException(
                     "Idempotency key already used for a different transfer."
@@ -1087,7 +1252,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 20. FINANCIAL CONSISTENCY VALIDATION
+    // 21. FINANCIAL CONSISTENCY VALIDATION
     // ==========================================
 
     private void validateFinancialConsistency(
@@ -1111,12 +1276,16 @@ public class MoneyTransferService {
         boolean validSenderDebit =
                 senderPreviousBalance
                         .subtract(amount)
-                        .compareTo(senderUpdatedBalance) == 0;
+                        .compareTo(
+                                senderUpdatedBalance
+                        ) == 0;
 
         boolean validReceiverCredit =
                 receiverPreviousBalance
                         .add(amount)
-                        .compareTo(receiverUpdatedBalance) == 0;
+                        .compareTo(
+                                receiverUpdatedBalance
+                        ) == 0;
 
         boolean validTotalBalance =
                 totalBefore.compareTo(totalAfter) == 0;
@@ -1132,7 +1301,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 21. UNIQUE TRANSFER REFERENCE
+    // 22. UNIQUE TRANSFER REFERENCE
     // ==========================================
 
     private String generateTransferReference() {
@@ -1160,7 +1329,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 22. UNIQUE TRANSACTION REFERENCE
+    // 23. UNIQUE TRANSACTION REFERENCE
     // ==========================================
 
     private String generateTransactionReference() {
@@ -1188,7 +1357,7 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 23. TRANSFER RESPONSE BUILDER
+    // 24. TRANSFER RESPONSE BUILDER
     // ==========================================
 
     private TransferResponse buildTransferResponse(
@@ -1218,30 +1387,45 @@ public class MoneyTransferService {
     }
 
     // ==========================================
-    // 24. TRANSFER RESPONSE DTO
+    // 25. TRANSFER RESPONSE DTO
     // ==========================================
 
     public record TransferResponse(
+
             Long transferId,
+
             String transferReference,
+
             Long senderAccountId,
+
             String senderMaskedAccountNumber,
+
             String senderAccountType,
+
             String receiverMaskedAccountNumber,
+
             String receiverAccountType,
+
             BigDecimal amount,
+
             String currency,
+
             String transferType,
+
             String transferStatus,
+
             Long senderTransactionId,
+
             String description,
+
             LocalDateTime createdAt,
+
             boolean duplicateRequest
+
     ) {
     }
 
     // ==========================================
     // END OF NEXA BANK MONEY TRANSFER SERVICE
     // ==========================================
-
 }
