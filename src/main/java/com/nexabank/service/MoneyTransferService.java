@@ -12,8 +12,13 @@ import com.nexabank.repository.MoneyTransferRepository;
 import com.nexabank.repository.TransactionRepository;
 import com.nexabank.repository.UserRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,7 +26,6 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-
 import java.time.LocalDateTime;
 
 import java.util.List;
@@ -33,9 +37,9 @@ import java.util.UUID;
 @Service
 public class MoneyTransferService {
 
-    /* ==========================================
-       1. TRANSFER CONFIGURATION
-    ========================================== */
+    // ==========================================
+    // 1. TRANSFER CONFIGURATION
+    // ==========================================
 
     private static final BigDecimal MAX_TRANSFER_AMOUNT =
             new BigDecimal("1000000.00");
@@ -48,10 +52,9 @@ public class MoneyTransferService {
     private static final String BANK_IFSC =
             "NEXA0000001";
 
-
-    /* ==========================================
-       2. DEPENDENCIES
-    ========================================== */
+    // ==========================================
+    // 2. DEPENDENCIES
+    // ==========================================
 
     private final BankAccountRepository
             bankAccountRepository;
@@ -65,23 +68,19 @@ public class MoneyTransferService {
     private final UserRepository
             userRepository;
 
+    @PersistenceContext
+    private EntityManager entityManager;
 
-    /* ==========================================
-       3. CONSTRUCTOR
-    ========================================== */
+    // ==========================================
+    // 3. CONSTRUCTOR
+    // ==========================================
 
     public MoneyTransferService(
-
             BankAccountRepository bankAccountRepository,
-
             MoneyTransferRepository moneyTransferRepository,
-
             TransactionRepository transactionRepository,
-
             UserRepository userRepository
-
     ) {
-
         this.bankAccountRepository =
                 bankAccountRepository;
 
@@ -95,76 +94,54 @@ public class MoneyTransferService {
                 userRepository;
     }
 
+    // ==========================================
+    // 4. OWN ACCOUNT TRANSFER
+    // INTERNAL ENGINE - OTP REQUIRED BEFORE CALL
+    // ==========================================
 
-    /* ==========================================
-       4. INTERNAL OWN ACCOUNT TRANSFER
-
-       Do not expose directly through a controller.
-       Requires future OTP authorization.
-    ========================================== */
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(
+            isolation = Isolation.READ_COMMITTED,
+            rollbackFor = Exception.class
+    )
     public TransferResponse transferToOwnAccount(
-
             Long senderAccountId,
-
             Long receiverAccountId,
-
             BigDecimal amount,
-
             String idempotencyKey,
-
             String description
-
     ) {
 
         validateAccountId(senderAccountId);
-
         validateAccountId(receiverAccountId);
 
         return processTransfer(
-
                 senderAccountId,
-
                 receiverAccountId,
-
                 null,
-
                 null,
-
                 amount,
-
                 idempotencyKey,
-
                 description,
-
                 TransferType.OWN_ACCOUNT
         );
     }
 
+    // ==========================================
+    // 5. OTHER CUSTOMER TRANSFER
+    // INTERNAL ENGINE - OTP REQUIRED BEFORE CALL
+    // ==========================================
 
-    /* ==========================================
-       5. INTERNAL OTHER CUSTOMER TRANSFER
-
-       Do not expose directly through a controller.
-       Requires future OTP authorization.
-    ========================================== */
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(
+            isolation = Isolation.READ_COMMITTED,
+            rollbackFor = Exception.class
+    )
     public TransferResponse transferToCustomer(
-
             Long senderAccountId,
-
             String receiverAccountNumber,
-
             String ifscCode,
-
             BigDecimal amount,
-
             String idempotencyKey,
-
             String description
-
     ) {
 
         validateAccountId(senderAccountId);
@@ -178,48 +155,30 @@ public class MoneyTransferService {
                 normalizeIfsc(ifscCode);
 
         return processTransfer(
-
                 senderAccountId,
-
                 null,
-
                 accountNumber,
-
                 normalizedIfsc,
-
                 amount,
-
                 idempotencyKey,
-
                 description,
-
                 TransferType.OTHER_CUSTOMER
         );
     }
 
-
-    /* ==========================================
-       6. ATOMIC TRANSFER ENGINE
-    ========================================== */
+    // ==========================================
+    // 6. ATOMIC MONEY TRANSFER ENGINE
+    // ==========================================
 
     private TransferResponse processTransfer(
-
             Long senderAccountId,
-
             Long receiverAccountId,
-
             String receiverAccountNumber,
-
             String ifscCode,
-
             BigDecimal requestedAmount,
-
             String requestedIdempotencyKey,
-
             String requestedDescription,
-
             TransferType requestedType
-
     ) {
 
         BigDecimal amount =
@@ -235,10 +194,9 @@ public class MoneyTransferService {
                         requestedDescription
                 );
 
-
-        /* --------------------------------------
-           Identify authenticated customer
-        -------------------------------------- */
+        // --------------------------------------
+        // Identify authenticated customer
+        // --------------------------------------
 
         User authenticatedUser =
                 getAuthenticatedUser();
@@ -246,22 +204,24 @@ public class MoneyTransferService {
         Long customerId =
                 authenticatedUser.getId();
 
+        // --------------------------------------
+        // Verify sender account ownership
+        // --------------------------------------
 
-        /* --------------------------------------
-           Locate sender and receiver
-        -------------------------------------- */
-
-        BankAccount senderCandidate =
-                bankAccountRepository
-                        .findByIdAndUser_Id(
-                                senderAccountId,
-                                customerId
+        bankAccountRepository
+                .findByIdAndUser_Id(
+                        senderAccountId,
+                        customerId
+                )
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Sender account unavailable."
                         )
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Sender account unavailable."
-                                )
-                        );
+                );
+
+        // --------------------------------------
+        // Locate receiver account
+        // --------------------------------------
 
         BankAccount receiverCandidate;
 
@@ -300,6 +260,9 @@ public class MoneyTransferService {
         Long receiverCustomerId =
                 receiverCandidate.getUser().getId();
 
+        validateAccountId(resolvedReceiverId);
+        validateAccountId(receiverCustomerId);
+
         if (Objects.equals(
                 senderAccountId,
                 resolvedReceiverId
@@ -310,55 +273,43 @@ public class MoneyTransferService {
             );
         }
 
-
-        /* --------------------------------------
-           Lock customers in ascending ID order
-        -------------------------------------- */
+        // --------------------------------------
+        // Lock customers in ascending ID order
+        // --------------------------------------
 
         Long firstCustomerId =
-                Math.min(
-                        customerId,
-                        receiverCustomerId
-                );
+                Math.min(customerId, receiverCustomerId);
 
         Long secondCustomerId =
-                Math.max(
-                        customerId,
-                        receiverCustomerId
-                );
+                Math.max(customerId, receiverCustomerId);
 
         User firstCustomer =
                 lockCustomer(firstCustomerId);
 
         User secondCustomer =
                 firstCustomerId.equals(secondCustomerId)
-
                         ? firstCustomer
-
                         : lockCustomer(secondCustomerId);
 
         User senderCustomer =
                 customerId.equals(firstCustomerId)
-
                         ? firstCustomer
-
                         : secondCustomer;
 
         User receiverCustomer =
                 receiverCustomerId.equals(firstCustomerId)
-
                         ? firstCustomer
-
                         : secondCustomer;
+
+        // Customer state is refreshed after locking.
 
         validateCustomer(senderCustomer);
 
         validateAuthenticatedRole(senderCustomer);
 
-
-        /* --------------------------------------
-           Lock accounts in ascending ID order
-        -------------------------------------- */
+        // --------------------------------------
+        // Lock accounts in ascending ID order
+        // --------------------------------------
 
         List<BankAccount> lockedAccounts =
                 bankAccountRepository
@@ -366,6 +317,25 @@ public class MoneyTransferService {
                                 senderAccountId,
                                 resolvedReceiverId
                         );
+
+        if (lockedAccounts.size() != 2) {
+
+            throw new IllegalStateException(
+                    "Transfer accounts unavailable."
+            );
+        }
+
+        // --------------------------------------
+        // Refresh latest database account state
+        // --------------------------------------
+
+        for (BankAccount account : lockedAccounts) {
+
+            entityManager.refresh(
+                    account,
+                    LockModeType.PESSIMISTIC_WRITE
+            );
+        }
 
         BankAccount sender =
                 lockedAccounts.stream()
@@ -395,30 +365,39 @@ public class MoneyTransferService {
                                 )
                         );
 
+        // --------------------------------------
+        // Revalidate sender ownership
+        // --------------------------------------
 
-        /* --------------------------------------
-           Revalidate account ownership
-        -------------------------------------- */
-
-        if (!Objects.equals(
-                sender.getUser().getId(),
-                customerId
-        )) {
+        if (sender.getUser() == null
+                || !Objects.equals(
+                        sender.getUser().getId(),
+                        customerId
+                )) {
 
             throw new SecurityException(
                     "Sender account ownership verification failed."
             );
         }
 
-        if (!Objects.equals(
-                receiver.getUser().getId(),
-                receiverCustomerId
-        )) {
+        // --------------------------------------
+        // Revalidate receiver ownership
+        // --------------------------------------
+
+        if (receiver.getUser() == null
+                || !Objects.equals(
+                        receiver.getUser().getId(),
+                        receiverCustomerId
+                )) {
 
             throw new IllegalStateException(
                     "Receiver account unavailable."
             );
         }
+
+        // --------------------------------------
+        // Revalidate receiver account details
+        // --------------------------------------
 
         if (requestedType == TransferType.OTHER_CUSTOMER
                 && (!Objects.equals(
@@ -431,23 +410,20 @@ public class MoneyTransferService {
                 ))) {
 
             throw new IllegalStateException(
-                    "Receiver account verification failed."
+                    "Receiver account unavailable."
             );
         }
 
-
-        /* --------------------------------------
-           Determine actual transfer type
-        -------------------------------------- */
+        // --------------------------------------
+        // Determine actual transfer type
+        // --------------------------------------
 
         TransferType actualType =
                 Objects.equals(
                         customerId,
                         receiverCustomerId
                 )
-
                         ? TransferType.OWN_ACCOUNT
-
                         : TransferType.OTHER_CUSTOMER;
 
         if (actualType != requestedType) {
@@ -457,10 +433,9 @@ public class MoneyTransferService {
             );
         }
 
-
-        /* --------------------------------------
-           Duplicate transfer protection
-        -------------------------------------- */
+        // --------------------------------------
+        // Check duplicate transfer after locking
+        // --------------------------------------
 
         Optional<MoneyTransfer> existingTransfer =
                 moneyTransferRepository
@@ -475,57 +450,44 @@ public class MoneyTransferService {
                     existingTransfer.get();
 
             validateDuplicateRequest(
-
                     previousTransfer,
-
                     senderAccountId,
-
                     resolvedReceiverId,
-
                     amount,
-
                     actualType,
-
                     description
             );
 
             return buildTransferResponse(
-
                     previousTransfer,
-
                     sender,
-
                     receiver,
-
                     true
             );
         }
 
-
-        /* --------------------------------------
-           Validate both customers and accounts
-        -------------------------------------- */
+        // --------------------------------------
+        // Validate both customers and accounts
+        // --------------------------------------
 
         validateCustomer(receiverCustomer);
 
         validateAccount(sender);
-
         validateAccount(receiver);
 
-
-        /* --------------------------------------
-           Validate available balance
-        -------------------------------------- */
+        // --------------------------------------
+        // Read latest locked account balances
+        // --------------------------------------
 
         BigDecimal senderPreviousBalance =
-                normalizeBalance(
-                        sender.getBalance()
-                );
+                normalizeBalance(sender.getBalance());
 
         BigDecimal receiverPreviousBalance =
-                normalizeBalance(
-                        receiver.getBalance()
-                );
+                normalizeBalance(receiver.getBalance());
+
+        // --------------------------------------
+        // Insufficient balance protection
+        // --------------------------------------
 
         if (senderPreviousBalance.compareTo(amount) < 0) {
 
@@ -541,13 +503,11 @@ public class MoneyTransferService {
                 receiverPreviousBalance.add(amount);
 
         normalizeBalance(expectedSenderBalance);
-
         normalizeBalance(expectedReceiverBalance);
 
-
-        /* --------------------------------------
-           Generate unique references
-        -------------------------------------- */
+        // --------------------------------------
+        // Generate unique transfer references
+        // --------------------------------------
 
         String transferReference =
                 generateTransferReference();
@@ -574,65 +534,45 @@ public class MoneyTransferService {
         String receiverLedgerKey =
                 UUID.randomUUID().toString();
 
-
-        /* --------------------------------------
-           Atomic debit and credit
-        -------------------------------------- */
+        // --------------------------------------
+        // Atomic debit and credit
+        // --------------------------------------
 
         sender.withdraw(amount);
 
         receiver.deposit(amount);
 
         BigDecimal senderUpdatedBalance =
-                normalizeBalance(
-                        sender.getBalance()
-                );
+                normalizeBalance(sender.getBalance());
 
         BigDecimal receiverUpdatedBalance =
-                normalizeBalance(
-                        receiver.getBalance()
-                );
+                normalizeBalance(receiver.getBalance());
 
-
-        /* --------------------------------------
-           Verify financial consistency
-        -------------------------------------- */
+        // --------------------------------------
+        // Verify financial consistency
+        // --------------------------------------
 
         validateFinancialConsistency(
-
                 senderPreviousBalance,
-
                 receiverPreviousBalance,
-
                 senderUpdatedBalance,
-
                 receiverUpdatedBalance,
-
                 amount
         );
 
-
-        /* --------------------------------------
-           Create sender ledger entry
-        -------------------------------------- */
+        // --------------------------------------
+        // Create sender ledger entry
+        // --------------------------------------
 
         Transaction senderTransaction =
                 new Transaction(
-
                         sender,
-
                         senderTransactionReference,
-
                         senderLedgerKey,
-
                         TransactionType.TRANSFER_OUT,
-
                         amount,
-
                         senderPreviousBalance,
-
                         senderUpdatedBalance,
-
                         "Money Sent - " + transferReference
                 );
 
@@ -641,28 +581,19 @@ public class MoneyTransferService {
                         senderTransaction
                 );
 
-
-        /* --------------------------------------
-           Create receiver ledger entry
-        -------------------------------------- */
+        // --------------------------------------
+        // Create receiver ledger entry
+        // --------------------------------------
 
         Transaction receiverTransaction =
                 new Transaction(
-
                         receiver,
-
                         receiverTransactionReference,
-
                         receiverLedgerKey,
-
                         TransactionType.TRANSFER_IN,
-
                         amount,
-
                         receiverPreviousBalance,
-
                         receiverUpdatedBalance,
-
                         "Money Received - " + transferReference
                 );
 
@@ -671,32 +602,21 @@ public class MoneyTransferService {
                         receiverTransaction
                 );
 
-
-        /* --------------------------------------
-           Create master money transfer record
-        -------------------------------------- */
+        // --------------------------------------
+        // Create master transfer record
+        // --------------------------------------
 
         MoneyTransfer transfer =
                 new MoneyTransfer(
-
                         sender.getId(),
-
                         receiver.getId(),
-
                         customerId,
-
                         transferReference,
-
                         idempotencyKey,
-
                         amount,
-
                         actualType,
-
                         senderTransaction.getId(),
-
                         receiverTransaction.getId(),
-
                         description
                 );
 
@@ -705,27 +625,27 @@ public class MoneyTransferService {
                         transfer
                 );
 
+        // --------------------------------------
+        // Flush all pending database changes
+        // --------------------------------------
 
-        /* --------------------------------------
-           Final transfer response
-        -------------------------------------- */
+        entityManager.flush();
+
+        // --------------------------------------
+        // Return completed transfer response
+        // --------------------------------------
 
         return buildTransferResponse(
-
                 savedTransfer,
-
                 sender,
-
                 receiver,
-
                 false
         );
     }
 
-
-    /* ==========================================
-       7. AUTHENTICATED CUSTOMER
-    ========================================== */
+    // ==========================================
+    // 7. AUTHENTICATED CUSTOMER
+    // ==========================================
 
     private User getAuthenticatedUser() {
 
@@ -772,26 +692,32 @@ public class MoneyTransferService {
         return customer;
     }
 
-
-    /* ==========================================
-       8. LOCK CUSTOMER
-    ========================================== */
+    // ==========================================
+    // 8. LOCK AND REFRESH CUSTOMER
+    // ==========================================
 
     private User lockCustomer(Long customerId) {
 
-        return userRepository
-                .findByIdForUpdate(customerId)
-                .orElseThrow(() ->
-                        new IllegalStateException(
-                                "Customer account unavailable."
-                        )
-                );
+        User customer =
+                userRepository
+                        .findByIdForUpdate(customerId)
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Customer account unavailable."
+                                )
+                        );
+
+        entityManager.refresh(
+                customer,
+                LockModeType.PESSIMISTIC_WRITE
+        );
+
+        return customer;
     }
 
-
-    /* ==========================================
-       9. CUSTOMER STATUS VALIDATION
-    ========================================== */
+    // ==========================================
+    // 9. CUSTOMER STATUS VALIDATION
+    // ==========================================
 
     private void validateCustomer(User customer) {
 
@@ -807,10 +733,9 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       10. AUTHORIZATION VALIDATION
-    ========================================== */
+    // ==========================================
+    // 10. AUTHORIZATION VALIDATION
+    // ==========================================
 
     private void validateAuthenticatedRole(
             User customer
@@ -853,14 +778,14 @@ public class MoneyTransferService {
         boolean authorized =
                 authentication.getAuthorities().size() == 1
 
-                        && authentication
-                                .getAuthorities()
-                                .stream()
-                                .anyMatch(authority ->
-                                        expectedRole.equals(
-                                                authority.getAuthority()
-                                        )
-                                );
+                && authentication
+                        .getAuthorities()
+                        .stream()
+                        .anyMatch(authority ->
+                                expectedRole.equals(
+                                        authority.getAuthority()
+                                )
+                        );
 
         if (!authorized) {
 
@@ -870,10 +795,9 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       11. BANK ACCOUNT VALIDATION
-    ========================================== */
+    // ==========================================
+    // 11. BANK ACCOUNT VALIDATION
+    // ==========================================
 
     private void validateAccount(
             BankAccount account
@@ -885,12 +809,8 @@ public class MoneyTransferService {
                 || account.getUser() == null
                 || account.getAccountType() == null
                 || !account.canPerformTransaction()
-                || !CURRENCY.equals(
-                        account.getCurrency()
-                )
-                || !BANK_IFSC.equals(
-                        account.getIfscCode()
-                )
+                || !CURRENCY.equals(account.getCurrency())
+                || !BANK_IFSC.equals(account.getIfscCode())
                 || account.getAccountNumber() == null
                 || !account.getAccountNumber()
                         .matches("[0-9]{12}")) {
@@ -900,22 +820,16 @@ public class MoneyTransferService {
             );
         }
 
-        normalizeBalance(
-                account.getBalance()
-        );
+        normalizeBalance(account.getBalance());
     }
 
+    // ==========================================
+    // 12. ACCOUNT ID VALIDATION
+    // ==========================================
 
-    /* ==========================================
-       12. ACCOUNT ID VALIDATION
-    ========================================== */
+    private void validateAccountId(Long accountId) {
 
-    private void validateAccountId(
-            Long accountId
-    ) {
-
-        if (accountId == null
-                || accountId <= 0) {
+        if (accountId == null || accountId <= 0) {
 
             throw new IllegalArgumentException(
                     "Invalid bank account."
@@ -923,17 +837,15 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       13. AMOUNT VALIDATION
-    ========================================== */
+    // ==========================================
+    // 13. AMOUNT VALIDATION
+    // ==========================================
 
     private BigDecimal validateAmount(
             BigDecimal amount
     ) {
 
-        if (amount == null
-                || amount.signum() <= 0) {
+        if (amount == null || amount.signum() <= 0) {
 
             throw new IllegalArgumentException(
                     "Transfer amount must be positive."
@@ -955,17 +867,14 @@ public class MoneyTransferService {
         }
 
         return amount.setScale(
-
                 2,
-
                 RoundingMode.UNNECESSARY
         );
     }
 
-
-    /* ==========================================
-       14. BALANCE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 14. BALANCE VALIDATION
+    // ==========================================
 
     private BigDecimal normalizeBalance(
             BigDecimal balance
@@ -1007,10 +916,9 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       15. ACCOUNT NUMBER VALIDATION
-    ========================================== */
+    // ==========================================
+    // 15. ACCOUNT NUMBER VALIDATION
+    // ==========================================
 
     private String normalizeAccountNumber(
             String accountNumber
@@ -1036,14 +944,11 @@ public class MoneyTransferService {
         return normalized;
     }
 
+    // ==========================================
+    // 16. IFSC VALIDATION
+    // ==========================================
 
-    /* ==========================================
-       16. IFSC VALIDATION
-    ========================================== */
-
-    private String normalizeIfsc(
-            String ifscCode
-    ) {
+    private String normalizeIfsc(String ifscCode) {
 
         if (ifscCode == null) {
 
@@ -1066,10 +971,9 @@ public class MoneyTransferService {
         return normalized;
     }
 
-
-    /* ==========================================
-       17. IDEMPOTENCY KEY VALIDATION
-    ========================================== */
+    // ==========================================
+    // 17. IDEMPOTENCY KEY VALIDATION
+    // ==========================================
 
     private String normalizeIdempotencyKey(
             String idempotencyKey
@@ -1087,17 +991,11 @@ public class MoneyTransferService {
                         .toLowerCase(Locale.ROOT);
 
         if (!normalized.matches(
-
                 "[0-9a-f]{8}-"
-
                 + "[0-9a-f]{4}-"
-
                 + "[0-9a-f]{4}-"
-
                 + "[0-9a-f]{4}-"
-
                 + "[0-9a-f]{12}"
-
         )) {
 
             throw new IllegalArgumentException(
@@ -1108,17 +1006,15 @@ public class MoneyTransferService {
         return normalized;
     }
 
-
-    /* ==========================================
-       18. DESCRIPTION VALIDATION
-    ========================================== */
+    // ==========================================
+    // 18. DESCRIPTION VALIDATION
+    // ==========================================
 
     private String normalizeDescription(
             String description
     ) {
 
         if (description == null) {
-
             return null;
         }
 
@@ -1141,31 +1037,21 @@ public class MoneyTransferService {
         }
 
         return normalized.isEmpty()
-
                 ? null
-
                 : normalized;
     }
 
-
-    /* ==========================================
-       19. DUPLICATE REQUEST VALIDATION
-    ========================================== */
+    // ==========================================
+    // 19. DUPLICATE REQUEST VALIDATION
+    // ==========================================
 
     private void validateDuplicateRequest(
-
             MoneyTransfer existing,
-
             Long senderAccountId,
-
             Long receiverAccountId,
-
             BigDecimal amount,
-
             TransferType transferType,
-
             String description
-
     ) {
 
         if (!Objects.equals(
@@ -1190,7 +1076,9 @@ public class MoneyTransferService {
                 )
 
                 || existing.getTransferStatus()
-                        != MoneyTransfer.TransferStatus.COMPLETED) {
+                        != MoneyTransfer.TransferStatus.COMPLETED
+
+                || !CURRENCY.equals(existing.getCurrency())) {
 
             throw new IllegalArgumentException(
                     "Idempotency key already used for a different transfer."
@@ -1198,23 +1086,16 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       20. FINANCIAL CONSISTENCY VALIDATION
-    ========================================== */
+    // ==========================================
+    // 20. FINANCIAL CONSISTENCY VALIDATION
+    // ==========================================
 
     private void validateFinancialConsistency(
-
             BigDecimal senderPreviousBalance,
-
             BigDecimal receiverPreviousBalance,
-
             BigDecimal senderUpdatedBalance,
-
             BigDecimal receiverUpdatedBalance,
-
             BigDecimal amount
-
     ) {
 
         BigDecimal totalBefore =
@@ -1230,21 +1111,15 @@ public class MoneyTransferService {
         boolean validSenderDebit =
                 senderPreviousBalance
                         .subtract(amount)
-                        .compareTo(
-                                senderUpdatedBalance
-                        ) == 0;
+                        .compareTo(senderUpdatedBalance) == 0;
 
         boolean validReceiverCredit =
                 receiverPreviousBalance
                         .add(amount)
-                        .compareTo(
-                                receiverUpdatedBalance
-                        ) == 0;
+                        .compareTo(receiverUpdatedBalance) == 0;
 
         boolean validTotalBalance =
-                totalBefore.compareTo(
-                        totalAfter
-                ) == 0;
+                totalBefore.compareTo(totalAfter) == 0;
 
         if (!validSenderDebit
                 || !validReceiverCredit
@@ -1256,16 +1131,13 @@ public class MoneyTransferService {
         }
     }
 
-
-    /* ==========================================
-       21. UNIQUE TRANSFER REFERENCE
-    ========================================== */
+    // ==========================================
+    // 21. UNIQUE TRANSFER REFERENCE
+    // ==========================================
 
     private String generateTransferReference() {
 
-        for (int attempt = 0;
-                attempt < 10;
-                attempt++) {
+        for (int attempt = 0; attempt < 10; attempt++) {
 
             String reference =
                     "NEXA-TRF-"
@@ -1287,16 +1159,13 @@ public class MoneyTransferService {
         );
     }
 
-
-    /* ==========================================
-       22. UNIQUE TRANSACTION REFERENCE
-    ========================================== */
+    // ==========================================
+    // 22. UNIQUE TRANSACTION REFERENCE
+    // ==========================================
 
     private String generateTransactionReference() {
 
-        for (int attempt = 0;
-                attempt < 10;
-                attempt++) {
+        for (int attempt = 0; attempt < 10; attempt++) {
 
             String reference =
                     "NEXA-"
@@ -1318,104 +1187,61 @@ public class MoneyTransferService {
         );
     }
 
-
-    /* ==========================================
-       23. TRANSFER RESPONSE BUILDER
-    ========================================== */
+    // ==========================================
+    // 23. TRANSFER RESPONSE BUILDER
+    // ==========================================
 
     private TransferResponse buildTransferResponse(
-
             MoneyTransfer transfer,
-
             BankAccount sender,
-
             BankAccount receiver,
-
             boolean duplicateRequest
-
     ) {
 
         return new TransferResponse(
-
                 transfer.getId(),
-
                 transfer.getTransferReference(),
-
                 sender.getId(),
-
                 sender.getMaskedAccountNumber(),
-
                 sender.getAccountType().name(),
-
                 receiver.getMaskedAccountNumber(),
-
                 receiver.getAccountType().name(),
-
                 transfer.getAmount(),
-
                 transfer.getCurrency(),
-
                 transfer.getTransferType().name(),
-
                 transfer.getTransferStatus().name(),
-
                 transfer.getSenderTransactionId(),
-
                 transfer.getDescription(),
-
                 transfer.getCreatedAt(),
-
                 duplicateRequest
         );
     }
 
-
-    /* ==========================================
-       24. TRANSFER RESPONSE DTO
-
-       Receiver balance and personal information
-       must never be exposed.
-    ========================================== */
+    // ==========================================
+    // 24. TRANSFER RESPONSE DTO
+    // ==========================================
 
     public record TransferResponse(
-
             Long transferId,
-
             String transferReference,
-
             Long senderAccountId,
-
             String senderMaskedAccountNumber,
-
             String senderAccountType,
-
             String receiverMaskedAccountNumber,
-
             String receiverAccountType,
-
             BigDecimal amount,
-
             String currency,
-
             String transferType,
-
             String transferStatus,
-
             Long senderTransactionId,
-
             String description,
-
             LocalDateTime createdAt,
-
             boolean duplicateRequest
-
     ) {
     }
 
-
-    /* ==========================================
-       END OF MONEY TRANSFER SERVICE
-       NEXA BANK
-    ========================================== */
+    // ==========================================
+    // END OF NEXA BANK MONEY TRANSFER SERVICE
+    // ==========================================
 
 }
