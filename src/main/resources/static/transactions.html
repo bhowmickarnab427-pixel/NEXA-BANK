@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Transaction History | NEXA BANK</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet"
+          href="/css/transactions.css">
+
+    <script src="/js/transactions.js" defer></script>
+
+</head>
+
+<body>
+
+<!-- ==========================================
+     PAGE LOADER
+=========================================== -->
+
+<div id="pageLoader" class="page-loader" role="status">
+
+    <div class="loader-spinner"></div>
+
+    <h2>NEXA BANK</h2>
+
+    <p id="loaderMessage">
+        Loading your transaction history...
+    </p>
+
+    <button id="retryLoadBtn"
+            type="button"
+            class="secondary-button"
+            hidden>
+
+        Try Again
+
+    </button>
+
+</div>
+
+
+<!-- ==========================================
+     MAIN BANKING APPLICATION
+=========================================== -->
+
+<div id="transactionsApp"
+     class="banking-app"
+     hidden>
+
+
+    <!-- ======================================
+         SIDEBAR
+    ======================================= -->
+
+    <aside id="sidebar" class="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+
+                <i class="fa-solid fa-building-columns"></i>
+
+            </div>
+
+            <div>
+
+                <h2>NEXA BANK</h2>
+
+                <span>Digital Banking</span>
+
+            </div>
+
+        </div>
+
+
+        <div class="sidebar-profile">
+
+            <div id="profileAvatar"
+                 class="profile-avatar">
+
+                U
+
+            </div>
+
+            <div class="profile-info">
+
+                <strong id="profileName">Customer</strong>
+
+                <span id="profileRole">Personal Banking</span>
+
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-nav"
+             aria-label="Banking navigation">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="/dashboard.html" class="nav-link">
+
+                <i class="fa-solid fa-chart-pie"></i>
+
+                <span>Dashboard</span>
+
+            </a>
+
+            <a href="/accounts.html" class="nav-link">
+
+                <i class="fa-solid fa-wallet"></i>
+
+                <span>My Accounts</span>
+
+            </a>
+
+            <a href="/transactions.html"
+               class="nav-link active"
+               aria-current="page">
+
+                <i class="fa-solid fa-clock-rotate-left"></i>
+
+                <span>Transactions</span>
+
+            </a>
+
+            <p class="nav-heading">BANKING SERVICES</p>
+
+            <a href="/deposit.html" class="nav-link">
+
+                <i class="fa-solid fa-arrow-down"></i>
+
+                <span>Deposit Money</span>
+
+            </a>
+
+            <a href="/withdraw.html" class="nav-link">
+
+                <i class="fa-solid fa-arrow-up"></i>
+
+                <span>Withdraw Money</span>
+
+            </a>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-right-left"></i>
+
+                <span>Money Transfer</span>
+
+            </button>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-credit-card"></i>
+
+                <span>My Cards</span>
+
+            </button>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-chart-line"></i>
+
+                <span>Analytics</span>
+
+            </button>
+
+
+            <p class="nav-heading">CUSTOMER SERVICES</p>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-user"></i>
+
+                <span>My Profile</span>
+
+            </button>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-headset"></i>
+
+                <span>Help &amp; Support</span>
+
+            </button>
+
+            <button class="nav-link"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-gear"></i>
+
+                <span>Settings</span>
+
+            </button>
+
+            <button id="adminNavBtn"
+                    class="nav-link"
+                    type="button"
+                    disabled
+                    hidden>
+
+                <i class="fa-solid fa-user-shield"></i>
+
+                <span>Admin Panel</span>
+
+            </button>
+
+        </nav>
+
+
+        <div class="sidebar-footer">
+
+            <button id="logoutBtn"
+                    class="logout-button"
+                    type="button">
+
+                <i class="fa-solid fa-right-from-bracket"></i>
+
+                <span>Logout</span>
+
+            </button>
+
+            <p>Secure Digital Banking</p>
+
+        </div>
+
+    </aside>
+
+
+    <div id="sidebarOverlay"
+         class="sidebar-overlay"
+         hidden>
+
+    </div>
+
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+
+        <header class="top-header">
+
+            <div class="header-left">
+
+                <button id="menuToggleBtn"
+                        class="icon-button menu-toggle"
+                        type="button"
+                        aria-label="Toggle navigation"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+
+                    <i class="fa-solid fa-bars"></i>
+
+                </button>
+
+                <div>
+
+                    <h1>Transactions</h1>
+
+                    <p>Manage your banking activity</p>
+
+                </div>
+
+            </div>
+
+
+            <div class="header-actions">
+
+                <button id="toggleBalanceBtn"
+                        class="icon-button"
+                        type="button"
+                        aria-label="Hide financial amounts"
+                        aria-pressed="false"
+                        title="Show or hide financial amounts">
+
+                    <i class="fa-solid fa-eye"></i>
+
+                </button>
+
+                <button id="refreshTransactionsBtn"
+                        class="secondary-button"
+                        type="button">
+
+                    <i class="fa-solid fa-rotate"></i>
+
+                    <span>Refresh</span>
+
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- GLOBAL MESSAGE -->
+
+        <div id="pageMessage"
+             class="message"
+             role="status"
+             aria-live="polite"
+             hidden>
+
+        </div>
+
+
+        <!-- ==================================
+             TRANSACTION HERO
+        =================================== -->
+
+        <section class="transactions-hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    SECURE TRANSACTION HISTORY
+
+                </span>
+
+                <h2>Track Every Transaction</h2>
+
+                <p>
+
+                    View your deposits, withdrawals,
+                    account activity and financial statements
+                    in one secure place.
+
+                </p>
+
+                <button id="openStatementBtn"
+                        class="primary-button"
+                        type="button"
+                        disabled>
+
+                    <i class="fa-solid fa-file-invoice"></i>
+
+                    Bank Statement
+
+                </button>
+
+            </div>
+
+            <div class="hero-illustration"
+                 aria-hidden="true">
+
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             FINANCIAL SUMMARY CARDS
+        =================================== -->
+
+        <section class="summary-section"
+                 aria-label="Transaction financial summary">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <h2>Transaction Overview</h2>
+
+                    <p>Summary of your selected transactions</p>
+
+                </div>
+
+                <span id="summaryPeriod"
+                      class="period-label">
+
+                    All Time
+
+                </span>
+
+            </div>
+
+
+            <div class="summary-grid">
+
+
+                <!-- TOTAL DEPOSITS -->
+
+                <article class="summary-card deposit-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Total Deposits</span>
+
+                        <div class="summary-icon positive">
+
+                            <i class="fa-solid fa-arrow-down-left"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalDeposits"
+                        class="financial-amount">
+
+                        —
+
+                    </h3>
+
+                    <p>
+
+                        <span id="depositCount">—</span>
+
+                        deposit transactions
+
+                    </p>
+
+                </article>
+
+
+                <!-- TOTAL WITHDRAWALS -->
+
+                <article class="summary-card withdrawal-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Total Withdrawals</span>
+
+                        <div class="summary-icon negative">
+
+                            <i class="fa-solid fa-arrow-up-right"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalWithdrawals"
+                        class="financial-amount">
+
+                        —
+
+                    </h3>
+
+                    <p>
+
+                        <span id="withdrawalCount">—</span>
+
+                        withdrawal transactions
+
+                    </p>
+
+                </article>
+
+
+                <!-- NET CASH FLOW -->
+
+                <article class="summary-card cashflow-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Net Cash Flow</span>
+
+                        <div class="summary-icon purple">
+
+                            <i class="fa-solid fa-chart-line"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="netCashFlow"
+                        class="financial-amount">
+
+                        —
+
+                    </h3>
+
+                    <p>Deposits minus withdrawals</p>
+
+                </article>
+
+
+                <!-- TOTAL TRANSACTIONS -->
+
+                <article class="summary-card transaction-card">
+
+                    <div class="summary-card-header">
+
+                        <span>Total Transactions</span>
+
+                        <div class="summary-icon blue">
+
+                            <i class="fa-solid fa-right-left"></i>
+
+                        </div>
+
+                    </div>
+
+                    <h3 id="totalTransactions">—</h3>
+
+                    <p>Matching transaction records</p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             TRANSACTION FILTER SECTION
+        =================================== -->
+
+        <section class="panel filter-panel">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <h2>
+
+                        <i class="fa-solid fa-filter"></i>
+
+                        Search &amp; Filter
+
+                    </h2>
+
+                    <p>
+
+                        Find transactions using your
+                        preferred filters.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <form id="transactionFilterForm">
+
+                <fieldset id="filterFields" disabled>
+
+                    <div class="filter-grid">
+
+
+                        <!-- REFERENCE SEARCH -->
+
+                        <div class="form-group search-group">
+
+                            <label for="referenceSearch">
+
+                                Transaction Reference
+
+                            </label>
+
+                            <div class="search-input">
+
+                                <i class="fa-solid fa-magnifying-glass"></i>
+
+                                <input id="referenceSearch"
+                                       name="reference"
+                                       type="search"
+                                       maxlength="37"
+                                       autocomplete="off"
+                                       spellcheck="false"
+                                       placeholder="Enter full NEXA reference ID">
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ACCOUNT FILTER -->
+
+                        <div class="form-group">
+
+                            <label for="accountFilter">
+
+                                Account
+
+                            </label>
+
+                            <select id="accountFilter"
+                                    name="accountId">
+
+                                <option value="">
+
+                                    All Accounts
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- TRANSACTION TYPE -->
+
+                        <div class="form-group">
+
+                            <label for="typeFilter">
+
+                                Transaction Type
+
+                            </label>
+
+                            <select id="typeFilter"
+                                    name="type">
+
+                                <option value="">
+
+                                    All Transactions
+
+                                </option>
+
+                                <option value="DEPOSIT">
+
+                                    Deposit
+
+                                </option>
+
+                                <option value="WITHDRAWAL">
+
+                                    Withdrawal
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- DATE PRESET -->
+
+                        <div class="form-group">
+
+                            <label for="datePreset">
+
+                                Date Range
+
+                            </label>
+
+                            <select id="datePreset">
+
+                                <option value="all">
+
+                                    All Time
+
+                                </option>
+
+                                <option value="today">
+
+                                    Today
+
+                                </option>
+
+                                <option value="7d">
+
+                                    Last 7 Days
+
+                                </option>
+
+                                <option value="30d">
+
+                                    Last 30 Days
+
+                                </option>
+
+                                <option value="90d">
+
+                                    Last 90 Days
+
+                                </option>
+
+                                <option value="custom">
+
+                                    Custom Date Range
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CUSTOM DATE RANGE -->
+
+                    <div id="customDateFields"
+                         class="custom-date-grid"
+                         hidden>
+
+                        <div class="form-group">
+
+                            <label for="startDate">
+
+                                From Date
+
+                            </label>
+
+                            <input id="startDate"
+                                   type="date"
+                                   disabled>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label for="endDate">
+
+                                To Date
+
+                            </label>
+
+                            <input id="endDate"
+                                   type="date"
+                                   disabled>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- FILTER BUTTONS -->
+
+                    <div class="filter-actions">
+
+                        <button id="applyFiltersBtn"
+                                class="primary-button"
+                                type="submit">
+
+                            <i class="fa-solid fa-magnifying-glass"></i>
+
+                            Apply Filters
+
+                        </button>
+
+                        <button id="resetFiltersBtn"
+                                class="secondary-button"
+                                type="button">
+
+                            <i class="fa-solid fa-rotate-left"></i>
+
+                            Reset Filters
+
+                        </button>
+
+                    </div>
+
+                </fieldset>
+
+            </form>
+
+            <div id="filterMessage"
+                 class="message"
+                 role="status"
+                 hidden>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             TRANSACTION HISTORY TABLE
+        =================================== -->
+
+        <section class="panel history-panel">
+
+            <div class="section-heading history-heading">
+
+                <div>
+
+                    <h2>Transaction History</h2>
+
+                    <p id="transactionResultCount"
+                       aria-live="polite">
+
+                        Loading transaction records...
+
+                    </p>
+
+                </div>
+
+                <div class="page-size-control">
+
+                    <label for="pageSize">
+
+                        Show
+
+                    </label>
+
+                    <select id="pageSize" disabled>
+
+                        <option value="10">10</option>
+
+                        <option value="20" selected>20</option>
+
+                        <option value="50">50</option>
+
+                        <option value="100">100</option>
+
+                    </select>
+
+                    <span>entries</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- ACTIVE FILTER LABELS -->
+
+            <div id="activeFilters"
+                 class="active-filters"
+                 hidden>
+
+            </div>
+
+
+            <!-- TABLE LOADING -->
+
+            <div id="historyLoading"
+                 class="history-loading"
+                 role="status"
+                 hidden>
+
+                <div class="loader-spinner"></div>
+
+                <p>Loading transactions...</p>
+
+            </div>
+
+
+            <!-- TRANSACTION TABLE -->
+
+            <div id="transactionTableWrapper"
+                 class="table-wrapper"
+                 aria-busy="false">
+
+                <table class="transaction-table">
+
+                    <caption class="sr-only">
+
+                        Your transaction history
+
+                    </caption>
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Transaction</th>
+
+                            <th scope="col">Account</th>
+
+                            <th scope="col">Reference ID</th>
+
+                            <th scope="col">Date &amp; Time</th>
+
+                            <th scope="col">Amount</th>
+
+                            <th scope="col">Status</th>
+
+                            <th scope="col">Action</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="transactionsBody">
+
+                        <tr>
+
+                            <td colspan="7"
+                                class="table-placeholder">
+
+                                Loading transaction history...
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- EMPTY STATE -->
+
+            <div id="emptyState"
+                 class="empty-state"
+                 hidden>
+
+                <div class="empty-icon">
+
+                    <i class="fa-solid fa-receipt"></i>
+
+                </div>
+
+                <h3>No Transactions Found</h3>
+
+                <p>
+
+                    No transaction records match
+                    your selected filters.
+
+                </p>
+
+                <button id="clearEmptyFiltersBtn"
+                        class="secondary-button"
+                        type="button">
+
+                    Clear Filters
+
+                </button>
+
+            </div>
+
+
+            <!-- PAGINATION -->
+
+            <div id="pagination"
+                 class="pagination"
+                 hidden>
+
+                <p id="paginationInfo">
+
+                    Page 1 of 1
+
+                </p>
+
+                <div class="pagination-buttons">
+
+                    <button id="firstPageBtn"
+                            class="pagination-button"
+                            type="button"
+                            aria-label="First page"
+                            disabled>
+
+                        <i class="fa-solid fa-angles-left"></i>
+
+                    </button>
+
+                    <button id="previousPageBtn"
+                            class="pagination-button"
+                            type="button"
+                            aria-label="Previous page"
+                            disabled>
+
+                        <i class="fa-solid fa-angle-left"></i>
+
+                    </button>
+
+                    <span id="currentPageNumber"
+                          class="current-page"
+                          aria-live="polite">
+
+                        1
+
+                    </span>
+
+                    <button id="nextPageBtn"
+                            class="pagination-button"
+                            type="button"
+                            aria-label="Next page"
+                            disabled>
+
+                        <i class="fa-solid fa-angle-right"></i>
+
+                    </button>
+
+                    <button id="lastPageBtn"
+                            class="pagination-button"
+                            type="button"
+                            aria-label="Last page"
+                            disabled>
+
+                        <i class="fa-solid fa-angles-right"></i>
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             BANK STATEMENT SECTION
+        =================================== -->
+
+        <section class="panel statement-panel">
+
+            <div class="section-heading">
+
+                <div>
+
+                    <h2>
+
+                        <i class="fa-solid fa-file-invoice"></i>
+
+                        Bank Statement
+
+                    </h2>
+
+                    <p>
+
+                        Generate your account-wise
+                        financial statement.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="statement-feature-grid">
+
+
+                <!-- VIEW STATEMENT -->
+
+                <article class="statement-feature">
+
+                    <div class="feature-icon purple">
+
+                        <i class="fa-solid fa-file-lines"></i>
+
+                    </div>
+
+                    <h3>View Statement</h3>
+
+                    <p>
+
+                        View your opening balance,
+                        credits, debits and closing balance.
+
+                    </p>
+
+                    <button id="viewStatementBtn"
+                            class="secondary-button"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-eye"></i>
+
+                        View Statement
+
+                    </button>
+
+                </article>
+
+
+                <!-- DOWNLOAD STATEMENT -->
+
+                <article class="statement-feature">
+
+                    <div class="feature-icon blue">
+
+                        <i class="fa-solid fa-file-pdf"></i>
+
+                    </div>
+
+                    <h3>Download PDF</h3>
+
+                    <p>
+
+                        Download a PDF statement
+                        for your personal records.
+
+                    </p>
+
+                    <button id="downloadStatementBtn"
+                            class="primary-button"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-download"></i>
+
+                        Download PDF
+
+                    </button>
+
+                </article>
+
+
+                <!-- EMAIL STATEMENT -->
+
+                <article class="statement-feature">
+
+                    <div class="feature-icon positive">
+
+                        <i class="fa-solid fa-envelope"></i>
+
+                    </div>
+
+                    <h3>Email Statement</h3>
+
+                    <p>
+
+                        Receive a password-protected PDF
+                        at your registered email address.
+
+                    </p>
+
+                    <button id="emailStatementBtn"
+                            class="secondary-button email-button"
+                            type="button"
+                            disabled>
+
+                        <i class="fa-solid fa-paper-plane"></i>
+
+                        Send to Gmail
+
+                    </button>
+
+                </article>
+
+            </div>
+
+
+            <div class="security-notice">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>
+
+                    <strong>Statement Security</strong>
+
+                    <p>
+
+                        Statements are restricted to your own
+                        accounts. Additional verification
+                        will be required before sending a
+                        statement by email.
+
+                    </p>
+
+                    <p>
+
+                        Statement services are currently
+                        under development.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="main-footer">
+
+            <p>
+
+                &copy; 2026 NEXA BANK.
+                Educational Banking Simulation.
+
+            </p>
+
+            <p>
+
+                No real money or banking services
+                are involved.
+
+            </p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ==========================================
+     TRANSACTION DETAILS DIALOG
+=========================================== -->
+
+<dialog id="transactionDetailsDialog"
+        class="modal transaction-details-modal"
+        aria-labelledby="transactionDetailsTitle">
+
+    <div class="modal-header">
+
+        <div>
+
+            <h2 id="transactionDetailsTitle">
+
+                Transaction Details
+
+            </h2>
+
+            <p>Complete transaction information</p>
+
+        </div>
+
+        <button id="closeDetailsBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close transaction details">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+
+    <div id="detailsLoading"
+         class="details-loading"
+         role="status"
+         hidden>
+
+        <div class="loader-spinner"></div>
+
+        <p>Loading transaction details...</p>
+
+    </div>
+
+
+    <div id="detailsMessage"
+         class="message"
+         role="status"
+         hidden>
+
+    </div>
+
+
+    <div id="transactionDetailsContent" hidden>
+
+        <div class="receipt-hero">
+
+            <div id="detailTransactionIcon"
+                 class="receipt-icon">
+
+                <i class="fa-solid fa-receipt"></i>
+
+            </div>
+
+            <p id="detailTransactionType">—</p>
+
+            <h2 id="detailAmount"
+                class="financial-amount">
+
+                —
+
+            </h2>
+
+            <span id="detailStatus"
+                  class="status-badge">
+
+                —
+
+            </span>
+
+        </div>
+
+
+        <div class="receipt-details">
+
+            <div class="receipt-row">
+
+                <span>Transaction Reference</span>
+
+                <strong id="detailReference">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Account Type</span>
+
+                <strong id="detailAccountType">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Account Number</span>
+
+                <strong id="detailAccountNumber">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Previous Balance</span>
+
+                <strong id="detailPreviousBalance"
+                        class="financial-amount">
+
+                    —
+
+                </strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Updated Balance</span>
+
+                <strong id="detailUpdatedBalance"
+                        class="financial-amount">
+
+                    —
+
+                </strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Date &amp; Time</span>
+
+                <strong id="detailDate">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Description</span>
+
+                <strong id="detailDescription">—</strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button id="copyReferenceBtn"
+                    class="secondary-button"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-copy"></i>
+
+                Copy Reference
+
+            </button>
+
+            <button id="doneDetailsBtn"
+                    class="primary-button"
+                    type="button">
+
+                Done
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     BANK STATEMENT REQUEST DIALOG
+=========================================== -->
+
+<dialog id="statementDialog"
+        class="modal statement-modal"
+        aria-labelledby="statementDialogTitle">
+
+    <div class="modal-header">
+
+        <div>
+
+            <h2 id="statementDialogTitle">
+
+                Generate Bank Statement
+
+            </h2>
+
+            <p>Select your account and statement period.</p>
+
+        </div>
+
+        <button id="closeStatementBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close statement dialog">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+
+    <form id="statementForm">
+
+        <fieldset id="statementFields" disabled>
+
+            <div class="form-group">
+
+                <label for="statementAccount">
+
+                    Select Account
+
+                </label>
+
+                <select id="statementAccount" required>
+
+                    <option value="">
+
+                        Choose Account
+
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="statementPeriod">
+
+                    Statement Period
+
+                </label>
+
+                <select id="statementPeriod" required>
+
+                    <option value="7d">
+
+                        Last 7 Days
+
+                    </option>
+
+                    <option value="30d" selected>
+
+                        Last 30 Days
+
+                    </option>
+
+                    <option value="90d">
+
+                        Last 90 Days
+
+                    </option>
+
+                    <option value="365d">
+
+                        Last 365 Days
+
+                    </option>
+
+                    <option value="custom">
+
+                        Custom Date Range
+
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div id="statementCustomDates"
+                 class="custom-date-grid"
+                 hidden>
+
+                <div class="form-group">
+
+                    <label for="statementStartDate">
+
+                        From Date
+
+                    </label>
+
+                    <input id="statementStartDate"
+                           type="date"
+                           disabled>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="statementEndDate">
+
+                        To Date
+
+                    </label>
+
+                    <input id="statementEndDate"
+                           type="date"
+                           disabled>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="statementAction">
+
+                    Statement Delivery Method
+
+                </label>
+
+                <select id="statementAction" required>
+
+                    <option value="view">
+
+                        View Statement
+
+                    </option>
+
+                    <option value="download">
+
+                        Download PDF
+
+                    </option>
+
+                    <option value="email">
+
+                        Send to Registered Email
+
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div id="statementEmailNotice"
+                 class="security-notice"
+                 hidden>
+
+                <i class="fa-solid fa-lock"></i>
+
+                <div>
+
+                    <strong>Verified Email Required</strong>
+
+                    <p>
+
+                        Your statement will only be sent
+                        to your registered and verified
+                        email address.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="security-notice">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <p>
+
+                    Maximum statement period:
+                    366 days.
+
+                    Maximum transactions:
+                    5,000 per statement.
+
+                </p>
+
+            </div>
+
+        </fieldset>
+
+
+        <div id="statementMessage"
+             class="message"
+             role="status"
+             hidden>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button id="cancelStatementBtn"
+                    class="secondary-button"
+                    type="button">
+
+                Cancel
+
+            </button>
+
+            <button id="generateStatementBtn"
+                    class="primary-button"
+                    type="submit"
+                    disabled>
+
+                <i class="fa-solid fa-file-invoice"></i>
+
+                Generate Statement
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+
+<!-- ==========================================
+     STATEMENT PREVIEW DIALOG
+=========================================== -->
+
+<dialog id="statementPreviewDialog"
+        class="modal statement-preview-modal"
+        aria-labelledby="statementPreviewTitle">
+
+    <div class="modal-header">
+
+        <h2 id="statementPreviewTitle">
+
+            Account Statement
+
+        </h2>
+
+        <button id="closeStatementPreviewBtn"
+                class="icon-button"
+                type="button"
+                aria-label="Close statement preview">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+
+    <div id="statementPreviewMessage"
+         class="message"
+         role="status"
+         hidden>
+
+    </div>
+
+
+    <div id="statementPreviewContent" hidden>
+
+        <div class="statement-brand">
+
+            <i class="fa-solid fa-building-columns"></i>
+
+            <h2>NEXA BANK</h2>
+
+            <p>Account Statement</p>
+
+        </div>
+
+
+        <div class="receipt-details">
+
+            <div class="receipt-row">
+
+                <span>Statement Reference</span>
+
+                <strong id="previewStatementReference">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Customer Name</span>
+
+                <strong id="previewCustomerName">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Account Number</span>
+
+                <strong id="previewAccountNumber">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Account Type</span>
+
+                <strong id="previewAccountType">—</strong>
+
+            </div>
+
+            <div class="receipt-row">
+
+                <span>Statement Period</span>
+
+                <strong id="previewStatementPeriod">—</strong>
+
+            </div>
+
+        </div>
+
+
+        <div class="statement-summary-grid">
+
+            <article>
+
+                <span>Opening Balance</span>
+
+                <strong id="previewOpeningBalance"
+                        class="financial-amount">
+
+                    —
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Total Credits</span>
+
+                <strong id="previewTotalCredits"
+                        class="financial-amount amount-positive">
+
+                    —
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Total Debits</span>
+
+                <strong id="previewTotalDebits"
+                        class="financial-amount amount-negative">
+
+                    —
+
+                </strong>
+
+            </article>
+
+            <article>
+
+                <span>Closing Balance</span>
+
+                <strong id="previewClosingBalance"
+                        class="financial-amount">
+
+                    —
+
+                </strong>
+
+            </article>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+            <table class="statement-table">
+
+                <caption class="sr-only">
+
+                    Account statement transaction records
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Date</th>
+
+                        <th scope="col">Description</th>
+
+                        <th scope="col">Reference</th>
+
+                        <th scope="col">Credit</th>
+
+                        <th scope="col">Debit</th>
+
+                        <th scope="col">Balance</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="statementPreviewBody"></tbody>
+
+            </table>
+
+        </div>
+
+
+        <p id="previewGeneratedAt"
+           class="statement-generated-date">
+
+        </p>
+
+        <p class="statement-disclaimer">
+
+            Computer-generated statement.
+            Educational banking simulation.
+            Not an official bank statement.
+
+        </p>
+
+
+        <div class="modal-actions">
+
+            <button id="previewDownloadBtn"
+                    class="primary-button"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-download"></i>
+
+                Download PDF
+
+            </button>
+
+            <button id="previewEmailBtn"
+                    class="secondary-button"
+                    type="button"
+                    disabled>
+
+                <i class="fa-solid fa-envelope"></i>
+
+                Send to Gmail
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     LOGOUT CONFIRMATION DIALOG
+=========================================== -->
+
+<dialog id="logoutDialog"
+        class="modal logout-modal"
+        aria-labelledby="logoutTitle">
+
+    <div class="modal-header">
+
+        <h2 id="logoutTitle">Confirm Logout</h2>
+
+    </div>
+
+    <p>
+
+        Are you sure you want to securely
+        log out of NEXA BANK?
+
+    </p>
+
+    <div id="logoutMessage"
+         class="message"
+         role="status"
+         hidden>
+
+    </div>
+
+    <div class="modal-actions">
+
+        <button id="cancelLogoutBtn"
+                class="secondary-button"
+                type="button">
+
+            Cancel
+
+        </button>
+
+        <button id="confirmLogoutBtn"
+                class="danger-button"
+                type="button">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+            Logout
+
+        </button>
+
+    </div>
+
+</dialog>
+
+
+<!-- ==========================================
+     SESSION EXPIRED DIALOG
+=========================================== -->
+
+<dialog id="sessionExpiredDialog"
+        class="modal session-modal"
+        aria-labelledby="sessionExpiredTitle">
+
+    <div class="session-icon">
+
+        <i class="fa-solid fa-shield-halved"></i>
+
+    </div>
+
+    <h2 id="sessionExpiredTitle">
+
+        Session Expired
+
+    </h2>
+
+    <p>
+
+        Your banking session has expired.
+        Please log in again to continue securely.
+
+    </p>
+
+    <a href="/login.html"
+       class="primary-button">
+
+        Login Again
+
+    </a>
+
+</dialog>
+
+
+<!-- ==========================================
+     TOAST NOTIFICATIONS
+=========================================== -->
+
+<div id="toastContainer"
+     class="toast-container"
+     role="status"
+     aria-live="polite"
+     aria-atomic="false">
+
+</div>
+
+</body>
+
+</html>
