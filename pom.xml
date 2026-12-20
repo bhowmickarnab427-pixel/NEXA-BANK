@@ -22,9 +22,15 @@
     <description>Advanced Online Banking Simulation System</description>
 
     <properties>
+
         <java.version>21</java.version>
+
         <twilio.version>10.6.4</twilio.version>
+
+        <pdfbox.version>3.0.6</pdfbox.version>
+
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
     </properties>
 
     <dependencies>
@@ -54,7 +60,7 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- Email Verification -->
+        <!-- Email Verification and Statement Delivery -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
@@ -71,6 +77,13 @@
             <groupId>com.twilio.sdk</groupId>
             <artifactId>twilio</artifactId>
             <version>${twilio.version}</version>
+        </dependency>
+
+        <!-- Apache PDFBox - Bank Statement Generation -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- Development Tools -->
@@ -98,17 +111,25 @@
     </dependencies>
 
     <build>
+
         <plugins>
 
             <plugin>
+
                 <groupId>org.springframework.boot</groupId>
+
                 <artifactId>spring-boot-maven-plugin</artifactId>
+
                 <configuration>
+
                     <mainClass>com.nexabank.NexaBankApplication</mainClass>
+
                 </configuration>
+
             </plugin>
 
         </plugins>
+
     </build>
 
 </project>
