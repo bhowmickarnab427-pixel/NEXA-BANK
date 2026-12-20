@@ -1,94 +1,67 @@
-
 "use strict";
 
-/* =========================================
+/* ==========================================
    NEXA BANK - ACCOUNT MANAGEMENT SYSTEM
-   ========================================= */
+   Version 4.0
+   Account-wise Deposit & Withdrawal
+   ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const API = Object.freeze({
-
         PROFILE: "/api/user/me",
-
         ACCOUNTS: "/api/accounts",
-
         CREATE_ACCOUNT: "/api/accounts/create",
-
-        SUMMARY: "/api/accounts/summary",
-
         CSRF: "/api/auth/csrf",
-
         LOGOUT: "/api/auth/logout"
-
     });
 
     const state = {
-
         user: null,
-
         accounts: [],
-
         accountsLoaded: false,
-
         loading: false,
-
+        refreshing: false,
         creating: false,
-
         loggingOut: false,
-
         sessionEnded: false,
-
         selectedAccount: null,
-
-        detailsRequest: 0
-
+        detailsRequest: 0,
+        generation: 0
     };
 
-
-    // DOM ELEMENTS
+    const activeRequests = new Set();
 
     const $ = id => document.getElementById(id);
 
     const createButtons = [
-
         $("openCreateAccountBtn"),
-
         $("createAccountBtn"),
-
         $("emptyCreateAccountBtn")
-
     ];
 
     const createForm = $("createAccountForm");
-
     const createDialog = $("createAccountDialog");
-
     const detailsDialog = $("accountDetailsDialog");
-
     const logoutDialog = $("logoutDialog");
 
     const accountTypeInputs = Array.from(
-
         createForm.querySelectorAll(
             'input[name="accountType"]'
         )
-
     );
 
-
-    // COMMON HELPERS
+    /* ==========================================
+       1. COMMON HELPERS
+       ========================================== */
 
     function setText(id, value) {
 
         const element = $(id);
 
         if (element) {
-
-            element.textContent = value ?? "--";
-
+            element.textContent = String(value ?? "--");
         }
-
     }
 
     function setHidden(id, hidden) {
@@ -96,11 +69,17 @@ document.addEventListener("DOMContentLoaded", () => {
         const element = $(id);
 
         if (element) {
-
             element.hidden = hidden;
-
         }
+    }
 
+    function setDisabled(id, disabled) {
+
+        const element = $(id);
+
+        if (element) {
+            element.disabled = disabled;
+        }
     }
 
     function showMessage(id, message, type = "info") {
@@ -114,7 +93,6 @@ document.addEventListener("DOMContentLoaded", () => {
         element.textContent = message;
 
         element.hidden = false;
-
     }
 
     function clearMessage(id) {
@@ -126,41 +104,73 @@ document.addEventListener("DOMContentLoaded", () => {
         element.textContent = "";
 
         element.hidden = true;
+    }
 
+    /* ==========================================
+       2. MONEY VALIDATION
+       ========================================== */
+
+    function toPaise(amount) {
+
+        if (
+            typeof amount !== "number" &&
+            typeof amount !== "string"
+        ) {
+            return null;
+        }
+
+        if (
+            typeof amount === "number" &&
+            (
+                !Number.isFinite(amount) ||
+                amount < 0 ||
+                amount >= 2 ** 46
+            )
+        ) {
+            return null;
+        }
+
+        const text = String(amount).trim();
+
+        if (!/^\d{1,17}(\.\d{1,2})?$/.test(text)) {
+            return null;
+        }
+
+        const parts = text.split(".");
+
+        const whole = BigInt(parts[0]);
+
+        const fraction = BigInt(
+            (parts[1] || "").padEnd(2, "0")
+        );
+
+        return whole * 100n + fraction;
+    }
+
+    function formatPaise(paise) {
+
+        if (
+            typeof paise !== "bigint" ||
+            paise < 0n
+        ) {
+            return "--";
+        }
+
+        const rupees = paise / 100n;
+
+        const fraction = String(
+            paise % 100n
+        ).padStart(2, "0");
+
+        return "₹" +
+            new Intl.NumberFormat("en-IN").format(rupees) +
+            "." +
+            fraction;
     }
 
     function formatMoney(amount) {
 
-        if (
-            amount === null ||
-            amount === undefined ||
-            amount === ""
-        ) {
-
-            return "--";
-
-        }
-
-        const value = Number(amount);
-
-        if (!Number.isFinite(value)) {
-
-            return "--";
-
-        }
-
-        return new Intl.NumberFormat("en-IN", {
-
-            style: "currency",
-
-            currency: "INR",
-
-            minimumFractionDigits: 2,
-
-            maximumFractionDigits: 2
-
-        }).format(value);
-
+        return formatPaise(toPaise(amount));
     }
 
     function formatDate(value) {
@@ -170,43 +180,39 @@ document.addEventListener("DOMContentLoaded", () => {
         const date = new Date(value);
 
         if (Number.isNaN(date.getTime())) {
-
             return "--";
-
         }
 
         return new Intl.DateTimeFormat("en-IN", {
-
             dateStyle: "medium",
-
             timeStyle: "short"
-
         }).format(date);
-
     }
 
     function formatAccountType(type) {
 
         if (type === "SAVINGS") {
-
             return "Savings Account";
-
         }
 
         if (type === "CURRENT") {
-
             return "Current Account";
-
         }
 
         return "Unknown Account";
-
     }
 
-
-    // TOAST NOTIFICATIONS
+    /* ==========================================
+       3. TOAST NOTIFICATIONS
+       ========================================== */
 
     function showToast(message, type = "success") {
+
+        if (state.sessionEnded) return;
+
+        const container = $("toastContainer");
+
+        if (!container) return;
 
         const toast = document.createElement("div");
 
@@ -214,18 +220,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         toast.textContent = message;
 
-        $("toastContainer").appendChild(toast);
+        while (container.children.length >= 4) {
+            container.firstElementChild.remove();
+        }
+
+        container.appendChild(toast);
 
         window.setTimeout(() => {
-
             toast.remove();
-
         }, 5000);
-
     }
 
-
-    // API ERROR CLASS
+    /* ==========================================
+       4. API ERROR CLASS
+       ========================================== */
 
     class ApiError extends Error {
 
@@ -234,32 +242,29 @@ document.addEventListener("DOMContentLoaded", () => {
             super(message);
 
             this.name = "ApiError";
-
             this.status = status;
-
             this.code = code;
-
         }
-
     }
 
-
-    // SECURE API REQUEST
+    /* ==========================================
+       5. SECURE API REQUEST
+       ========================================== */
 
     async function apiRequest(url, options = {}) {
 
         if (state.sessionEnded) {
-
             throw new ApiError("Session ended.", 401);
-
         }
+
+        const generation = state.generation;
 
         const controller = new AbortController();
 
+        activeRequests.add(controller);
+
         const timeout = window.setTimeout(() => {
-
             controller.abort();
-
         }, 20000);
 
         try {
@@ -269,22 +274,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 ...options,
 
                 credentials: "same-origin",
-
                 cache: "no-store",
-
                 redirect: "error",
+                referrerPolicy: "no-referrer",
 
                 signal: controller.signal,
 
                 headers: {
-
-                    "Accept": "application/json",
-
+                    Accept: "application/json",
                     ...(options.headers || {})
-
                 }
-
             });
+
+            if (
+                state.sessionEnded ||
+                generation !== state.generation
+            ) {
+                throw new ApiError("Request cancelled.");
+            }
 
             if (response.status === 401) {
 
@@ -294,7 +301,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Your session has expired.",
                     401
                 );
-
             }
 
             const contentType =
@@ -305,7 +311,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if (contentType.includes("application/json")) {
 
                 data = await response.json();
+            }
 
+            if (
+                state.sessionEnded ||
+                generation !== state.generation
+            ) {
+                throw new ApiError("Request cancelled.");
             }
 
             if (!response.ok) {
@@ -314,32 +326,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     400: "Invalid request.",
 
-                    403: "Access denied. Please refresh or login again.",
+                    403: "Access denied. Please login again.",
 
                     404: "Account not found.",
 
-                    409: "Account creation conflict.",
+                    409: "Account operation conflict.",
 
                     429: "Too many requests. Please wait.",
 
                     500: "An internal server error occurred.",
 
-                    503: "Banking service is temporarily unavailable."
-
+                    503: "Banking service temporarily unavailable."
                 };
 
                 throw new ApiError(
 
-                    data?.message ||
                     fallbackMessages[response.status] ||
                     "Request failed.",
 
                     response.status,
 
                     data?.errorCode || ""
-
                 );
-
             }
 
             if (!data || data.success !== true) {
@@ -348,7 +356,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Invalid server response.",
                     response.status
                 );
-
             }
 
             return data;
@@ -358,15 +365,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (error.name === "AbortError") {
 
                 throw new ApiError(
-                    "Request timed out. Please refresh and check the result."
+                    "Request timed out. Refresh and check the result."
                 );
-
             }
 
             if (error instanceof ApiError) {
-
                 throw error;
-
             }
 
             throw new ApiError(
@@ -377,12 +381,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             window.clearTimeout(timeout);
 
+            activeRequests.delete(controller);
         }
-
     }
 
-
-    // CSRF TOKEN
+    /* ==========================================
+       6. CSRF PROTECTION
+       ========================================== */
 
     async function getCsrfToken() {
 
@@ -390,7 +395,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (
             typeof data.token !== "string" ||
-            !data.token ||
+            !data.token.trim() ||
             typeof data.headerName !== "string" ||
             data.headerName.toLowerCase() !== "x-csrf-token"
         ) {
@@ -398,36 +403,35 @@ document.addEventListener("DOMContentLoaded", () => {
             throw new ApiError(
                 "Unable to initialize secure request."
             );
-
         }
 
         return {
-
             headerName: data.headerName,
-
             token: data.token
-
         };
-
     }
-
-
-    // SECURE POST REQUEST
 
     async function securePost(url, body) {
 
+        const generation = state.generation;
+
         const csrf = await getCsrfToken();
+
+        if (
+            state.sessionEnded ||
+            generation !== state.generation
+        ) {
+
+            throw new ApiError("Request cancelled.");
+        }
 
         const options = {
 
             method: "POST",
 
             headers: {
-
                 [csrf.headerName]: csrf.token
-
             }
-
         };
 
         if (body !== undefined) {
@@ -436,24 +440,359 @@ document.addEventListener("DOMContentLoaded", () => {
                 "application/json";
 
             options.body = JSON.stringify(body);
-
         }
 
         return apiRequest(url, options);
-
     }
 
+    /* ==========================================
+       7. ACCOUNT VALIDATION
+       ========================================== */
 
-    // SESSION MANAGEMENT
+    function isValidAccount(account) {
+
+        return Boolean(
+
+            account &&
+
+            Number.isSafeInteger(account.id) &&
+
+            account.id > 0 &&
+
+            ["SAVINGS", "CURRENT"].includes(
+                account.accountType
+            ) &&
+
+            ["ACTIVE", "FROZEN", "CLOSED"].includes(
+                account.accountStatus
+            ) &&
+
+            account.currency === "INR" &&
+
+            typeof account.transactionsAllowed === "boolean" &&
+
+            typeof account.maskedAccountNumber === "string" &&
+
+            /^XXXX XXXX \d{4}$/.test(
+                account.maskedAccountNumber
+            ) &&
+
+            toPaise(account.balance) !== null
+        );
+    }
+
+    /* ==========================================
+       8. TRANSACTION ELIGIBILITY
+       ========================================== */
+
+    function canDeposit(account) {
+
+        return Boolean(
+
+            isValidAccount(account) &&
+
+            account.accountStatus === "ACTIVE" &&
+
+            account.transactionsAllowed === true
+        );
+    }
+
+    function canWithdraw(account) {
+
+        return Boolean(
+
+            canDeposit(account) &&
+
+            toPaise(account.balance) > 0n
+        );
+    }
+
+    function getRestrictionMessage(account) {
+
+        if (account.accountStatus === "FROZEN") {
+
+            return "This account is frozen. Transactions are restricted.";
+        }
+
+        if (account.accountStatus === "CLOSED") {
+
+            return "This account is closed. Transactions are unavailable.";
+        }
+
+        if (!canDeposit(account)) {
+
+            return "Transactions are unavailable for this account.";
+        }
+
+        if (!canWithdraw(account)) {
+
+            return "Deposit money before making a withdrawal.";
+        }
+
+        return "";
+    }
+
+    function bankingReady() {
+
+        return Boolean(
+
+            state.user &&
+
+            state.accountsLoaded &&
+
+            !state.loading &&
+
+            !state.refreshing &&
+
+            !state.creating &&
+
+            !state.loggingOut &&
+
+            !state.sessionEnded
+        );
+    }
+
+    /* ==========================================
+       9. ACCOUNT TRANSACTION NAVIGATION
+       ========================================== */
+
+    function navigateToTransaction(accountId, action) {
+
+        if (!bankingReady()) {
+
+            showToast(
+                "Please wait for account verification.",
+                "warning"
+            );
+
+            return;
+        }
+
+        if (!["deposit", "withdraw"].includes(action)) {
+            return;
+        }
+
+        if (
+            !Number.isSafeInteger(accountId) ||
+            accountId <= 0
+        ) {
+
+            showToast(
+                "Invalid account selection.",
+                "error"
+            );
+
+            return;
+        }
+
+        const account = state.accounts.find(
+            item => item.id === accountId
+        );
+
+        if (!account) {
+
+            showToast(
+                "Account not available.",
+                "error"
+            );
+
+            return;
+        }
+
+        const eligible = action === "deposit"
+
+            ? canDeposit(account)
+
+            : canWithdraw(account);
+
+        if (!eligible) {
+
+            showToast(
+
+                getRestrictionMessage(account) ||
+                "Transaction not permitted.",
+
+                "warning"
+            );
+
+            return;
+        }
+
+        if (
+            state.selectedAccount?.id === accountId
+        ) {
+
+            const detailsEligible = action === "deposit"
+
+                ? canDeposit(state.selectedAccount)
+
+                : canWithdraw(state.selectedAccount);
+
+            if (!detailsEligible) {
+
+                showToast(
+                    "Account status has changed. Refresh your accounts.",
+                    "warning"
+                );
+
+                return;
+            }
+        }
+
+        const path = action === "deposit"
+
+            ? "/deposit.html"
+
+            : "/withdraw.html";
+
+        const query = new URLSearchParams({
+
+            accountId: String(accountId)
+        });
+
+        window.location.assign(
+            `${path}?${query.toString()}`
+        );
+    }
+
+    /* ==========================================
+       10. UPDATE TRANSACTION BUTTONS
+       ========================================== */
+
+    function updateTransactionButtons() {
+
+        const ready = bankingReady();
+
+        const cards = $("accountsGrid")
+            .querySelectorAll(".bank-account-card");
+
+        cards.forEach(card => {
+
+            const accountId = Number(
+                card.dataset.accountId
+            );
+
+            const account = state.accounts.find(
+                item => item.id === accountId
+            );
+
+            const depositButton = card.querySelector(
+                '[data-action="deposit"]'
+            );
+
+            const withdrawButton = card.querySelector(
+                '[data-action="withdraw"]'
+            );
+
+            const detailsButton = card.querySelector(
+                '[data-action="details"]'
+            );
+
+            if (depositButton) {
+
+                depositButton.disabled =
+                    !ready || !canDeposit(account);
+            }
+
+            if (withdrawButton) {
+
+                withdrawButton.disabled =
+                    !ready || !canWithdraw(account);
+            }
+
+            if (detailsButton) {
+
+                detailsButton.disabled =
+                    !ready || !account;
+            }
+        });
+
+        const selected = state.selectedAccount;
+
+        const listedAccount = selected
+
+            ? state.accounts.find(
+                item => item.id === selected.id
+            )
+
+            : null;
+
+        setDisabled(
+
+            "detailDepositBtn",
+
+            !ready ||
+            !canDeposit(selected) ||
+            !canDeposit(listedAccount)
+        );
+
+        setDisabled(
+
+            "detailWithdrawBtn",
+
+            !ready ||
+            !canWithdraw(selected) ||
+            !canWithdraw(listedAccount)
+        );
+
+        const depositAvailable =
+
+            ready &&
+            state.accounts.some(canDeposit);
+
+        const withdrawalAvailable =
+
+            ready &&
+            state.accounts.some(canWithdraw);
+
+        const links = [
+
+            ["depositNavLink", depositAvailable],
+
+            ["withdrawNavLink", withdrawalAvailable]
+        ];
+
+        links.forEach(([id, available]) => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            if (available) {
+
+                link.removeAttribute("aria-disabled");
+
+                link.removeAttribute("tabindex");
+
+            } else {
+
+                link.setAttribute(
+                    "aria-disabled",
+                    "true"
+                );
+
+                link.setAttribute("tabindex", "-1");
+            }
+        });
+    }
+
+    /* ==========================================
+       11. SESSION MANAGEMENT
+       ========================================== */
 
     function clearSensitiveData() {
 
+        state.generation++;
+
+        activeRequests.forEach(
+            controller => controller.abort()
+        );
+
+        activeRequests.clear();
+
         state.user = null;
-
         state.accounts = [];
-
         state.accountsLoaded = false;
-
         state.selectedAccount = null;
 
         state.detailsRequest++;
@@ -463,26 +802,29 @@ document.addEventListener("DOMContentLoaded", () => {
         $("toastContainer").replaceChildren();
 
         setText("profileName", "--");
-
         setText("profileRole", "--");
 
         setText("totalBalance", "--");
-
         setText("totalAccounts", "--");
-
         setText("activeAccounts", "--");
-
         setText("frozenAccounts", "--");
 
         setHidden("adminNavigation", true);
 
+        clearMessage("pageMessage");
+        clearMessage("createAccountMessage");
+        clearMessage("logoutMessage");
+
         clearAccountDetails();
 
-        updateCreateButtons();
+        createForm.reset();
 
+        updateCreateButtons();
     }
 
     function endSession() {
+
+        if (state.sessionEnded) return;
 
         state.sessionEnded = true;
 
@@ -491,29 +833,24 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const dialog of [
 
             createDialog,
-
             detailsDialog,
-
             logoutDialog
 
         ]) {
 
             if (dialog.open) {
-
                 dialog.close();
-
             }
-
         }
 
         setHidden("accountsApp", true);
 
         window.location.replace("/login.html");
-
     }
 
-
-    // LOAD USER PROFILE
+    /* ==========================================
+       12. LOAD USER PROFILE
+       ========================================== */
 
     async function loadProfile() {
 
@@ -526,6 +863,10 @@ document.addEventListener("DOMContentLoaded", () => {
             data.authenticated !== true ||
 
             !user ||
+
+            typeof user.fullName !== "string" ||
+
+            !user.fullName.trim() ||
 
             user.emailVerified !== true ||
 
@@ -540,7 +881,6 @@ document.addEventListener("DOMContentLoaded", () => {
             endSession();
 
             return false;
-
         }
 
         state.user = user;
@@ -552,22 +892,25 @@ document.addEventListener("DOMContentLoaded", () => {
             "profileRole",
 
             user.role === "ADMIN"
-                ? "Administrator"
-                : "Customer"
 
+                ? "Administrator"
+
+                : "Customer"
         );
 
         setHidden(
+
             "adminNavigation",
+
             user.role !== "ADMIN"
         );
 
         return true;
-
     }
 
-
-    // ACCOUNT TYPE AVAILABILITY
+    /* ==========================================
+       13. ACCOUNT TYPE AVAILABILITY
+       ========================================== */
 
     function getAvailableAccountTypes() {
 
@@ -580,54 +923,101 @@ document.addEventListener("DOMContentLoaded", () => {
             state.accounts.map(
                 account => account.accountType
             )
-
         );
 
         return ["SAVINGS", "CURRENT"].filter(
 
             type => !existingTypes.has(type)
-
         );
-
     }
 
     function updateCreateButtons() {
 
         const disabled =
 
-            state.sessionEnded ||
-
-            !state.user ||
-
-            !state.accountsLoaded ||
-
-            state.loading ||
-
-            state.creating ||
-
-            state.loggingOut ||
+            !bankingReady() ||
 
             getAvailableAccountTypes().length === 0;
 
         for (const button of createButtons) {
 
             button.disabled = disabled;
-
         }
 
         updateCreateForm();
 
+        updateTransactionButtons();
     }
 
+    /* ==========================================
+       14. ACCOUNT SUMMARY
+       ========================================== */
 
-    // LOAD ACCOUNT DATA
+    function renderAccountSummary() {
+
+        const totalBalance = state.accounts
+
+            .filter(
+                account => account.accountStatus !== "CLOSED"
+            )
+
+            .reduce(
+
+                (sum, account) =>
+                    sum + toPaise(account.balance),
+
+                0n
+            );
+
+        const activeAccounts = state.accounts.filter(
+
+            account => account.accountStatus === "ACTIVE"
+
+        ).length;
+
+        const frozenAccounts = state.accounts.filter(
+
+            account => account.accountStatus === "FROZEN"
+
+        ).length;
+
+        setText(
+            "totalBalance",
+            formatPaise(totalBalance)
+        );
+
+        setText(
+            "totalAccounts",
+            state.accounts.length
+        );
+
+        setText(
+            "activeAccounts",
+            activeAccounts
+        );
+
+        setText(
+            "frozenAccounts",
+            frozenAccounts
+        );
+    }
+
+    /* ==========================================
+       15. LOAD ACCOUNT DATA
+       ========================================== */
 
     async function loadAccounts() {
 
         if (
+
             state.loading ||
+
             state.sessionEnded ||
-            state.loggingOut
+
+            state.loggingOut ||
+
+            !state.user
+
         ) return false;
 
         state.loading = true;
@@ -635,6 +1025,14 @@ document.addEventListener("DOMContentLoaded", () => {
         state.accountsLoaded = false;
 
         state.accounts = [];
+
+        state.detailsRequest++;
+
+        if (detailsDialog.open) {
+            detailsDialog.close();
+        }
+
+        clearAccountDetails();
 
         updateCreateButtons();
 
@@ -646,14 +1044,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         $("accountsGrid").replaceChildren();
 
-        $("refreshBtn").disabled = true;
+        setDisabled("refreshBtn", true);
 
         setText("totalBalance", "--");
-
         setText("totalAccounts", "--");
-
         setText("activeAccounts", "--");
-
         setText("frozenAccounts", "--");
 
         try {
@@ -662,39 +1057,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (state.sessionEnded) return false;
 
-            if (!Array.isArray(data.accounts)) {
+            if (
+
+                !Array.isArray(data.accounts) ||
+
+                data.accounts.length > 2 ||
+
+                !data.accounts.every(isValidAccount)
+
+            ) {
 
                 throw new ApiError(
                     "Invalid account data."
                 );
-
             }
 
-            const validAccounts = data.accounts.every(
-                account =>
-
-                    account &&
-
-                    Number.isSafeInteger(account.id) &&
-
-                    account.id > 0 &&
-
-                    ["SAVINGS", "CURRENT"].includes(
-                        account.accountType
-                    ) &&
-
-                    ["ACTIVE", "FROZEN", "CLOSED"].includes(
-                        account.accountStatus
-                    )
-
+            const ids = new Set(
+                data.accounts.map(account => account.id)
             );
 
-            if (!validAccounts) {
+            const types = new Set(
+                data.accounts.map(account => account.accountType)
+            );
+
+            if (
+
+                ids.size !== data.accounts.length ||
+
+                types.size !== data.accounts.length
+
+            ) {
 
                 throw new ApiError(
-                    "Invalid account data."
+                    "Inconsistent account information."
                 );
-
             }
 
             state.accounts = data.accounts;
@@ -703,71 +1099,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
             renderAccounts();
 
-            setText(
-                "totalAccounts",
-                state.accounts.length
-            );
+            renderAccountSummary();
 
-            setText(
+            if (
 
-                "activeAccounts",
+                state.accounts.length > 0 &&
 
-                state.accounts.filter(
-                    account =>
-                        account.accountStatus === "ACTIVE"
-                ).length
+                !state.accounts.some(canDeposit)
 
-            );
+            ) {
 
-            setText(
+                showMessage(
 
-                "frozenAccounts",
+                    "pageMessage",
 
-                state.accounts.filter(
-                    account =>
-                        account.accountStatus === "FROZEN"
-                ).length
+                    "No eligible active account is available for transactions.",
 
-            );
-
-            try {
-
-                const summary =
-                    await apiRequest(API.SUMMARY);
-
-                if (!state.sessionEnded) {
-
-                    setText(
-
-                        "totalBalance",
-
-                        formatMoney(summary.totalBalance)
-
-                    );
-
-                }
-
-            } catch (error) {
-
-                if (!state.sessionEnded) {
-
-                    showMessage(
-
-                        "pageMessage",
-
-                        "Accounts loaded, but balance summary is unavailable.",
-
-                        "warning"
-
-                    );
-
-                }
-
+                    "warning"
+                );
             }
 
-            return !state.sessionEnded;
+            return true;
 
         } catch (error) {
+
+            state.accounts = [];
+
+            state.accountsLoaded = false;
+
+            $("accountsGrid").replaceChildren();
+
+            setText("totalBalance", "--");
+            setText("totalAccounts", "--");
+            setText("activeAccounts", "--");
+            setText("frozenAccounts", "--");
 
             if (!state.sessionEnded) {
 
@@ -778,9 +1143,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     error.message,
 
                     "error"
-
                 );
-
             }
 
             return false;
@@ -791,19 +1154,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
             setHidden("accountsLoading", true);
 
-            $("refreshBtn").disabled =
+            setDisabled(
+
+                "refreshBtn",
+
                 state.sessionEnded ||
                 state.loggingOut ||
-                state.creating;
+                state.creating ||
+                state.refreshing
+            );
 
             updateCreateButtons();
-
         }
-
     }
 
-
-    // RENDER ACCOUNT CARDS
+    /* ==========================================
+       16. RENDER ACCOUNT CARDS
+       ========================================== */
 
     function renderAccounts() {
 
@@ -812,7 +1179,9 @@ document.addEventListener("DOMContentLoaded", () => {
         grid.replaceChildren();
 
         setHidden(
+
             "emptyState",
+
             state.accounts.length !== 0
         );
 
@@ -820,6 +1189,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const fragment = $("accountCardTemplate")
                 .content.cloneNode(true);
+
+            const card = fragment.querySelector(
+                ".bank-account-card"
+            );
+
+            card.dataset.accountId = String(account.id);
 
             function field(name, value) {
 
@@ -829,39 +1204,50 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (element) {
 
-                    element.textContent = value ?? "--";
-
+                    element.textContent =
+                        String(value ?? "--");
                 }
-
             }
 
             field(
+
                 "accountType",
+
                 formatAccountType(account.accountType)
             );
 
             field(
+
                 "balance",
+
                 formatMoney(account.balance)
             );
 
             field(
+
                 "accountNumber",
+
                 account.maskedAccountNumber
             );
 
             field(
+
                 "holderName",
+
                 account.accountHolderName
             );
 
             field(
+
                 "ifscCode",
+
                 account.ifscCode
             );
 
             field(
+
                 "status",
+
                 account.accountStatus
             );
 
@@ -872,43 +1258,91 @@ document.addEventListener("DOMContentLoaded", () => {
             statusElement.classList.add(
 
                 `status-${account.accountStatus.toLowerCase()}`
-
             );
 
             const detailsButton = fragment.querySelector(
                 '[data-action="details"]'
             );
 
+            const depositButton = fragment.querySelector(
+                '[data-action="deposit"]'
+            );
+
+            const withdrawButton = fragment.querySelector(
+                '[data-action="withdraw"]'
+            );
+
+            const historyButton = fragment.querySelector(
+                '[data-action="transactions"]'
+            );
+
+            detailsButton.disabled = true;
+
             detailsButton.addEventListener("click", () => {
 
                 openAccountDetails(account.id);
-
             });
 
-            grid.appendChild(fragment);
+            if (depositButton) {
 
+                depositButton.disabled = true;
+
+                depositButton.addEventListener("click", () => {
+
+                    navigateToTransaction(
+                        account.id,
+                        "deposit"
+                    );
+                });
+            }
+
+            if (withdrawButton) {
+
+                withdrawButton.disabled = true;
+
+                withdrawButton.addEventListener("click", () => {
+
+                    navigateToTransaction(
+                        account.id,
+                        "withdraw"
+                    );
+                });
+            }
+
+            if (historyButton) {
+
+                historyButton.disabled = true;
+            }
+
+            const restriction = fragment.querySelector(
+                '[data-field="transactionRestriction"]'
+            );
+
+            const restrictionMessage =
+                getRestrictionMessage(account);
+
+            if (restriction) {
+
+                restriction.textContent =
+                    restrictionMessage;
+
+                restriction.hidden =
+                    !restrictionMessage;
+            }
+
+            grid.appendChild(fragment);
         }
 
+        updateTransactionButtons();
     }
 
-
-    // CREATE ACCOUNT DIALOG
+    /* ==========================================
+       17. CREATE ACCOUNT DIALOG
+       ========================================== */
 
     function openCreateAccountDialog() {
 
-        if (
-
-            state.sessionEnded ||
-
-            state.loading ||
-
-            state.creating ||
-
-            state.loggingOut ||
-
-            !state.accountsLoaded
-
-        ) return;
+        if (!bankingReady()) return;
 
         const availableTypes =
             getAvailableAccountTypes();
@@ -916,12 +1350,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (availableTypes.length === 0) {
 
             showToast(
+
                 "Maximum account limit reached.",
+
                 "warning"
             );
 
             return;
-
         }
 
         createForm.reset();
@@ -932,7 +1367,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             input.disabled =
                 !availableTypes.includes(input.value);
-
         }
 
         if (availableTypes.length === 1) {
@@ -940,11 +1374,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const input = accountTypeInputs.find(
 
                 item => item.value === availableTypes[0]
-
             );
 
-            if (input) input.checked = true;
-
+            if (input) {
+                input.checked = true;
+            }
         }
 
         updateCreateForm();
@@ -952,9 +1386,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!createDialog.open) {
 
             createDialog.showModal();
-
         }
-
     }
 
     function updateCreateForm() {
@@ -962,20 +1394,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const selected = accountTypeInputs.find(
 
             input => input.checked && !input.disabled
-
         );
 
-        $("submitCreateAccountBtn").disabled =
+        setDisabled(
 
-            state.sessionEnded ||
+            "submitCreateAccountBtn",
 
-            state.creating ||
-
-            state.loading ||
-
-            state.loggingOut ||
-
-            !state.accountsLoaded ||
+            !bankingReady() ||
 
             !selected ||
 
@@ -983,49 +1408,39 @@ document.addEventListener("DOMContentLoaded", () => {
                 selected?.value
             ) ||
 
-            !$("accountTerms").checked;
-
+            !$("accountTerms").checked
+        );
     }
 
     function closeCreateAccountDialog() {
 
         if (state.creating) return;
 
-        createDialog.close();
+        if (createDialog.open) {
+
+            createDialog.close();
+        }
 
         createForm.reset();
 
         clearMessage("createAccountMessage");
 
         updateCreateForm();
-
     }
 
-
-    // CREATE NEW ACCOUNT
+    /* ==========================================
+       18. CREATE NEW BANK ACCOUNT
+       ========================================== */
 
     async function createAccount(event) {
 
         event.preventDefault();
 
-        if (
-
-            state.creating ||
-
-            state.loading ||
-
-            state.loggingOut ||
-
-            state.sessionEnded ||
-
-            !state.accountsLoaded
-
-        ) return;
+        if (!bankingReady()) return;
 
         const selected = accountTypeInputs.find(
 
             input => input.checked && !input.disabled
-
         );
 
         if (
@@ -1047,11 +1462,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Select an available account type and accept the simulation terms.",
 
                 "error"
-
             );
 
             return;
-
         }
 
         const accountType = selected.value;
@@ -1060,20 +1473,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         updateCreateButtons();
 
-        $("refreshBtn").disabled = true;
+        setDisabled("refreshBtn", true);
+        setDisabled("logoutBtn", true);
 
-        $("logoutBtn").disabled = true;
+        setDisabled("cancelCreateAccountBtn", true);
+        setDisabled("closeCreateDialogBtn", true);
 
-        $("cancelCreateAccountBtn").disabled = true;
-
-        $("closeCreateDialogBtn").disabled = true;
-
-        $("accountTerms").disabled = true;
+        setDisabled("accountTerms", true);
 
         accountTypeInputs.forEach(input => {
 
             input.disabled = true;
-
         });
 
         showMessage(
@@ -1083,20 +1493,23 @@ document.addEventListener("DOMContentLoaded", () => {
             "Creating your bank account securely...",
 
             "info"
-
         );
 
         try {
 
-            await securePost(API.CREATE_ACCOUNT, {
+            await securePost(
 
-                accountType: accountType
+                API.CREATE_ACCOUNT,
 
-            });
+                { accountType }
+            );
 
             if (state.sessionEnded) return;
 
-            createDialog.close();
+            if (createDialog.open) {
+
+                createDialog.close();
+            }
 
             createForm.reset();
 
@@ -1107,52 +1520,86 @@ document.addEventListener("DOMContentLoaded", () => {
                 showToast(
 
                     refreshed
+
                         ? "Bank account created successfully!"
+
                         : "Account created. Refresh to view your account.",
 
                     "success"
-
                 );
-
             }
 
         } catch (error) {
 
             if (state.sessionEnded) return;
 
-            // Refresh after a failed request because
-            // the server may already have committed it.
+            // A timed-out request may already
+            // have committed on the server.
 
-            await loadAccounts();
+            const refreshed = await loadAccounts();
 
             if (state.sessionEnded) return;
 
-            showMessage(
+            const accountExists =
 
-                "createAccountMessage",
+                refreshed &&
 
-                error.message +
+                state.accounts.some(
+                    account => account.accountType === accountType
+                );
+
+            if (accountExists) {
+
+                if (createDialog.open) {
+
+                    createDialog.close();
+                }
+
+                createForm.reset();
+
+                showToast(
+
+                    "The requested account is now available.",
+
+                    "info"
+                );
+
+            } else {
+
+                showMessage(
+
+                    "createAccountMessage",
+
+                    error.message +
                     " Check your account list before retrying.",
 
-                "error"
-
-            );
+                    "error"
+                );
+            }
 
         } finally {
 
             state.creating = false;
 
-            $("logoutBtn").disabled =
-                state.sessionEnded;
+            setDisabled(
 
-            $("refreshBtn").disabled =
-                state.sessionEnded || state.loading;
+                "logoutBtn",
 
-            $("cancelCreateAccountBtn").disabled = false;
+                state.sessionEnded
+            );
 
-            $("closeCreateDialogBtn").disabled = false;
+            setDisabled(
 
-            $("accountTerms").disabled = false;
+                "refreshBtn",
+
+                state.sessionEnded ||
+                state.loading ||
+                state.refreshing
+            );
+
+            setDisabled("cancelCreateAccountBtn", false);
+            setDisabled("closeCreateDialogBtn", false);
+            setDisabled("accountTerms", false);
 
             const availableTypes =
                 getAvailableAccountTypes();
@@ -1161,17 +1608,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 input.disabled =
                     !availableTypes.includes(input.value);
-
             });
 
             updateCreateButtons();
-
         }
-
     }
 
-
-    // ACCOUNT DETAILS
+    /* ==========================================
+       19. CLEAR ACCOUNT DETAILS
+       ========================================== */
 
     function clearAccountDetails() {
 
@@ -1195,19 +1640,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ].forEach(id => setText(id, "--"));
 
-        $("copyAccountNumberBtn").disabled = true;
+        setDisabled("copyAccountNumberBtn", true);
 
+        setDisabled("detailDepositBtn", true);
+
+        setDisabled("detailWithdrawBtn", true);
+
+        clearMessage("detailTransactionMessage");
     }
+
+    /* ==========================================
+       20. LOAD ACCOUNT DETAILS
+       ========================================== */
 
     async function openAccountDetails(accountId) {
 
         if (
 
-            state.sessionEnded ||
-
-            state.loggingOut ||
-
-            state.creating ||
+            !bankingReady() ||
 
             !state.accounts.some(
                 account => account.id === accountId
@@ -1224,97 +1674,164 @@ document.addEventListener("DOMContentLoaded", () => {
             const data = await apiRequest(
 
                 `${API.ACCOUNTS}/${encodeURIComponent(accountId)}`
-
             );
 
             if (
 
                 state.sessionEnded ||
 
-                requestId !== state.detailsRequest
+                requestId !== state.detailsRequest ||
+
+                !bankingReady()
 
             ) return;
 
             const account = data.account;
 
-            if (!account || account.id !== accountId) {
+            if (
+
+                !isValidAccount(account) ||
+
+                account.id !== accountId
+
+            ) {
 
                 throw new ApiError(
                     "Account details unavailable."
                 );
-
             }
 
             state.selectedAccount = account;
 
             setText(
+
                 "detailHolderName",
+
                 account.accountHolderName
             );
 
+            const validAccountNumber =
+
+                typeof account.accountNumber === "string" &&
+
+                /^\d{12}$/.test(account.accountNumber);
+
             setText(
+
                 "detailAccountNumber",
-                account.accountNumber
+
+                validAccountNumber
+
+                    ? account.accountNumber
+
+                    : account.maskedAccountNumber
             );
 
             setText(
+
                 "detailAccountType",
+
                 formatAccountType(account.accountType)
             );
 
             setText(
+
                 "detailIfscCode",
+
                 account.ifscCode
             );
 
             setText(
+
                 "detailBalance",
+
                 formatMoney(account.balance)
             );
 
             setText(
+
                 "detailStatus",
+
                 account.accountStatus
             );
 
             setText(
+
                 "detailCreatedAt",
+
                 formatDate(account.createdAt)
             );
 
-            $("copyAccountNumberBtn").disabled =
+            setDisabled(
 
-                !/^\d{12}$/.test(
-                    account.accountNumber || ""
+                "copyAccountNumberBtn",
+
+                !validAccountNumber
+            );
+
+            const restrictionMessage =
+                getRestrictionMessage(account);
+
+            if (restrictionMessage) {
+
+                showMessage(
+
+                    "detailTransactionMessage",
+
+                    restrictionMessage,
+
+                    "warning"
                 );
+
+            } else {
+
+                showMessage(
+
+                    "detailTransactionMessage",
+
+                    "This account is eligible for deposit and withdrawal.",
+
+                    "success"
+                );
+            }
+
+            updateTransactionButtons();
 
             if (!detailsDialog.open) {
 
                 detailsDialog.showModal();
-
             }
 
         } catch (error) {
 
-            if (!state.sessionEnded) {
+            if (
+
+                !state.sessionEnded &&
+
+                requestId === state.detailsRequest
+
+            ) {
 
                 showToast(error.message, "error");
-
             }
-
         }
-
     }
 
     function closeAccountDetails() {
 
         state.detailsRequest++;
 
-        detailsDialog.close();
+        if (detailsDialog.open) {
+
+            detailsDialog.close();
+        }
 
         clearAccountDetails();
-
     }
+
+    /* ==========================================
+       21. COPY ACCOUNT NUMBER
+       ========================================== */
 
     async function copyAccountNumber() {
 
@@ -1324,6 +1841,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (
 
             state.sessionEnded ||
+
+            state.loggingOut ||
 
             !/^\d{12}$/.test(accountNumber || "")
 
@@ -1344,15 +1863,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Unable to copy. Select the account number manually.",
 
                 "warning"
-
             );
-
         }
-
     }
 
-
-    // RESPONSIVE SIDEBAR
+    /* ==========================================
+       22. RESPONSIVE SIDEBAR
+       ========================================== */
 
     function openSidebar() {
 
@@ -1361,10 +1878,11 @@ document.addEventListener("DOMContentLoaded", () => {
         setHidden("sidebarOverlay", false);
 
         $("menuToggleBtn").setAttribute(
+
             "aria-expanded",
+
             "true"
         );
-
     }
 
     function closeSidebar() {
@@ -1374,10 +1892,11 @@ document.addEventListener("DOMContentLoaded", () => {
         setHidden("sidebarOverlay", true);
 
         $("menuToggleBtn").setAttribute(
+
             "aria-expanded",
+
             "false"
         );
-
     }
 
     function toggleSidebar() {
@@ -1389,13 +1908,68 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
 
             openSidebar();
-
         }
-
     }
 
+    /* ==========================================
+       23. SIDEBAR TRANSACTION LINKS
+       ========================================== */
 
-    // SECURE LOGOUT
+    function configureTransactionLinks() {
+
+        const links = [
+
+            [
+                "depositNavLink",
+                "/deposit.html",
+                canDeposit
+            ],
+
+            [
+                "withdrawNavLink",
+                "/withdraw.html",
+                canWithdraw
+            ]
+        ];
+
+        links.forEach(([id, path, eligibility]) => {
+
+            const link = $(id);
+
+            if (!link) return;
+
+            link.href = path;
+
+            link.addEventListener("click", event => {
+
+                if (
+
+                    !bankingReady() ||
+
+                    !state.accounts.some(eligibility)
+
+                ) {
+
+                    event.preventDefault();
+
+                    showToast(
+
+                        "No eligible account is available for this transaction.",
+
+                        "warning"
+                    );
+
+                    return;
+                }
+
+                closeSidebar();
+            });
+        });
+    }
+
+    /* ==========================================
+       24. SECURE LOGOUT
+       ========================================== */
 
     async function logout() {
 
@@ -1411,11 +1985,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         state.loggingOut = true;
 
-        $("confirmLogoutBtn").disabled = true;
+        clearSensitiveData();
 
-        $("cancelLogoutBtn").disabled = true;
+        setDisabled("confirmLogoutBtn", true);
 
-        $("refreshBtn").disabled = true;
+        setDisabled("cancelLogoutBtn", true);
+
+        setDisabled("refreshBtn", true);
 
         updateCreateButtons();
 
@@ -1426,7 +2002,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "Ending your secure session...",
 
             "info"
-
         );
 
         try {
@@ -1443,60 +2018,154 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     "logoutMessage",
 
-                    error.message,
+                    "Logout could not be confirmed. Please try again.",
 
                     "error"
-
                 );
-
             }
 
         } finally {
 
             state.loggingOut = false;
 
-            $("confirmLogoutBtn").disabled = false;
+            setDisabled("confirmLogoutBtn", false);
 
-            $("cancelLogoutBtn").disabled = false;
+            setDisabled("cancelLogoutBtn", false);
 
-            $("refreshBtn").disabled =
-                state.sessionEnded || state.loading;
+            setDisabled(
+
+                "refreshBtn",
+
+                state.sessionEnded ||
+                state.loading ||
+                state.refreshing
+            );
 
             updateCreateButtons();
-
         }
-
     }
 
+    /* ==========================================
+       25. REFRESH ACCOUNT DATA
+       ========================================== */
 
-    // EVENT LISTENERS
+    async function refreshAccounts(manual = false) {
+
+        if (
+
+            state.refreshing ||
+
+            state.loading ||
+
+            state.creating ||
+
+            state.loggingOut ||
+
+            state.sessionEnded ||
+
+            createDialog.open ||
+
+            detailsDialog.open ||
+
+            logoutDialog.open
+
+        ) return;
+
+        state.refreshing = true;
+
+        setDisabled("refreshBtn", true);
+
+        updateCreateButtons();
+
+        try {
+
+            const authenticated = await loadProfile();
+
+            if (!authenticated || state.sessionEnded) {
+
+                return;
+            }
+
+            const loaded = await loadAccounts();
+
+            if (manual && loaded) {
+
+                showToast("Accounts refreshed.");
+            }
+
+        } catch (error) {
+
+            if (!state.sessionEnded) {
+
+                clearSensitiveData();
+
+                showMessage(
+
+                    "pageMessage",
+
+                    "Unable to verify your session. Refresh or login again.",
+
+                    "error"
+                );
+            }
+
+        } finally {
+
+            state.refreshing = false;
+
+            setDisabled(
+
+                "refreshBtn",
+
+                state.sessionEnded ||
+                state.loading ||
+                state.creating ||
+                state.loggingOut
+            );
+
+            updateCreateButtons();
+        }
+    }
+
+    /* ==========================================
+       26. EVENT LISTENERS
+       ========================================== */
 
     createButtons.forEach(button => {
 
         button.addEventListener(
+
             "click",
+
             openCreateAccountDialog
         );
-
     });
 
     createForm.addEventListener(
+
         "submit",
+
         createAccount
     );
 
     createForm.addEventListener(
+
         "change",
+
         updateCreateForm
     );
 
     $("closeCreateDialogBtn").addEventListener(
+
         "click",
+
         closeCreateAccountDialog
     );
 
     $("cancelCreateAccountBtn").addEventListener(
+
         "click",
+
         closeCreateAccountDialog
     );
 
@@ -1505,36 +2174,83 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault();
 
         closeCreateAccountDialog();
-
     });
 
     $("closeDetailsBtn").addEventListener(
+
         "click",
+
         closeAccountDetails
     );
 
     $("doneDetailsBtn").addEventListener(
+
         "click",
+
         closeAccountDetails
     );
 
-    detailsDialog.addEventListener(
-        "close",
-        clearAccountDetails
-    );
+    detailsDialog.addEventListener("close", () => {
+
+        state.detailsRequest++;
+
+        clearAccountDetails();
+    });
 
     $("copyAccountNumberBtn").addEventListener(
+
         "click",
+
         copyAccountNumber
     );
 
-    $("menuToggleBtn").addEventListener(
+    $("detailDepositBtn")?.addEventListener(
+
         "click",
+
+        () => {
+
+            if (state.selectedAccount) {
+
+                navigateToTransaction(
+
+                    state.selectedAccount.id,
+
+                    "deposit"
+                );
+            }
+        }
+    );
+
+    $("detailWithdrawBtn")?.addEventListener(
+
+        "click",
+
+        () => {
+
+            if (state.selectedAccount) {
+
+                navigateToTransaction(
+
+                    state.selectedAccount.id,
+
+                    "withdraw"
+                );
+            }
+        }
+    );
+
+    $("menuToggleBtn").addEventListener(
+
+        "click",
+
         toggleSidebar
     );
 
     $("sidebarOverlay").addEventListener(
+
         "click",
+
         closeSidebar
     );
 
@@ -1543,16 +2259,25 @@ document.addEventListener("DOMContentLoaded", () => {
         if (window.innerWidth > 900) {
 
             closeSidebar();
-
         }
-
     });
 
-    $("refreshBtn").addEventListener("click", async () => {
+    document.addEventListener("keydown", event => {
+
+        if (event.key === "Escape") {
+
+            closeSidebar();
+        }
+    });
+
+    $("refreshBtn").addEventListener("click", () => {
+
+        refreshAccounts(true);
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
 
         if (
-
-            state.loading ||
 
             state.creating ||
 
@@ -1562,26 +2287,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ) return;
 
-        if (await loadAccounts()) {
-
-            showToast("Accounts refreshed.");
-
-        }
-
-    });
-
-    $("logoutBtn").addEventListener("click", () => {
-
-        if (state.creating || state.loggingOut) return;
-
         clearMessage("logoutMessage");
 
         if (!logoutDialog.open) {
 
             logoutDialog.showModal();
-
         }
-
     });
 
     $("cancelLogoutBtn").addEventListener("click", () => {
@@ -1589,13 +2300,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!state.loggingOut) {
 
             logoutDialog.close();
-
         }
-
     });
 
     $("confirmLogoutBtn").addEventListener(
+
         "click",
+
         logout
     );
 
@@ -1604,13 +2315,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (state.loggingOut) {
 
             event.preventDefault();
-
         }
-
     });
 
+    logoutDialog.addEventListener("close", () => {
 
-    // BROWSER SESSION PROTECTION
+        if (!state.sessionEnded && !state.loggingOut) {
+
+            refreshAccounts(false);
+        }
+    });
+
+    /* ==========================================
+       27. BROWSER SESSION PROTECTION
+       ========================================== */
 
     window.addEventListener("pagehide", () => {
 
@@ -1618,8 +2336,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
         clearSensitiveData();
 
-        setHidden("accountsApp", true);
+        for (const dialog of [
 
+            createDialog,
+            detailsDialog,
+            logoutDialog
+
+        ]) {
+
+            if (dialog.open) {
+
+                dialog.close();
+            }
+        }
+
+        setHidden("accountsApp", true);
     });
 
     window.addEventListener("pageshow", event => {
@@ -1627,73 +2358,63 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.persisted) {
 
             window.location.reload();
-
         }
-
     });
 
     document.addEventListener(
+
         "visibilitychange",
-        async () => {
+
+        () => {
 
             if (
 
-                document.visibilityState !== "visible" ||
+                document.visibilityState === "visible" &&
 
-                state.sessionEnded ||
+                !state.sessionEnded &&
 
-                state.loading ||
+                state.user
 
-                state.creating ||
+            ) {
 
-                state.loggingOut ||
-
-                !state.user ||
-
-                createDialog.open ||
-
-                detailsDialog.open ||
-
-                logoutDialog.open
-
-            ) return;
-
-            try {
-
-                if (await loadProfile()) {
-
-                    await loadAccounts();
-
-                }
-
-            } catch (error) {
-
-                if (!state.sessionEnded) {
-
-                    clearSensitiveData();
-
-                    showMessage(
-
-                        "pageMessage",
-
-                        "Unable to verify your session. Please reload this page.",
-
-                        "error"
-
-                    );
-
-                }
-
+                refreshAccounts(false);
             }
-
         }
-
     );
 
+    window.addEventListener("online", () => {
 
-    // INITIALIZE APPLICATION
+        if (
+
+            !state.sessionEnded &&
+
+            state.user
+
+        ) {
+
+            refreshAccounts(false);
+        }
+    });
+
+    window.addEventListener("offline", () => {
+
+        showToast(
+
+            "Network connection unavailable.",
+
+            "warning"
+        );
+    });
+
+    /* ==========================================
+       28. APPLICATION INITIALIZATION
+       ========================================== */
 
     async function initialize() {
+
+        configureTransactionLinks();
+
+        updateCreateButtons();
 
         try {
 
@@ -1702,7 +2423,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!authenticated || state.sessionEnded) {
 
                 return;
-
             }
 
             setHidden("pageLoader", true);
@@ -1716,6 +2436,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (state.sessionEnded) return;
 
             clearSensitiveData();
+
+            setHidden("accountsApp", true);
 
             const loader = $("pageLoader");
 
@@ -1740,7 +2462,6 @@ document.addEventListener("DOMContentLoaded", () => {
             retry.addEventListener("click", () => {
 
                 window.location.reload();
-
             });
 
             const login = document.createElement("a");
@@ -1751,12 +2472,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
             login.textContent = "Return to Login";
 
-            loader.append(title, message, retry, login);
+            loader.append(
 
+                title,
+
+                message,
+
+                retry,
+
+                login
+            );
+
+            setHidden("pageLoader", false);
         }
-
     }
 
     initialize();
 
 });
+
+/* ==========================================
+   END OF NEXA BANK ACCOUNT MANAGEMENT SYSTEM
+   ========================================== */
