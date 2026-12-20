@@ -37,7 +37,7 @@ import java.util.ArrayList;
 
 /* ==========================================
    NEXA BANK - TRANSACTION SERVICE
-   Advanced History & Bank Statement
+   PHASE 26 - MONEY TRANSFER INTEGRATION
 ========================================== */
 
 @Service
@@ -58,14 +58,12 @@ public class TransactionService {
             new BigDecimal("0.00");
 
     private static final int MAX_PAGE_SIZE = 100;
-
     private static final int MAX_STATEMENT_ROWS = 5000;
-
     private static final int MAX_STATEMENT_DAYS = 366;
 
-    /* ==========================================
-       1. CONSTRUCTOR
-    ========================================== */
+    // ==========================================
+    // 1. CONSTRUCTOR
+    // ==========================================
 
     public TransactionService(
             TransactionRepository transactionRepository,
@@ -73,16 +71,15 @@ public class TransactionService {
             UserRepository userRepository,
             ApplicationEventPublisher eventPublisher
     ) {
-
         this.transactionRepository = transactionRepository;
         this.bankAccountRepository = bankAccountRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
     }
 
-    /* ==========================================
-       2. DEPOSIT MONEY
-    ========================================== */
+    // ==========================================
+    // 2. DEPOSIT MONEY
+    // ==========================================
 
     @Transactional
     public TransactionResponse deposit(
@@ -91,7 +88,6 @@ public class TransactionService {
             String idempotencyKey,
             String description
     ) {
-
         return processTransaction(
                 accountId,
                 amount,
@@ -101,9 +97,9 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       3. WITHDRAW MONEY
-    ========================================== */
+    // ==========================================
+    // 3. WITHDRAW MONEY
+    // ==========================================
 
     @Transactional
     public TransactionResponse withdraw(
@@ -112,7 +108,6 @@ public class TransactionService {
             String idempotencyKey,
             String description
     ) {
-
         return processTransaction(
                 accountId,
                 amount,
@@ -122,9 +117,9 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       4. CORE TRANSACTION PROCESSING
-    ========================================== */
+    // ==========================================
+    // 4. CORE DEPOSIT AND WITHDRAWAL PROCESSING
+    // ==========================================
 
     private TransactionResponse processTransaction(
             Long accountId,
@@ -133,6 +128,16 @@ public class TransactionService {
             String description,
             TransactionType transactionType
     ) {
+
+        // Transfers must use a separate atomic transfer service.
+
+        if (transactionType != TransactionType.DEPOSIT
+                && transactionType != TransactionType.WITHDRAWAL) {
+
+            throw new IllegalArgumentException(
+                    "Unsupported transaction operation."
+            );
+        }
 
         validateAccountId(accountId);
 
@@ -146,25 +151,20 @@ public class TransactionService {
 
         User user = getAuthenticatedUser(true);
 
-        // Secure account ownership and locking
-
         BankAccount account = bankAccountRepository
-
                 .findOwnedAccountForUpdate(
                         accountId,
                         user.getId()
                 )
-
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Account not found."
                         )
                 );
 
-        // Duplicate transaction prevention
+        // Duplicate transaction protection
 
         Optional<Transaction> existingTransaction =
-
                 transactionRepository
                         .findByAccount_IdAndIdempotencyKey(
                                 accountId,
@@ -190,19 +190,14 @@ public class TransactionService {
                             description
                     );
 
-            if (
-                    !sameType ||
-                    !sameAmount ||
-                    !sameDescription
-            ) {
+            if (!sameType
+                    || !sameAmount
+                    || !sameDescription) {
 
                 throw new IllegalStateException(
                         "Idempotency key already used for a different transaction."
                 );
             }
-
-            // Return original receipt without another
-            // balance update or email notification.
 
             return toResponse(existing, true);
         }
@@ -224,31 +219,20 @@ public class TransactionService {
         }
 
         BigDecimal previousBalance =
-                account.getBalance();
-
-        if (
-                previousBalance == null ||
-                previousBalance.signum() < 0
-        ) {
-
-            throw new IllegalStateException(
-                    "Invalid account balance."
-            );
-        }
+                validateStoredMoney(account.getBalance());
 
         // Deposit processing
 
         if (transactionType == TransactionType.DEPOSIT) {
 
+            BigDecimal expectedBalance =
+                    previousBalance.add(amount);
+
+            validateAccountBalanceLimit(expectedBalance);
+
             account.deposit(amount);
 
-        }
-
-        // Withdrawal processing
-
-        else if (
-                transactionType == TransactionType.WITHDRAWAL
-        ) {
+        } else {
 
             if (previousBalance.compareTo(amount) < 0) {
 
@@ -258,21 +242,15 @@ public class TransactionService {
             }
 
             account.withdraw(amount);
-
-        } else {
-
-            throw new IllegalArgumentException(
-                    "Unsupported transaction type."
-            );
         }
 
         BigDecimal updatedBalance =
-                account.getBalance();
+                validateStoredMoney(account.getBalance());
+
+        validateAccountBalanceLimit(updatedBalance);
 
         String reference =
                 generateTransactionReference();
-
-        // Create immutable transaction record
 
         Transaction transaction = new Transaction(
                 account,
@@ -293,9 +271,6 @@ public class TransactionService {
         TransactionResponse response =
                 toResponse(savedTransaction, false);
 
-        // Publish notification inside database transaction.
-        // Email listener executes after successful commit.
-
         publishTransactionCompletedEvent(
                 user,
                 response
@@ -304,9 +279,9 @@ public class TransactionService {
         return response;
     }
 
-    /* ==========================================
-       5. AUTOMATIC TRANSACTION EMAIL EVENT
-    ========================================== */
+    // ==========================================
+    // 5. AUTOMATIC TRANSACTION EMAIL EVENT
+    // ==========================================
 
     private void publishTransactionCompletedEvent(
             User user,
@@ -325,6 +300,16 @@ public class TransactionService {
                 return;
             }
 
+            // Transfer notifications will be handled
+            // separately by the Money Transfer Service.
+
+            if (!"DEPOSIT".equals(transaction.transactionType())
+                    && !"WITHDRAWAL".equals(
+                            transaction.transactionType()
+                    )) {
+                return;
+            }
+
             if (!user.isEmailVerified()) {
 
                 logger.warn(
@@ -335,7 +320,6 @@ public class TransactionService {
             }
 
             TransactionCompletedEvent event =
-
                     new TransactionCompletedEvent(
                             transaction.id(),
                             transaction.accountId(),
@@ -370,9 +354,9 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       6. GET USER TRANSACTION HISTORY
-    ========================================== */
+    // ==========================================
+    // 6. GET USER TRANSACTION HISTORY
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getMyTransactions(
@@ -386,20 +370,18 @@ public class TransactionService {
                 createPageRequest(page, size);
 
         return transactionRepository
-
                 .findByAccount_User_IdOrderByCreatedAtDescIdDesc(
                         user.getId(),
                         pageable
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       7. GET ACCOUNT TRANSACTION HISTORY
-    ========================================== */
+    // ==========================================
+    // 7. GET ACCOUNT TRANSACTION HISTORY
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getAccountTransactions(
@@ -418,31 +400,26 @@ public class TransactionService {
         );
 
         return transactionRepository
-
                 .findByAccount_IdAndAccount_User_IdOrderByCreatedAtDescIdDesc(
                         accountId,
                         user.getId(),
                         createPageRequest(page, size)
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       8. GET TRANSACTION DETAILS
-    ========================================== */
+    // ==========================================
+    // 8. GET TRANSACTION DETAILS
+    // ==========================================
 
     @Transactional(readOnly = true)
     public TransactionResponse getTransactionDetails(
             Long transactionId
     ) {
 
-        if (
-                transactionId == null ||
-                transactionId <= 0
-        ) {
+        if (transactionId == null || transactionId <= 0) {
 
             throw new IllegalArgumentException(
                     "Invalid transaction ID."
@@ -452,12 +429,10 @@ public class TransactionService {
         User user = getAuthenticatedUser(false);
 
         Transaction transaction = transactionRepository
-
                 .findByIdAndAccount_User_Id(
                         transactionId,
                         user.getId()
                 )
-
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Transaction not found."
@@ -467,20 +442,18 @@ public class TransactionService {
         return toResponse(transaction, false);
     }
 
-    /* ==========================================
-       9. SEARCH BY TRANSACTION REFERENCE
-    ========================================== */
+    // ==========================================
+    // 9. SEARCH BY TRANSACTION REFERENCE
+    // ==========================================
 
     @Transactional(readOnly = true)
     public TransactionResponse getTransactionByReference(
             String reference
     ) {
 
-        if (
-                reference == null ||
-                reference.isBlank() ||
-                reference.length() > 50
-        ) {
+        if (reference == null
+                || reference.isBlank()
+                || reference.length() > 50) {
 
             throw new IllegalArgumentException(
                     "Invalid transaction reference."
@@ -490,12 +463,10 @@ public class TransactionService {
         User user = getAuthenticatedUser(false);
 
         Transaction transaction = transactionRepository
-
                 .findByTransactionReferenceAndAccount_User_Id(
                         reference.trim().toUpperCase(Locale.ROOT),
                         user.getId()
                 )
-
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Transaction not found."
@@ -505,9 +476,9 @@ public class TransactionService {
         return toResponse(transaction, false);
     }
 
-    /* ==========================================
-       10. FILTER TRANSACTIONS BY TYPE
-    ========================================== */
+    // ==========================================
+    // 10. FILTER TRANSACTIONS BY TYPE
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getTransactionsByType(
@@ -523,24 +494,24 @@ public class TransactionService {
             );
         }
 
+        validateOptionalTransactionType(transactionType);
+
         User user = getAuthenticatedUser(false);
 
         return transactionRepository
-
                 .findByAccount_User_IdAndTransactionTypeOrderByCreatedAtDescIdDesc(
                         user.getId(),
                         transactionType,
                         createPageRequest(page, size)
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       11. FILTER TRANSACTIONS BY DATE
-    ========================================== */
+    // ==========================================
+    // 11. FILTER TRANSACTIONS BY DATE
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getTransactionsByDate(
@@ -555,82 +526,47 @@ public class TransactionService {
         User user = getAuthenticatedUser(false);
 
         return transactionRepository
-
                 .findTransactionsByDateRange(
                         user.getId(),
                         startDate,
                         endDate,
                         createPageRequest(page, size)
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       12. TRANSACTION SUMMARY
-    ========================================== */
+    // ==========================================
+    // 12. COMPLETE TRANSACTION SUMMARY
+    // ==========================================
 
-    @Transactional(readOnly = true)
+    @Transactional(
+            readOnly = true,
+            isolation = Isolation.REPEATABLE_READ
+    )
     public TransactionSummary getTransactionSummary() {
 
         User user = getAuthenticatedUser(false);
 
-        Long userId = user.getId();
-
-        BigDecimal totalDeposits =
-
-                transactionRepository.calculateTotalAmount(
-                        userId,
-                        TransactionType.DEPOSIT
-                );
-
-        BigDecimal totalWithdrawals =
-
-                transactionRepository.calculateTotalAmount(
-                        userId,
-                        TransactionType.WITHDRAWAL
-                );
-
-        long totalTransactions =
-
-                transactionRepository.countByAccount_User_Id(
-                        userId
-                );
-
-        long depositCount =
-
-                transactionRepository
-                        .countByAccount_User_IdAndTransactionType(
-                                userId,
-                                TransactionType.DEPOSIT
-                        );
-
-        long withdrawalCount =
-
-                transactionRepository
-                        .countByAccount_User_IdAndTransactionType(
-                                userId,
-                                TransactionType.WITHDRAWAL
-                        );
-
-        return new TransactionSummary(
-                totalDeposits,
-                totalWithdrawals,
-                totalDeposits.subtract(totalWithdrawals),
-                totalTransactions,
-                depositCount,
-                withdrawalCount,
-                "INR"
+        return calculateFilteredSummary(
+                user.getId(),
+                null,
+                null,
+                null,
+                null,
+                null
         );
     }
 
-    /* ==========================================
-       13. PERIOD BASED ANALYTICS
-    ========================================== */
+    // ==========================================
+    // 13. PERIOD BASED ANALYTICS
+    // ==========================================
 
-    @Transactional(readOnly = true)
+    @Transactional(
+            readOnly = true,
+            isolation = Isolation.REPEATABLE_READ
+    )
     public PeriodSummary getPeriodSummary(
             LocalDateTime startDate,
             LocalDateTime endDate
@@ -640,44 +576,33 @@ public class TransactionService {
 
         User user = getAuthenticatedUser(false);
 
-        BigDecimal deposits =
-
-                transactionRepository
-                        .calculateTotalAmountByPeriod(
-                                user.getId(),
-                                TransactionType.DEPOSIT,
-                                startDate,
-                                endDate
-                        );
-
-        BigDecimal withdrawals =
-
-                transactionRepository
-                        .calculateTotalAmountByPeriod(
-                                user.getId(),
-                                TransactionType.WITHDRAWAL,
-                                startDate,
-                                endDate
-                        );
+        TransactionSummary summary =
+                calculateFilteredSummary(
+                        user.getId(),
+                        null,
+                        null,
+                        startDate,
+                        endDate,
+                        null
+                );
 
         return new PeriodSummary(
                 startDate,
                 endDate,
-                deposits,
-                withdrawals,
-                deposits.subtract(withdrawals),
-                "INR"
+                summary.totalDeposits(),
+                summary.totalWithdrawals(),
+                summary.netCashFlow(),
+                "INR",
+                summary.totalTransferIn(),
+                summary.totalTransferOut(),
+                summary.totalCredits(),
+                summary.totalDebits()
         );
     }
 
-    /* ==========================================
-       PHASE 25
-       ADVANCED TRANSACTION HISTORY
-    ========================================== */
-
-    /* ==========================================
-       14. COMBINED TRANSACTION FILTER
-    ========================================== */
+    // ==========================================
+    // 14. COMBINED TRANSACTION FILTER
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getFilteredTransactions(
@@ -713,7 +638,6 @@ public class TransactionService {
         }
 
         return transactionRepository
-
                 .findFilteredTransactions(
                         user.getId(),
                         accountId,
@@ -723,15 +647,14 @@ public class TransactionService {
                         normalizedReference,
                         createPageRequest(page, size)
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       15. ACCOUNT WISE DATE RANGE HISTORY
-    ========================================== */
+    // ==========================================
+    // 15. ACCOUNT WISE DATE RANGE HISTORY
+    // ==========================================
 
     @Transactional(readOnly = true)
     public Page<TransactionResponse>
@@ -756,7 +679,6 @@ public class TransactionService {
         );
 
         return transactionRepository
-
                 .findAccountTransactionsByDateRange(
                         user.getId(),
                         accountId,
@@ -764,15 +686,14 @@ public class TransactionService {
                         endDate,
                         createPageRequest(page, size)
                 )
-
                 .map(transaction ->
                         toResponse(transaction, false)
                 );
     }
 
-    /* ==========================================
-       16. FILTERED TRANSACTION SUMMARY
-    ========================================== */
+    // ==========================================
+    // 16. FILTERED TRANSACTION SUMMARY
+    // ==========================================
 
     @Transactional(
             readOnly = true,
@@ -818,9 +739,10 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       17. FILTERED SUMMARY CALCULATION
-    ========================================== */
+    // ==========================================
+    // 17. FILTERED SUMMARY CALCULATION
+    // ALL FOUR TRANSACTION TYPES
+    // ==========================================
 
     private TransactionSummary calculateFilteredSummary(
             Long userId,
@@ -834,72 +756,137 @@ public class TransactionService {
         BigDecimal deposits = ZERO;
         BigDecimal withdrawals = ZERO;
 
+        BigDecimal transferIn = ZERO;
+        BigDecimal transferOut = ZERO;
+
         long depositCount = 0;
         long withdrawalCount = 0;
 
-        if (
-                transactionType == null ||
-                transactionType == TransactionType.DEPOSIT
-        ) {
+        long transferInCount = 0;
+        long transferOutCount = 0;
 
-            deposits = transactionRepository
+        // Deposit totals
 
-                    .calculateFilteredTotalAmount(
-                            userId,
-                            accountId,
-                            TransactionType.DEPOSIT,
-                            startDate,
-                            endDate,
-                            reference
-                    );
+        if (transactionType == null
+                || transactionType == TransactionType.DEPOSIT) {
 
-            depositCount = transactionRepository
+            deposits = calculateTypeTotal(
+                    userId,
+                    accountId,
+                    TransactionType.DEPOSIT,
+                    startDate,
+                    endDate,
+                    reference
+            );
 
-                    .countFilteredTransactions(
-                            userId,
-                            accountId,
-                            TransactionType.DEPOSIT,
-                            startDate,
-                            endDate,
-                            reference
-                    );
+            depositCount = calculateTypeCount(
+                    userId,
+                    accountId,
+                    TransactionType.DEPOSIT,
+                    startDate,
+                    endDate,
+                    reference
+            );
         }
 
-        if (
-                transactionType == null ||
-                transactionType == TransactionType.WITHDRAWAL
-        ) {
+        // Withdrawal totals
 
-            withdrawals = transactionRepository
+        if (transactionType == null
+                || transactionType == TransactionType.WITHDRAWAL) {
 
-                    .calculateFilteredTotalAmount(
-                            userId,
-                            accountId,
-                            TransactionType.WITHDRAWAL,
-                            startDate,
-                            endDate,
-                            reference
-                    );
+            withdrawals = calculateTypeTotal(
+                    userId,
+                    accountId,
+                    TransactionType.WITHDRAWAL,
+                    startDate,
+                    endDate,
+                    reference
+            );
 
-            withdrawalCount = transactionRepository
-
-                    .countFilteredTransactions(
-                            userId,
-                            accountId,
-                            TransactionType.WITHDRAWAL,
-                            startDate,
-                            endDate,
-                            reference
-                    );
+            withdrawalCount = calculateTypeCount(
+                    userId,
+                    accountId,
+                    TransactionType.WITHDRAWAL,
+                    startDate,
+                    endDate,
+                    reference
+            );
         }
 
-        deposits = validateStoredMoney(deposits);
+        // Incoming transfer totals
 
-        withdrawals = validateStoredMoney(withdrawals);
+        if (transactionType == null
+                || transactionType == TransactionType.TRANSFER_IN) {
 
-        long totalTransactions = transactionRepository
+            transferIn = calculateTypeTotal(
+                    userId,
+                    accountId,
+                    TransactionType.TRANSFER_IN,
+                    startDate,
+                    endDate,
+                    reference
+            );
 
-                .countFilteredTransactions(
+            transferInCount = calculateTypeCount(
+                    userId,
+                    accountId,
+                    TransactionType.TRANSFER_IN,
+                    startDate,
+                    endDate,
+                    reference
+            );
+        }
+
+        // Outgoing transfer totals
+
+        if (transactionType == null
+                || transactionType == TransactionType.TRANSFER_OUT) {
+
+            transferOut = calculateTypeTotal(
+                    userId,
+                    accountId,
+                    TransactionType.TRANSFER_OUT,
+                    startDate,
+                    endDate,
+                    reference
+            );
+
+            transferOutCount = calculateTypeCount(
+                    userId,
+                    accountId,
+                    TransactionType.TRANSFER_OUT,
+                    startDate,
+                    endDate,
+                    reference
+            );
+        }
+
+        BigDecimal totalCredits =
+                deposits.add(transferIn);
+
+        BigDecimal totalDebits =
+                withdrawals.add(transferOut);
+
+        BigDecimal netCashFlow =
+                totalCredits.subtract(totalDebits);
+
+        long creditCount = Math.addExact(
+                depositCount,
+                transferInCount
+        );
+
+        long debitCount = Math.addExact(
+                withdrawalCount,
+                transferOutCount
+        );
+
+        long transferCount = Math.addExact(
+                transferInCount,
+                transferOutCount
+        );
+
+        long totalTransactions =
+                transactionRepository.countFilteredTransactions(
                         userId,
                         accountId,
                         transactionType,
@@ -908,15 +895,16 @@ public class TransactionService {
                         reference
                 );
 
-        if (
-                depositCount < 0 ||
-                withdrawalCount < 0 ||
-                totalTransactions !=
-                        Math.addExact(
-                                depositCount,
-                                withdrawalCount
-                        )
-        ) {
+        long calculatedTotal = Math.addExact(
+                creditCount,
+                debitCount
+        );
+
+        if (depositCount < 0
+                || withdrawalCount < 0
+                || transferInCount < 0
+                || transferOutCount < 0
+                || totalTransactions != calculatedTotal) {
 
             throw new IllegalStateException(
                     "Transaction summary is inconsistent."
@@ -926,18 +914,85 @@ public class TransactionService {
         return new TransactionSummary(
                 deposits,
                 withdrawals,
-                deposits.subtract(withdrawals),
+                netCashFlow,
                 totalTransactions,
                 depositCount,
                 withdrawalCount,
-                "INR"
+                "INR",
+                transferIn,
+                transferOut,
+                totalCredits,
+                totalDebits,
+                transferInCount,
+                transferOutCount,
+                creditCount,
+                debitCount,
+                transferCount
         );
     }
 
-    /* ==========================================
-       18. COMBINED HISTORY AND SUMMARY
-       SINGLE DATABASE SNAPSHOT
-    ========================================== */
+    // ==========================================
+    // 18. CALCULATE INDIVIDUAL TYPE TOTAL
+    // ==========================================
+
+    private BigDecimal calculateTypeTotal(
+            Long userId,
+            Long accountId,
+            TransactionType transactionType,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            String reference
+    ) {
+
+        return validateStoredMoney(
+                transactionRepository.calculateFilteredTotalAmount(
+                        userId,
+                        accountId,
+                        transactionType,
+                        startDate,
+                        endDate,
+                        reference
+                )
+        );
+    }
+
+    // ==========================================
+    // 19. CALCULATE INDIVIDUAL TYPE COUNT
+    // ==========================================
+
+    private long calculateTypeCount(
+            Long userId,
+            Long accountId,
+            TransactionType transactionType,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            String reference
+    ) {
+
+        long count =
+                transactionRepository.countFilteredTransactions(
+                        userId,
+                        accountId,
+                        transactionType,
+                        startDate,
+                        endDate,
+                        reference
+                );
+
+        if (count < 0) {
+
+            throw new IllegalStateException(
+                    "Invalid transaction count."
+            );
+        }
+
+        return count;
+    }
+
+    // ==========================================
+    // 20. COMBINED HISTORY AND SUMMARY
+    // SINGLE DATABASE SNAPSHOT
+    // ==========================================
 
     @Transactional(
             readOnly = true,
@@ -979,9 +1034,7 @@ public class TransactionService {
         }
 
         Page<TransactionResponse> transactions =
-
                 transactionRepository
-
                         .findFilteredTransactions(
                                 user.getId(),
                                 accountId,
@@ -991,7 +1044,6 @@ public class TransactionService {
                                 normalizedReference,
                                 pageable
                         )
-
                         .map(transaction ->
                                 toResponse(transaction, false)
                         );
@@ -1006,10 +1058,8 @@ public class TransactionService {
                         normalizedReference
                 );
 
-        if (
-                transactions.getTotalElements() !=
-                        summary.totalTransactions()
-        ) {
+        if (transactions.getTotalElements()
+                != summary.totalTransactions()) {
 
             throw new IllegalStateException(
                     "Transaction history is inconsistent."
@@ -1028,14 +1078,10 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       PHASE 25
-       BANK STATEMENT SYSTEM
-    ========================================== */
-
-    /* ==========================================
-       19. GENERATE BANK STATEMENT DATA
-    ========================================== */
+    // ==========================================
+    // 21. GENERATE BANK STATEMENT DATA
+    // SUPPORT ALL FOUR TRANSACTION TYPES
+    // ==========================================
 
     @Transactional(
             readOnly = true,
@@ -1068,11 +1114,10 @@ public class TransactionService {
             );
         }
 
-        // Limit the maximum number of statement rows.
+        // Statement size protection
 
-        long transactionCount = transactionRepository
-
-                .countStatementTransactions(
+        long transactionCount =
+                transactionRepository.countStatementTransactions(
                         user.getId(),
                         accountId,
                         startDate,
@@ -1093,26 +1138,22 @@ public class TransactionService {
             );
         }
 
-        // Fetch transactions from oldest to newest.
+        // Oldest to newest transactions
 
         List<Transaction> transactions =
+                transactionRepository.findStatementTransactions(
+                        user.getId(),
+                        accountId,
+                        startDate,
+                        endDate,
+                        PageRequest.of(
+                                0,
+                                MAX_STATEMENT_ROWS + 1
+                        )
+                );
 
-                transactionRepository
-                        .findStatementTransactions(
-                                user.getId(),
-                                accountId,
-                                startDate,
-                                endDate,
-                                PageRequest.of(
-                                        0,
-                                        MAX_STATEMENT_ROWS + 1
-                                )
-                        );
-
-        if (
-                transactions.size() > MAX_STATEMENT_ROWS ||
-                transactions.size() != transactionCount
-        ) {
+        if (transactions.size() > MAX_STATEMENT_ROWS
+                || transactions.size() != transactionCount) {
 
             throw new IllegalStateException(
                     "Statement transaction data is inconsistent."
@@ -1130,17 +1171,15 @@ public class TransactionService {
                 openingBalance;
 
         BigDecimal totalCredits = ZERO;
-
         BigDecimal totalDebits = ZERO;
 
         long creditCount = 0;
-
         long debitCount = 0;
 
         List<StatementTransaction> statementTransactions =
                 new ArrayList<>(transactions.size());
 
-        // Calculate running balance and verify each entry.
+        // Calculate and verify each ledger entry
 
         for (Transaction transaction : transactions) {
 
@@ -1172,9 +1211,7 @@ public class TransactionService {
                 );
             }
 
-            if (
-                    runningBalance.compareTo(previousBalance) != 0
-            ) {
+            if (runningBalance.compareTo(previousBalance) != 0) {
 
                 throw new IllegalStateException(
                         "Statement opening or running balance is inconsistent."
@@ -1184,10 +1221,9 @@ public class TransactionService {
             BigDecimal credit = ZERO;
             BigDecimal debit = ZERO;
 
-            if (
-                    transaction.getTransactionType() ==
-                            TransactionType.DEPOSIT
-            ) {
+            // DEPOSIT or TRANSFER_IN
+
+            if (transaction.isCredit()) {
 
                 credit = amount;
 
@@ -1199,10 +1235,9 @@ public class TransactionService {
 
                 creditCount++;
 
-            } else if (
-                    transaction.getTransactionType() ==
-                            TransactionType.WITHDRAWAL
-            ) {
+            // WITHDRAWAL or TRANSFER_OUT
+
+            } else if (transaction.isDebit()) {
 
                 debit = amount;
 
@@ -1221,10 +1256,8 @@ public class TransactionService {
                 );
             }
 
-            if (
-                    runningBalance.signum() < 0 ||
-                    runningBalance.compareTo(updatedBalance) != 0
-            ) {
+            if (runningBalance.signum() < 0
+                    || runningBalance.compareTo(updatedBalance) != 0) {
 
                 throw new IllegalStateException(
                         "Statement running balance is inconsistent."
@@ -1234,23 +1267,14 @@ public class TransactionService {
             String description =
                     transaction.getDescription();
 
-            if (
-                    description == null ||
-                    description.isBlank()
-            ) {
+            if (description == null || description.isBlank()) {
 
-                description =
-
-                        transaction.getTransactionType() ==
-                                TransactionType.DEPOSIT
-
-                                ? "Deposit Money"
-
-                                : "Withdrawal Money";
+                description = defaultTransactionDescription(
+                        transaction.getTransactionType()
+                );
             }
 
             statementTransactions.add(
-
                     new StatementTransaction(
                             transaction.getTransactionReference(),
                             transaction.getTransactionType().name(),
@@ -1265,7 +1289,7 @@ public class TransactionService {
             );
         }
 
-        // Independently verify statement closing balance.
+        // Independent closing balance verification
 
         BigDecimal expectedClosingBalance =
                 calculateClosingBalance(
@@ -1274,78 +1298,57 @@ public class TransactionService {
                         endDate
                 );
 
-        if (
-                runningBalance.compareTo(
-                        expectedClosingBalance
-                ) != 0
-        ) {
+        if (runningBalance.compareTo(expectedClosingBalance) != 0) {
 
             throw new IllegalStateException(
                     "Statement closing balance is inconsistent."
             );
         }
 
-        // Independently verify credit and debit totals.
+        // Independent credit and debit verification
 
         BigDecimal expectedCredits =
                 validateStoredMoney(
-
-                        transactionRepository
-                                .calculateStatementTotalAmount(
-                                        user.getId(),
-                                        accountId,
-                                        TransactionType.DEPOSIT,
-                                        startDate,
-                                        endDate
-                                )
+                        transactionRepository.calculateStatementCredits(
+                                user.getId(),
+                                accountId,
+                                startDate,
+                                endDate
+                        )
                 );
 
         BigDecimal expectedDebits =
                 validateStoredMoney(
-
-                        transactionRepository
-                                .calculateStatementTotalAmount(
-                                        user.getId(),
-                                        accountId,
-                                        TransactionType.WITHDRAWAL,
-                                        startDate,
-                                        endDate
-                                )
+                        transactionRepository.calculateStatementDebits(
+                                user.getId(),
+                                accountId,
+                                startDate,
+                                endDate
+                        )
                 );
 
         long expectedCreditCount =
-
-                transactionRepository
-                        .countStatementTransactionsByType(
-                                user.getId(),
-                                accountId,
-                                TransactionType.DEPOSIT,
-                                startDate,
-                                endDate
-                        );
+                transactionRepository.countStatementCredits(
+                        user.getId(),
+                        accountId,
+                        startDate,
+                        endDate
+                );
 
         long expectedDebitCount =
+                transactionRepository.countStatementDebits(
+                        user.getId(),
+                        accountId,
+                        startDate,
+                        endDate
+                );
 
-                transactionRepository
-                        .countStatementTransactionsByType(
-                                user.getId(),
-                                accountId,
-                                TransactionType.WITHDRAWAL,
-                                startDate,
-                                endDate
-                        );
-
-        if (
-                totalCredits.compareTo(expectedCredits) != 0 ||
-
-                totalDebits.compareTo(expectedDebits) != 0 ||
-
-                creditCount != expectedCreditCount ||
-
-                debitCount != expectedDebitCount ||
-
-                creditCount + debitCount != transactionCount
-        ) {
+        if (totalCredits.compareTo(expectedCredits) != 0
+                || totalDebits.compareTo(expectedDebits) != 0
+                || creditCount != expectedCreditCount
+                || debitCount != expectedDebitCount
+                || Math.addExact(creditCount, debitCount)
+                        != transactionCount) {
 
             throw new IllegalStateException(
                     "Statement financial totals are inconsistent."
@@ -1353,26 +1356,20 @@ public class TransactionService {
         }
 
         BigDecimal calculatedClosingBalance =
-
                 openingBalance
-
                         .add(totalCredits)
-
                         .subtract(totalDebits);
 
-        if (
-                calculatedClosingBalance.compareTo(
-                        expectedClosingBalance
-                ) != 0
-        ) {
+        if (calculatedClosingBalance.compareTo(
+                expectedClosingBalance
+        ) != 0) {
 
             throw new IllegalStateException(
                     "Statement balance verification failed."
             );
         }
 
-        // Return safe statement data.
-        // Full account number and email are not exposed.
+        // Return safe statement information
 
         return new StatementData(
                 generateStatementReference(),
@@ -1395,9 +1392,40 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       20. CALCULATE OPENING BALANCE
-    ========================================== */
+    // ==========================================
+    // 22. DEFAULT TRANSACTION DESCRIPTION
+    // ==========================================
+
+    private String defaultTransactionDescription(
+            TransactionType transactionType
+    ) {
+
+        if (transactionType == null) {
+
+            throw new IllegalStateException(
+                    "Transaction type is missing."
+            );
+        }
+
+        return switch (transactionType) {
+
+            case DEPOSIT ->
+                    "Deposit Money";
+
+            case WITHDRAWAL ->
+                    "Withdrawal Money";
+
+            case TRANSFER_IN ->
+                    "Money Received";
+
+            case TRANSFER_OUT ->
+                    "Money Transferred";
+        };
+    }
+
+    // ==========================================
+    // 23. CALCULATE OPENING BALANCE
+    // ==========================================
 
     private BigDecimal calculateOpeningBalance(
             BankAccount account,
@@ -1406,9 +1434,7 @@ public class TransactionService {
     ) {
 
         Optional<Transaction> previousTransaction =
-
                 transactionRepository
-
                         .findFirstByAccount_IdAndAccount_User_IdAndCreatedAtLessThanOrderByCreatedAtDescIdDesc(
                                 account.getId(),
                                 userId,
@@ -1437,9 +1463,9 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       21. CALCULATE CLOSING BALANCE
-    ========================================== */
+    // ==========================================
+    // 24. CALCULATE CLOSING BALANCE
+    // ==========================================
 
     private BigDecimal calculateClosingBalance(
             BankAccount account,
@@ -1448,9 +1474,7 @@ public class TransactionService {
     ) {
 
         List<Transaction> previousTransactions =
-
                 transactionRepository
-
                         .findTransactionsBeforeStatementEnd(
                                 userId,
                                 account.getId(),
@@ -1480,9 +1504,9 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       22. CALCULATE INITIAL ACCOUNT BALANCE
-    ========================================== */
+    // ==========================================
+    // 25. CALCULATE INITIAL ACCOUNT BALANCE
+    // ==========================================
 
     private BigDecimal calculateInitialBalance(
             BankAccount account,
@@ -1490,9 +1514,7 @@ public class TransactionService {
     ) {
 
         Optional<Transaction> firstTransaction =
-
                 transactionRepository
-
                         .findFirstByAccount_IdAndAccount_User_IdOrderByCreatedAtAscIdAsc(
                                 account.getId(),
                                 userId
@@ -1513,8 +1535,6 @@ public class TransactionService {
                     validateStoredMoney(
                             transaction.getPreviousBalance()
                     );
-
-            // NEXA BANK accounts are created with zero balance.
 
             if (initialBalance.signum() != 0) {
 
@@ -1541,9 +1561,9 @@ public class TransactionService {
         return ZERO;
     }
 
-    /* ==========================================
-       23. STATEMENT TRANSACTION VALIDATION
-    ========================================== */
+    // ==========================================
+    // 26. STATEMENT TRANSACTION VALIDATION
+    // ==========================================
 
     private void validateStatementTransaction(
             Transaction transaction,
@@ -1551,46 +1571,34 @@ public class TransactionService {
             Long userId
     ) {
 
-        if (
-                transaction == null ||
-
-                transaction.getAccount() == null ||
-
-                !Objects.equals(
+        if (transaction == null
+                || transaction.getAccount() == null
+                || !Objects.equals(
                         transaction.getAccount().getId(),
                         accountId
-                ) ||
-
-                transaction.getAccount().getUser() == null ||
-
-                !Objects.equals(
+                )
+                || transaction.getAccount().getUser() == null
+                || !Objects.equals(
                         transaction.getAccount().getUser().getId(),
                         userId
-                )
-        ) {
+                )) {
 
             throw new IllegalStateException(
                     "Statement transaction ownership is inconsistent."
             );
         }
 
-        if (
-                !"INR".equals(transaction.getCurrency()) ||
-
-                transaction.getTransactionStatus() == null ||
-
-                !"COMPLETED".equals(
+        if (!"INR".equals(transaction.getCurrency())
+                || transaction.getTransactionStatus() == null
+                || !"COMPLETED".equals(
                         transaction.getTransactionStatus().name()
-                ) ||
-
-                transaction.getCreatedAt() == null ||
-
-                transaction.getTransactionReference() == null ||
-
-                !transaction.getTransactionReference().matches(
+                )
+                || transaction.getCreatedAt() == null
+                || transaction.getTransactionReference() == null
+                || !transaction.getTransactionReference().matches(
                         "^NEXA-[A-F0-9]{32}$"
                 )
-        ) {
+                || transaction.getTransactionType() == null) {
 
             throw new IllegalStateException(
                     "Invalid statement transaction record."
@@ -1621,19 +1629,19 @@ public class TransactionService {
 
         BigDecimal expectedBalance;
 
-        if (
-                transaction.getTransactionType() ==
-                        TransactionType.DEPOSIT
-        ) {
+        // Deposit and incoming transfer
 
-            expectedBalance = previous.add(amount);
+        if (transaction.isCredit()) {
 
-        } else if (
-                transaction.getTransactionType() ==
-                        TransactionType.WITHDRAWAL
-        ) {
+            expectedBalance =
+                    previous.add(amount);
 
-            expectedBalance = previous.subtract(amount);
+        // Withdrawal and outgoing transfer
+
+        } else if (transaction.isDebit()) {
+
+            expectedBalance =
+                    previous.subtract(amount);
 
         } else {
 
@@ -1642,37 +1650,34 @@ public class TransactionService {
             );
         }
 
-        if (
-                expectedBalance.signum() < 0 ||
-                expectedBalance.compareTo(updated) != 0
-        ) {
+        if (expectedBalance.signum() < 0
+                || expectedBalance.compareTo(updated) != 0) {
 
             throw new IllegalStateException(
                     "Stored transaction balance is inconsistent."
             );
         }
+
+        validateAccountBalanceLimit(previous);
+        validateAccountBalanceLimit(updated);
     }
 
-    /* ==========================================
-       24. STATEMENT REFERENCE GENERATION
-    ========================================== */
+    // ==========================================
+    // 27. STATEMENT REFERENCE GENERATION
+    // ==========================================
 
     private String generateStatementReference() {
 
         return "NEXA-STMT-" +
-
                 UUID.randomUUID()
-
                         .toString()
-
                         .replace("-", "")
-
                         .toUpperCase(Locale.ROOT);
     }
 
-    /* ==========================================
-       25. ACCOUNT OWNERSHIP VALIDATION
-    ========================================== */
+    // ==========================================
+    // 28. ACCOUNT OWNERSHIP VALIDATION
+    // ==========================================
 
     private BankAccount requireOwnedAccount(
             Long accountId,
@@ -1682,12 +1687,10 @@ public class TransactionService {
         validateAccountId(accountId);
 
         return bankAccountRepository
-
                 .findByIdAndUser_Id(
                         accountId,
                         userId
                 )
-
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Account not found."
@@ -1695,26 +1698,21 @@ public class TransactionService {
                 );
     }
 
-    /* ==========================================
-       26. AUTHENTICATED USER VALIDATION
-    ========================================== */
+    // ==========================================
+    // 29. AUTHENTICATED USER VALIDATION
+    // ==========================================
 
     private User getAuthenticatedUser(
             boolean lockUser
     ) {
 
         Authentication authentication =
-
                 SecurityContextHolder
-
                         .getContext()
-
                         .getAuthentication();
 
-        if (
-                authentication == null ||
-                !authentication.isAuthenticated()
-        ) {
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
 
             throw new AccessDeniedException(
                     "Authentication required."
@@ -1724,11 +1722,9 @@ public class TransactionService {
         String email =
                 authentication.getName();
 
-        if (
-                email == null ||
-                !email.contains("@") ||
-                email.length() > 254
-        ) {
+        if (email == null
+                || !email.contains("@")
+                || email.length() > 254) {
 
             throw new AccessDeniedException(
                     "Invalid authentication."
@@ -1760,10 +1756,9 @@ public class TransactionService {
 
         User user = users.get(0);
 
-        if (
-                !user.canLogin() ||
-                user.getRole() == null
-        ) {
+        if (!user.canLogin()
+                || !user.isEmailVerified()
+                || user.getRole() == null) {
 
             throw new AccessDeniedException(
                     "Account unavailable."
@@ -1773,32 +1768,31 @@ public class TransactionService {
         String expectedRole =
                 "ROLE_" + user.getRole().name();
 
-        long roleCount = authentication
+        if (!"ROLE_USER".equals(expectedRole)
+                && !"ROLE_ADMIN".equals(expectedRole)) {
 
-                .getAuthorities()
+            throw new AccessDeniedException(
+                    "Invalid account permissions."
+            );
+        }
 
-                .stream()
-
-                .filter(authority ->
-
-                        authority.getAuthority()
-                                .startsWith("ROLE_")
-                )
-
-                .count();
-
-        boolean validRole = authentication
-
-                .getAuthorities()
-
-                .stream()
-
-                .anyMatch(authority ->
-
-                        expectedRole.equals(
+        long roleCount =
+                authentication.getAuthorities()
+                        .stream()
+                        .filter(authority ->
                                 authority.getAuthority()
+                                        .startsWith("ROLE_")
                         )
-                );
+                        .count();
+
+        boolean validRole =
+                authentication.getAuthorities()
+                        .stream()
+                        .anyMatch(authority ->
+                                expectedRole.equals(
+                                        authority.getAuthority()
+                                )
+                        );
 
         if (roleCount != 1 || !validRole) {
 
@@ -1810,16 +1804,13 @@ public class TransactionService {
         return user;
     }
 
-    /* ==========================================
-       27. ACCOUNT ID VALIDATION
-    ========================================== */
+    // ==========================================
+    // 30. ACCOUNT ID VALIDATION
+    // ==========================================
 
     private void validateAccountId(Long accountId) {
 
-        if (
-                accountId == null ||
-                accountId <= 0
-        ) {
+        if (accountId == null || accountId <= 0) {
 
             throw new IllegalArgumentException(
                     "Invalid account ID."
@@ -1827,18 +1818,15 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       28. TRANSACTION AMOUNT VALIDATION
-    ========================================== */
+    // ==========================================
+    // 31. TRANSACTION AMOUNT VALIDATION
+    // ==========================================
 
     private BigDecimal validateAmount(
             BigDecimal amount
     ) {
 
-        if (
-                amount == null ||
-                amount.signum() <= 0
-        ) {
+        if (amount == null || amount.signum() <= 0) {
 
             throw new IllegalArgumentException(
                     "Amount must be greater than zero."
@@ -1852,9 +1840,7 @@ public class TransactionService {
             );
         }
 
-        if (
-                amount.compareTo(MAX_TRANSACTION_AMOUNT) > 0
-        ) {
+        if (amount.compareTo(MAX_TRANSACTION_AMOUNT) > 0) {
 
             throw new IllegalArgumentException(
                     "Maximum transaction amount is INR 1000000."
@@ -1867,18 +1853,15 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       29. STORED FINANCIAL VALUE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 32. STORED FINANCIAL VALUE VALIDATION
+    // ==========================================
 
     private BigDecimal validateStoredMoney(
             BigDecimal amount
     ) {
 
-        if (
-                amount == null ||
-                amount.signum() < 0
-        ) {
+        if (amount == null || amount.signum() < 0) {
 
             throw new IllegalStateException(
                     "Invalid stored financial value."
@@ -1900,26 +1883,40 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       30. IDEMPOTENCY KEY VALIDATION
-    ========================================== */
+    // ==========================================
+    // 33. ACCOUNT BALANCE DATABASE LIMIT
+    // DECIMAL(19,2)
+    // ==========================================
+
+    private void validateAccountBalanceLimit(
+            BigDecimal balance
+    ) {
+
+        BigDecimal normalized =
+                validateStoredMoney(balance);
+
+        if (normalized.precision() > 19) {
+
+            throw new IllegalStateException(
+                    "Account balance exceeds the supported limit."
+            );
+        }
+    }
+
+    // ==========================================
+    // 34. IDEMPOTENCY KEY VALIDATION
+    // ==========================================
 
     private String validateIdempotencyKey(
             String key
     ) {
 
-        if (
-                key == null ||
-
-                !key.matches(
-
+        if (key == null
+                || !key.matches(
                         "^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-" +
-
                         "[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-" +
-
                         "[a-fA-F0-9]{12}$"
-                )
-        ) {
+                )) {
 
             throw new IllegalArgumentException(
                     "Valid transaction request ID is required."
@@ -1929,19 +1926,15 @@ public class TransactionService {
         return key.toLowerCase(Locale.ROOT);
     }
 
-    /* ==========================================
-       31. DESCRIPTION VALIDATION
-    ========================================== */
+    // ==========================================
+    // 35. DESCRIPTION VALIDATION
+    // ==========================================
 
     private String normalizeDescription(
             String description
     ) {
 
-        if (
-                description == null ||
-                description.isBlank()
-        ) {
-
+        if (description == null || description.isBlank()) {
             return null;
         }
 
@@ -1957,19 +1950,15 @@ public class TransactionService {
         return description;
     }
 
-    /* ==========================================
-       32. TRANSACTION REFERENCE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 36. TRANSACTION REFERENCE VALIDATION
+    // ==========================================
 
     private String normalizeReference(
             String reference
     ) {
 
-        if (
-                reference == null ||
-                reference.isBlank()
-        ) {
-
+        if (reference == null || reference.isBlank()) {
             return null;
         }
 
@@ -1995,31 +1984,36 @@ public class TransactionService {
         return reference;
     }
 
-    /* ==========================================
-       33. TRANSACTION TYPE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 37. TRANSACTION TYPE VALIDATION
+    // ==========================================
 
     private void validateOptionalTransactionType(
             TransactionType transactionType
     ) {
 
-        if (
-                transactionType != null &&
+        if (transactionType == null) {
+            return;
+        }
 
-                transactionType != TransactionType.DEPOSIT &&
+        switch (transactionType) {
 
-                transactionType != TransactionType.WITHDRAWAL
-        ) {
+            case DEPOSIT,
+                 WITHDRAWAL,
+                 TRANSFER_IN,
+                 TRANSFER_OUT -> {
+                return;
+            }
 
-            throw new IllegalArgumentException(
+            default -> throw new IllegalArgumentException(
                     "Unsupported transaction type."
             );
         }
     }
 
-    /* ==========================================
-       34. PAGINATION VALIDATION
-    ========================================== */
+    // ==========================================
+    // 38. PAGINATION VALIDATION
+    // ==========================================
 
     private PageRequest createPageRequest(
             int page,
@@ -2033,10 +2027,7 @@ public class TransactionService {
             );
         }
 
-        if (
-                size < 1 ||
-                size > MAX_PAGE_SIZE
-        ) {
+        if (size < 1 || size > MAX_PAGE_SIZE) {
 
             throw new IllegalArgumentException(
                     "Page size must be between 1 and 100."
@@ -2046,30 +2037,31 @@ public class TransactionService {
         return PageRequest.of(page, size);
     }
 
-    /* ==========================================
-       35. DATE RANGE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 39. DATE RANGE VALIDATION
+    // ==========================================
 
     private void validateDateRange(
             LocalDateTime startDate,
             LocalDateTime endDate
     ) {
 
-        if (
-                startDate == null ||
-                endDate == null ||
-                !startDate.isBefore(endDate)
-        ) {
+        if (startDate == null
+                || endDate == null
+                || !startDate.isBefore(endDate)) {
 
             throw new IllegalArgumentException(
                     "Invalid transaction date range."
             );
         }
+
+        validateSupportedDate(startDate);
+        validateSupportedDate(endDate);
     }
 
-    /* ==========================================
-       36. OPTIONAL DATE RANGE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 40. OPTIONAL DATE RANGE VALIDATION
+    // ==========================================
 
     private void validateOptionalDateRange(
             LocalDateTime startDate,
@@ -2077,14 +2069,11 @@ public class TransactionService {
     ) {
 
         validateSupportedDate(startDate);
-
         validateSupportedDate(endDate);
 
-        if (
-                startDate != null &&
-                endDate != null &&
-                !startDate.isBefore(endDate)
-        ) {
+        if (startDate != null
+                && endDate != null
+                && !startDate.isBefore(endDate)) {
 
             throw new IllegalArgumentException(
                     "Invalid transaction date range."
@@ -2092,9 +2081,9 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       37. SUPPORTED DATABASE DATE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 41. SUPPORTED DATABASE DATE VALIDATION
+    // ==========================================
 
     private void validateSupportedDate(
             LocalDateTime date
@@ -2104,10 +2093,8 @@ public class TransactionService {
             return;
         }
 
-        if (
-                date.getYear() < 1000 ||
-                date.getYear() > 9999
-        ) {
+        if (date.getYear() < 1000
+                || date.getYear() > 9999) {
 
             throw new IllegalArgumentException(
                     "Date is outside the supported range."
@@ -2115,9 +2102,9 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       38. STATEMENT DATE RANGE VALIDATION
-    ========================================== */
+    // ==========================================
+    // 42. STATEMENT DATE RANGE VALIDATION
+    // ==========================================
 
     private void validateStatementDateRange(
             LocalDateTime startDate,
@@ -2129,10 +2116,6 @@ public class TransactionService {
                 endDate
         );
 
-        validateSupportedDate(startDate);
-
-        validateSupportedDate(endDate);
-
         LocalDateTime now =
                 LocalDateTime.now();
 
@@ -2143,15 +2126,9 @@ public class TransactionService {
             );
         }
 
-        // Allow tomorrow at midnight as an exclusive
-        // end boundary for a statement including today.
-
         LocalDateTime latestEndDate =
-
                 now.toLocalDate()
-
                         .plusDays(1)
-
                         .atStartOfDay();
 
         if (endDate.isAfter(latestEndDate)) {
@@ -2161,11 +2138,9 @@ public class TransactionService {
             );
         }
 
-        if (
-                endDate.isAfter(
-                        startDate.plusDays(MAX_STATEMENT_DAYS)
-                )
-        ) {
+        if (endDate.isAfter(
+                startDate.plusDays(MAX_STATEMENT_DAYS)
+        )) {
 
             throw new IllegalArgumentException(
                     "Statement date range cannot exceed 366 days."
@@ -2173,32 +2148,22 @@ public class TransactionService {
         }
     }
 
-    /* ==========================================
-       39. GENERATE UNIQUE TRANSACTION REFERENCE
-    ========================================== */
+    // ==========================================
+    // 43. UNIQUE TRANSACTION REFERENCE
+    // ==========================================
 
     private String generateTransactionReference() {
 
         for (int attempt = 0; attempt < 10; attempt++) {
 
             String reference = "NEXA-" +
-
                     UUID.randomUUID()
-
                             .toString()
-
                             .replace("-", "")
-
                             .toUpperCase(Locale.ROOT);
 
-            if (
-
-                    !transactionRepository
-
-                            .existsByTransactionReference(
-                                    reference
-                            )
-            ) {
+            if (!transactionRepository
+                    .existsByTransactionReference(reference)) {
 
                 return reference;
             }
@@ -2209,9 +2174,9 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       40. CONVERT ENTITY TO SAFE RESPONSE
-    ========================================== */
+    // ==========================================
+    // 44. CONVERT ENTITY TO SAFE RESPONSE
+    // ==========================================
 
     private TransactionResponse toResponse(
             Transaction transaction,
@@ -2239,15 +2204,12 @@ public class TransactionService {
         );
     }
 
-    /* ==========================================
-       RESPONSE RECORDS
-    ========================================== */
-
-    /* ==========================================
-       41. TRANSACTION RESPONSE
-    ========================================== */
+    // ==========================================
+    // 45. TRANSACTION RESPONSE RECORD
+    // ==========================================
 
     public record TransactionResponse(
+
             Long id,
             Long accountId,
             String maskedAccountNumber,
@@ -2262,93 +2224,206 @@ public class TransactionService {
             String transactionStatus,
             LocalDateTime createdAt,
             boolean duplicateRequest
+
     ) {
     }
 
-    /* ==========================================
-       42. TRANSACTION SUMMARY
-    ========================================== */
+    // ==========================================
+    // 46. UPGRADED TRANSACTION SUMMARY
+    // ==========================================
 
     public record TransactionSummary(
+
+            // Existing fields
+
             BigDecimal totalDeposits,
             BigDecimal totalWithdrawals,
             BigDecimal netCashFlow,
             long totalTransactions,
             long depositCount,
             long withdrawalCount,
-            String currency
+            String currency,
+
+            // Money transfer fields
+
+            BigDecimal totalTransferIn,
+            BigDecimal totalTransferOut,
+
+            BigDecimal totalCredits,
+            BigDecimal totalDebits,
+
+            long transferInCount,
+            long transferOutCount,
+
+            long creditCount,
+            long debitCount,
+
+            long transferCount
+
     ) {
+
+        // Backward-compatible constructor
+
+        public TransactionSummary(
+                BigDecimal totalDeposits,
+                BigDecimal totalWithdrawals,
+                BigDecimal netCashFlow,
+                long totalTransactions,
+                long depositCount,
+                long withdrawalCount,
+                String currency
+        ) {
+
+            this(
+                    totalDeposits,
+                    totalWithdrawals,
+                    netCashFlow,
+                    totalTransactions,
+                    depositCount,
+                    withdrawalCount,
+                    currency,
+                    ZERO,
+                    ZERO,
+                    totalDeposits,
+                    totalWithdrawals,
+                    0L,
+                    0L,
+                    depositCount,
+                    withdrawalCount,
+                    0L
+            );
+        }
     }
 
-    /* ==========================================
-       43. PERIOD SUMMARY
-    ========================================== */
+    // ==========================================
+    // 47. UPGRADED PERIOD SUMMARY
+    // ==========================================
 
     public record PeriodSummary(
+
             LocalDateTime startDate,
             LocalDateTime endDate,
+
             BigDecimal totalDeposits,
             BigDecimal totalWithdrawals,
             BigDecimal netCashFlow,
-            String currency
+
+            String currency,
+
+            BigDecimal totalTransferIn,
+            BigDecimal totalTransferOut,
+
+            BigDecimal totalCredits,
+            BigDecimal totalDebits
+
     ) {
+
+        // Backward-compatible constructor
+
+        public PeriodSummary(
+                LocalDateTime startDate,
+                LocalDateTime endDate,
+                BigDecimal totalDeposits,
+                BigDecimal totalWithdrawals,
+                BigDecimal netCashFlow,
+                String currency
+        ) {
+
+            this(
+                    startDate,
+                    endDate,
+                    totalDeposits,
+                    totalWithdrawals,
+                    netCashFlow,
+                    currency,
+                    ZERO,
+                    ZERO,
+                    totalDeposits,
+                    totalWithdrawals
+            );
+        }
     }
 
-    /* ==========================================
-       44. ADVANCED TRANSACTION HISTORY RESPONSE
-    ========================================== */
+    // ==========================================
+    // 48. ADVANCED TRANSACTION HISTORY RESPONSE
+    // ==========================================
 
     public record TransactionHistoryResponse(
+
             List<TransactionResponse> transactions,
+
             TransactionSummary summary,
+
             int page,
             int size,
+
             long totalElements,
+
             int totalPages,
+
             boolean first,
             boolean last
+
     ) {
     }
 
-    /* ==========================================
-       45. BANK STATEMENT TRANSACTION RECORD
-    ========================================== */
+    // ==========================================
+    // 49. BANK STATEMENT TRANSACTION RECORD
+    // ==========================================
 
     public record StatementTransaction(
+
             String transactionReference,
             String transactionType,
             String description,
+
             BigDecimal credit,
             BigDecimal debit,
+
             BigDecimal previousBalance,
             BigDecimal runningBalance,
+
             String transactionStatus,
+
             LocalDateTime createdAt
+
     ) {
     }
 
-    /* ==========================================
-       46. COMPLETE BANK STATEMENT DATA
-    ========================================== */
+    // ==========================================
+    // 50. COMPLETE BANK STATEMENT DATA
+    // ==========================================
 
     public record StatementData(
+
             String statementReference,
+
             String customerName,
+
             Long accountId,
+
             String maskedAccountNumber,
             String accountType,
+
             String currency,
+
             LocalDateTime startDate,
             LocalDateTime endDate,
+
             BigDecimal openingBalance,
             BigDecimal totalCredits,
             BigDecimal totalDebits,
             BigDecimal closingBalance,
+
             long totalTransactions,
+
             long creditCount,
             long debitCount,
+
             List<StatementTransaction> transactions,
+
             LocalDateTime generatedAt
+
     ) {
     }
 }
