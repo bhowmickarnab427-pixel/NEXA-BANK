@@ -18,21 +18,19 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import org.springframework.data.domain.Page;
-
 import org.springframework.format.annotation.DateTimeFormat;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import org.springframework.security.access.AccessDeniedException;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,7 +39,7 @@ import java.util.UUID;
 
 /* ==========================================
    NEXA BANK - TRANSACTION CONTROLLER
-   Advanced Transaction History REST API
+   PHASE 26 - MONEY TRANSFER INTEGRATION
 ========================================== */
 
 @RestController
@@ -49,27 +47,23 @@ import java.util.UUID;
 public class TransactionController {
 
     private static final Logger logger =
-            LoggerFactory.getLogger(
-                    TransactionController.class
-            );
+            LoggerFactory.getLogger(TransactionController.class);
 
     private final TransactionService transactionService;
 
-    /* ==========================================
-       1. CONSTRUCTOR
-    ========================================== */
+    // ==========================================
+    // 1. CONSTRUCTOR
+    // ==========================================
 
     public TransactionController(
             TransactionService transactionService
     ) {
-
-        this.transactionService =
-                transactionService;
+        this.transactionService = transactionService;
     }
 
-    /* ==========================================
-       2. DEPOSIT MONEY
-    ========================================== */
+    // ==========================================
+    // 2. DEPOSIT MONEY
+    // ==========================================
 
     @PostMapping("/deposit")
     public ResponseEntity<TransactionResult> deposit(
@@ -90,9 +84,9 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       3. WITHDRAW MONEY
-    ========================================== */
+    // ==========================================
+    // 3. WITHDRAW MONEY
+    // ==========================================
 
     @PostMapping("/withdraw")
     public ResponseEntity<TransactionResult> withdraw(
@@ -113,9 +107,9 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       4. GET ALL USER TRANSACTIONS
-    ========================================== */
+    // ==========================================
+    // 4. GET ALL USER TRANSACTIONS
+    // ==========================================
 
     @GetMapping
     public ResponseEntity<TransactionListResponse>
@@ -129,18 +123,17 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
+        return paginatedResponse(
                 transactionService.getMyTransactions(
                         page,
                         size
-                );
-
-        return paginatedResponse(transactions);
+                )
+        );
     }
 
-    /* ==========================================
-       5. GET ACCOUNT TRANSACTIONS
-    ========================================== */
+    // ==========================================
+    // 5. ACCOUNT WISE TRANSACTIONS
+    // ==========================================
 
     @GetMapping("/account/{accountId}")
     public ResponseEntity<TransactionListResponse>
@@ -156,26 +149,23 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
+        return paginatedResponse(
                 transactionService.getAccountTransactions(
                         accountId,
                         page,
                         size
-                );
-
-        return paginatedResponse(transactions);
+                )
+        );
     }
 
-    /* ==========================================
-       6. GET TRANSACTION DETAILS
-    ========================================== */
+    // ==========================================
+    // 6. TRANSACTION DETAILS
+    // ==========================================
 
     @GetMapping("/{transactionId}")
     public ResponseEntity<TransactionResult>
     getTransactionDetails(
-
             @PathVariable Long transactionId
-
     ) {
 
         TransactionResponse transaction =
@@ -184,9 +174,7 @@ public class TransactionController {
                 );
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new TransactionResult(
                         true,
                         "Transaction retrieved successfully.",
@@ -194,16 +182,14 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       7. SEARCH BY REFERENCE NUMBER
-    ========================================== */
+    // ==========================================
+    // 7. SEARCH BY TRANSACTION REFERENCE
+    // ==========================================
 
     @GetMapping("/reference/{reference}")
     public ResponseEntity<TransactionResult>
     getTransactionByReference(
-
             @PathVariable String reference
-
     ) {
 
         TransactionResponse transaction =
@@ -212,9 +198,7 @@ public class TransactionController {
                 );
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new TransactionResult(
                         true,
                         "Transaction retrieved successfully.",
@@ -222,9 +206,14 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       8. FILTER BY TRANSACTION TYPE
-    ========================================== */
+    // ==========================================
+    // 8. FILTER BY TRANSACTION TYPE
+    //
+    // DEPOSIT
+    // WITHDRAWAL
+    // TRANSFER_IN
+    // TRANSFER_OUT
+    // ==========================================
 
     @GetMapping("/type/{type}")
     public ResponseEntity<TransactionListResponse>
@@ -240,19 +229,18 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
+        return paginatedResponse(
                 transactionService.getTransactionsByType(
                         type,
                         page,
                         size
-                );
-
-        return paginatedResponse(transactions);
+                )
+        );
     }
 
-    /* ==========================================
-       9. FILTER BY DATE RANGE
-    ========================================== */
+    // ==========================================
+    // 9. DATE RANGE TRANSACTIONS
+    // ==========================================
 
     @GetMapping("/date-range")
     public ResponseEntity<TransactionListResponse>
@@ -278,20 +266,22 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
+        return paginatedResponse(
                 transactionService.getTransactionsByDate(
                         startDate,
                         endDate,
                         page,
                         size
-                );
-
-        return paginatedResponse(transactions);
+                )
+        );
     }
 
-    /* ==========================================
-       10. TRANSACTION SUMMARY
-    ========================================== */
+    // ==========================================
+    // 10. COMPLETE TRANSACTION SUMMARY
+    //
+    // Includes deposits, withdrawals,
+    // transfers, credits and debits.
+    // ==========================================
 
     @GetMapping("/summary")
     public ResponseEntity<SummaryResponse>
@@ -301,9 +291,7 @@ public class TransactionController {
                 transactionService.getTransactionSummary();
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new SummaryResponse(
                         true,
                         "Transaction summary retrieved.",
@@ -311,9 +299,9 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       11. PERIOD BASED ANALYTICS
-    ========================================== */
+    // ==========================================
+    // 11. PERIOD BASED ANALYTICS
+    // ==========================================
 
     @GetMapping("/analytics")
     public ResponseEntity<AnalyticsResponse>
@@ -340,9 +328,7 @@ public class TransactionController {
                 );
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new AnalyticsResponse(
                         true,
                         "Transaction analytics retrieved.",
@@ -350,15 +336,9 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       PHASE 25
-       ADVANCED TRANSACTION HISTORY APIs
-    ========================================== */
-
-    /* ==========================================
-       12. COMPLETE TRANSACTION HISTORY
-       WITH FINANCIAL SUMMARY
-    ========================================== */
+    // ==========================================
+    // 12. COMPLETE TRANSACTION HISTORY
+    // ==========================================
 
     @GetMapping("/history")
     public ResponseEntity<HistoryResponse>
@@ -376,28 +356,19 @@ public class TransactionController {
             )
             TransactionType transactionType,
 
-            @RequestParam(
-                    name = "startDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime startDate,
 
-            @RequestParam(
-                    name = "endDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime endDate,
 
-            @RequestParam(
-                    name = "reference",
-                    required = false
-            )
+            @RequestParam(required = false)
             String reference,
 
             @RequestParam(defaultValue = "0")
@@ -409,7 +380,6 @@ public class TransactionController {
     ) {
 
         TransactionHistoryResponse history =
-
                 transactionService.getTransactionHistory(
                         accountId,
                         transactionType,
@@ -421,36 +391,24 @@ public class TransactionController {
                 );
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new HistoryResponse(
-
                         true,
-
                         "Transaction history retrieved successfully.",
-
                         history.transactions(),
-
                         history.summary(),
-
                         history.page(),
-
                         history.size(),
-
                         history.totalElements(),
-
                         history.totalPages(),
-
                         history.first(),
-
                         history.last()
                 ));
     }
 
-    /* ==========================================
-       13. ADVANCED TRANSACTION FILTER
-    ========================================== */
+    // ==========================================
+    // 13. ADVANCED TRANSACTION FILTER
+    // ==========================================
 
     @GetMapping("/filter")
     public ResponseEntity<TransactionListResponse>
@@ -468,28 +426,19 @@ public class TransactionController {
             )
             TransactionType transactionType,
 
-            @RequestParam(
-                    name = "startDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime startDate,
 
-            @RequestParam(
-                    name = "endDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime endDate,
 
-            @RequestParam(
-                    name = "reference",
-                    required = false
-            )
+            @RequestParam(required = false)
             String reference,
 
             @RequestParam(defaultValue = "0")
@@ -500,8 +449,7 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
-
+        return paginatedResponse(
                 transactionService.getFilteredTransactions(
                         accountId,
                         transactionType,
@@ -510,14 +458,13 @@ public class TransactionController {
                         reference,
                         page,
                         size
-                );
-
-        return paginatedResponse(transactions);
+                )
+        );
     }
 
-    /* ==========================================
-       14. FILTERED FINANCIAL SUMMARY
-    ========================================== */
+    // ==========================================
+    // 14. FILTERED FINANCIAL SUMMARY
+    // ==========================================
 
     @GetMapping("/filtered-summary")
     public ResponseEntity<SummaryResponse>
@@ -535,34 +482,24 @@ public class TransactionController {
             )
             TransactionType transactionType,
 
-            @RequestParam(
-                    name = "startDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime startDate,
 
-            @RequestParam(
-                    name = "endDate",
-                    required = false
-            )
+            @RequestParam(required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE_TIME
             )
             LocalDateTime endDate,
 
-            @RequestParam(
-                    name = "reference",
-                    required = false
-            )
+            @RequestParam(required = false)
             String reference
 
     ) {
 
         TransactionSummary summary =
-
                 transactionService
                         .getFilteredTransactionSummary(
                                 accountId,
@@ -573,9 +510,7 @@ public class TransactionController {
                         );
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new SummaryResponse(
                         true,
                         "Filtered transaction summary retrieved.",
@@ -583,9 +518,9 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       15. ACCOUNT WISE DATE RANGE HISTORY
-    ========================================== */
+    // ==========================================
+    // 15. ACCOUNT WISE DATE RANGE HISTORY
+    // ==========================================
 
     @GetMapping("/account/{accountId}/date-range")
     public ResponseEntity<TransactionListResponse>
@@ -613,8 +548,7 @@ public class TransactionController {
 
     ) {
 
-        Page<TransactionResponse> transactions =
-
+        return paginatedResponse(
                 transactionService
                         .getAccountTransactionsByDateRange(
                                 accountId,
@@ -622,20 +556,82 @@ public class TransactionController {
                                 endDate,
                                 page,
                                 size
-                        );
-
-        return paginatedResponse(transactions);
+                        )
+        );
     }
 
-    /* ==========================================
-       16. TRANSACTION RESPONSE HELPER
-    ========================================== */
+    // ==========================================
+    // 16. INCOMING TRANSFER HISTORY
+    // ==========================================
+
+    @GetMapping("/transfer-in")
+    public ResponseEntity<TransactionListResponse>
+    getIncomingTransfers(
+
+            @RequestParam(required = false)
+            Long accountId,
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "20")
+            int size
+
+    ) {
+
+        return paginatedResponse(
+                transactionService.getFilteredTransactions(
+                        accountId,
+                        TransactionType.TRANSFER_IN,
+                        null,
+                        null,
+                        null,
+                        page,
+                        size
+                )
+        );
+    }
+
+    // ==========================================
+    // 17. OUTGOING TRANSFER HISTORY
+    // ==========================================
+
+    @GetMapping("/transfer-out")
+    public ResponseEntity<TransactionListResponse>
+    getOutgoingTransfers(
+
+            @RequestParam(required = false)
+            Long accountId,
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "20")
+            int size
+
+    ) {
+
+        return paginatedResponse(
+                transactionService.getFilteredTransactions(
+                        accountId,
+                        TransactionType.TRANSFER_OUT,
+                        null,
+                        null,
+                        null,
+                        page,
+                        size
+                )
+        );
+    }
+
+    // ==========================================
+    // 18. TRANSACTION RESPONSE HELPER
+    // ==========================================
 
     private ResponseEntity<TransactionResult>
     transactionResult(
 
             TransactionResponse transaction,
-
             String message
 
     ) {
@@ -644,21 +640,15 @@ public class TransactionController {
                 transaction.duplicateRequest();
 
         HttpStatus status = duplicate
-
                 ? HttpStatus.OK
-
                 : HttpStatus.CREATED;
 
         String responseMessage = duplicate
-
                 ? "Transaction was already completed."
-
                 : message;
 
         return ResponseEntity.status(status)
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new TransactionResult(
                         true,
                         responseMessage,
@@ -666,57 +656,69 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       17. PAGINATION RESPONSE HELPER
-    ========================================== */
+    // ==========================================
+    // 19. PAGINATION RESPONSE HELPER
+    // ==========================================
 
     private ResponseEntity<TransactionListResponse>
     paginatedResponse(
-
             Page<TransactionResponse> transactions
-
     ) {
 
         return ResponseEntity.ok()
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new TransactionListResponse(
-
                         true,
-
                         "Transactions retrieved successfully.",
-
                         transactions.getContent(),
-
                         transactions.getNumber(),
-
                         transactions.getSize(),
-
                         transactions.getTotalElements(),
-
                         transactions.getTotalPages(),
-
                         transactions.isFirst(),
-
                         transactions.isLast()
                 ));
     }
 
-    /* ==========================================
-       18. VALIDATION ERROR HANDLER
-    ========================================== */
+    // ==========================================
+    // 20. INVALID PARAMETER TYPE HANDLER
+    // ==========================================
+
+    @ExceptionHandler(
+            MethodArgumentTypeMismatchException.class
+    )
+    public ResponseEntity<ErrorResponse>
+    handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception
+    ) {
+
+        if (TransactionType.class.equals(
+                exception.getRequiredType()
+        )) {
+
+            return error(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_TRANSACTION_TYPE",
+                    "Supported types are DEPOSIT, WITHDRAWAL, "
+                    + "TRANSFER_IN and TRANSFER_OUT."
+            );
+        }
+
+        return error(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_REQUEST",
+                "Please provide valid transaction details or filters."
+        );
+    }
+
+    // ==========================================
+    // 21. VALIDATION ERROR HANDLER
+    // ==========================================
 
     @ExceptionHandler({
-
             MethodArgumentNotValidException.class,
-
             HttpMessageNotReadableException.class,
-
-            MethodArgumentTypeMismatchException.class,
-
             MissingServletRequestParameterException.class
-
     })
     public ResponseEntity<ErrorResponse>
     handleValidationError(Exception exception) {
@@ -728,16 +730,14 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       19. INVALID ARGUMENT HANDLER
-    ========================================== */
+    // ==========================================
+    // 22. INVALID ARGUMENT HANDLER
+    // ==========================================
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse>
     handleInvalidArgument(
-
             IllegalArgumentException exception
-
     ) {
 
         String message = exception.getMessage();
@@ -760,8 +760,7 @@ public class TransactionController {
             );
         }
 
-        if ("Invalid transaction date range."
-                .equals(message)) {
+        if ("Invalid transaction date range.".equals(message)) {
 
             return error(
                     HttpStatus.BAD_REQUEST,
@@ -799,15 +798,9 @@ public class TransactionController {
             );
         }
 
-        if (
-                "Invalid transaction reference."
-                        .equals(message)
-
-                ||
-
-                "Enter a valid NEXA transaction reference."
-                        .equals(message)
-        ) {
+        if ("Invalid transaction reference.".equals(message)
+                || "Enter a valid NEXA transaction reference."
+                        .equals(message)) {
 
             return error(
                     HttpStatus.BAD_REQUEST,
@@ -825,15 +818,10 @@ public class TransactionController {
             );
         }
 
-        if (
-                "Unsupported transaction type."
-                        .equals(message)
-
-                ||
-
-                "Transaction type is required."
-                        .equals(message)
-        ) {
+        if ("Unsupported transaction type.".equals(message)
+                || "Transaction type is required.".equals(message)
+                || "Unsupported transaction operation."
+                        .equals(message)) {
 
             return error(
                     HttpStatus.BAD_REQUEST,
@@ -849,22 +837,19 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       20. FINANCIAL ERROR HANDLER
-    ========================================== */
+    // ==========================================
+    // 23. FINANCIAL ERROR HANDLER
+    // ==========================================
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse>
     handleTransactionError(
-
             IllegalStateException exception
-
     ) {
 
         String message = exception.getMessage();
 
-        if ("Insufficient account balance."
-                .equals(message)) {
+        if ("Insufficient account balance.".equals(message)) {
 
             return error(
                     HttpStatus.CONFLICT,
@@ -893,27 +878,21 @@ public class TransactionController {
             );
         }
 
-        if (
+        if ("Account balance exceeds the supported limit."
+                .equals(message)) {
 
-                "Transaction summary is inconsistent."
-                        .equals(message)
+            return error(
+                    HttpStatus.CONFLICT,
+                    "BALANCE_LIMIT_EXCEEDED",
+                    "Account balance exceeds the supported limit."
+            );
+        }
 
-                ||
-
-                "Transaction history is inconsistent."
-                        .equals(message)
-
-                ||
-
-                "Invalid stored financial value."
-                        .equals(message)
-
-                ||
-
-                "Invalid stored financial precision."
-                        .equals(message)
-
-        ) {
+        if ("Transaction summary is inconsistent.".equals(message)
+                || "Transaction history is inconsistent.".equals(message)
+                || "Invalid stored financial value.".equals(message)
+                || "Invalid stored financial precision.".equals(message)
+                || "Invalid transaction count.".equals(message)) {
 
             logger.error(
                     "Transaction history financial validation failed."
@@ -922,7 +901,8 @@ public class TransactionController {
             return error(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "HISTORY_UNAVAILABLE",
-                    "Transaction history is temporarily unavailable. Please try again later."
+                    "Transaction history is temporarily unavailable. "
+                    + "Please try again later."
             );
         }
 
@@ -937,16 +917,14 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       21. ACCESS DENIED
-    ========================================== */
+    // ==========================================
+    // 24. ACCESS DENIED
+    // ==========================================
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse>
     handleAccessDenied(
-
             AccessDeniedException exception
-
     ) {
 
         return error(
@@ -956,16 +934,14 @@ public class TransactionController {
         );
     }
 
-    /* ==========================================
-       22. DATABASE CONFLICT
-    ========================================== */
+    // ==========================================
+    // 25. DATABASE CONFLICT
+    // ==========================================
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse>
     handleDatabaseConflict(
-
             DataIntegrityViolationException exception
-
     ) {
 
         logger.warn(
@@ -975,20 +951,19 @@ public class TransactionController {
         return error(
                 HttpStatus.CONFLICT,
                 "DATABASE_CONFLICT",
-                "Transaction could not be confirmed. Check transaction history before retrying."
+                "Transaction could not be confirmed. "
+                + "Check transaction history before retrying."
         );
     }
 
-    /* ==========================================
-       23. DATABASE ERROR
-    ========================================== */
+    // ==========================================
+    // 26. DATABASE ERROR
+    // ==========================================
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse>
     handleDatabaseError(
-
             DataAccessException exception
-
     ) {
 
         logger.error(
@@ -998,13 +973,15 @@ public class TransactionController {
         return error(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "DATABASE_UNAVAILABLE",
-                "Transaction data is temporarily unavailable. If you submitted a transaction, check its history before retrying."
+                "Transaction data is temporarily unavailable. "
+                + "If you submitted a transaction, "
+                + "check its history before retrying."
         );
     }
 
-    /* ==========================================
-       24. UNEXPECTED ERROR
-    ========================================== */
+    // ==========================================
+    // 27. UNEXPECTED ERROR
+    // ==========================================
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse>
@@ -1022,29 +999,25 @@ public class TransactionController {
         return error(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
-                "Unable to complete the transaction request. Reference: "
-                        + errorId
+                "Unable to complete the transaction request. "
+                + "Reference: " + errorId
         );
     }
 
-    /* ==========================================
-       25. ERROR RESPONSE HELPER
-    ========================================== */
+    // ==========================================
+    // 28. ERROR RESPONSE HELPER
+    // ==========================================
 
     private ResponseEntity<ErrorResponse> error(
 
             HttpStatus status,
-
             String errorCode,
-
             String message
 
     ) {
 
         return ResponseEntity.status(status)
-
                 .cacheControl(CacheControl.noStore())
-
                 .body(new ErrorResponse(
                         false,
                         errorCode,
@@ -1052,13 +1025,9 @@ public class TransactionController {
                 ));
     }
 
-    /* ==========================================
-       REQUEST AND RESPONSE DTOs
-    ========================================== */
-
-    /* ==========================================
-       26. TRANSACTION REQUEST
-    ========================================== */
+    // ==========================================
+    // 29. TRANSACTION REQUEST DTO
+    // ==========================================
 
     public record TransactionRequest(
 
@@ -1084,58 +1053,57 @@ public class TransactionController {
             String description
 
     ) {
+
+        @Override
+        public String toString() {
+
+            return "TransactionRequest[redacted]";
+        }
     }
 
-    /* ==========================================
-       27. TRANSACTION RESULT
-    ========================================== */
+    // ==========================================
+    // 30. TRANSACTION RESULT DTO
+    // ==========================================
 
     public record TransactionResult(
 
             boolean success,
-
             String message,
-
             TransactionResponse transaction
 
     ) {
     }
 
-    /* ==========================================
-       28. PAGINATED TRANSACTION LIST
-    ========================================== */
+    // ==========================================
+    // 31. PAGINATED TRANSACTION LIST
+    // ==========================================
 
     public record TransactionListResponse(
 
             boolean success,
-
             String message,
 
             List<TransactionResponse> transactions,
 
             int page,
-
             int size,
 
             long totalElements,
-
             int totalPages,
 
             boolean first,
-
             boolean last
 
     ) {
     }
 
-    /* ==========================================
-       29. TRANSACTION SUMMARY RESPONSE
-    ========================================== */
+    // ==========================================
+    // 32. TRANSACTION SUMMARY RESPONSE
+    // ==========================================
 
     public record SummaryResponse(
 
             boolean success,
-
             String message,
 
             TransactionSummary summary
@@ -1143,14 +1111,13 @@ public class TransactionController {
     ) {
     }
 
-    /* ==========================================
-       30. ANALYTICS RESPONSE
-    ========================================== */
+    // ==========================================
+    // 33. ANALYTICS RESPONSE
+    // ==========================================
 
     public record AnalyticsResponse(
 
             boolean success,
-
             String message,
 
             PeriodSummary analytics
@@ -1158,14 +1125,13 @@ public class TransactionController {
     ) {
     }
 
-    /* ==========================================
-       31. ADVANCED HISTORY RESPONSE
-    ========================================== */
+    // ==========================================
+    // 34. ADVANCED HISTORY RESPONSE
+    // ==========================================
 
     public record HistoryResponse(
 
             boolean success,
-
             String message,
 
             List<TransactionResponse> transactions,
@@ -1173,30 +1139,25 @@ public class TransactionController {
             TransactionSummary summary,
 
             int page,
-
             int size,
 
             long totalElements,
-
             int totalPages,
 
             boolean first,
-
             boolean last
 
     ) {
     }
 
-    /* ==========================================
-       32. ERROR RESPONSE
-    ========================================== */
+    // ==========================================
+    // 35. ERROR RESPONSE
+    // ==========================================
 
     public record ErrorResponse(
 
             boolean success,
-
             String errorCode,
-
             String message
 
     ) {
