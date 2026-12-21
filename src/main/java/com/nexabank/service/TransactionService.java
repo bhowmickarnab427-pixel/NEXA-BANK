@@ -8,7 +8,6 @@ import com.nexabank.model.User;
 
 import com.nexabank.repository.BankAccountRepository;
 import com.nexabank.repository.TransactionRepository;
-import com.nexabank.repository.UserRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,9 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -48,7 +44,7 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final BankAccountRepository bankAccountRepository;
-    private final UserRepository userRepository;
+    private final SessionIdentityService sessionIdentityService;
     private final ApplicationEventPublisher eventPublisher;
 
     private static final BigDecimal MAX_TRANSACTION_AMOUNT =
@@ -68,12 +64,12 @@ public class TransactionService {
     public TransactionService(
             TransactionRepository transactionRepository,
             BankAccountRepository bankAccountRepository,
-            UserRepository userRepository,
+            SessionIdentityService sessionIdentityService,
             ApplicationEventPublisher eventPublisher
     ) {
         this.transactionRepository = transactionRepository;
         this.bankAccountRepository = bankAccountRepository;
-        this.userRepository = userRepository;
+        this.sessionIdentityService = sessionIdentityService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -81,7 +77,7 @@ public class TransactionService {
     // 2. DEPOSIT MONEY
     // ==========================================
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransactionResponse deposit(
             Long accountId,
             BigDecimal amount,
@@ -101,7 +97,7 @@ public class TransactionService {
     // 3. WITHDRAW MONEY
     // ==========================================
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransactionResponse withdraw(
             Long accountId,
             BigDecimal amount,
@@ -1702,106 +1698,15 @@ public class TransactionService {
     // 29. AUTHENTICATED USER VALIDATION
     // ==========================================
 
-    private User getAuthenticatedUser(
-            boolean lockUser
-    ) {
-
-        Authentication authentication =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication();
-
-        if (authentication == null
-                || !authentication.isAuthenticated()) {
-
-            throw new AccessDeniedException(
-                    "Authentication required."
-            );
-        }
-
-        String email =
-                authentication.getName();
-
-        if (email == null
-                || !email.contains("@")
-                || email.length() > 254) {
-
-            throw new AccessDeniedException(
-                    "Invalid authentication."
-            );
-        }
-
-        email = email.trim()
-                .toLowerCase(Locale.ROOT);
-
-        List<User> users;
+    private User getAuthenticatedUser(boolean lockUser) {
 
         if (lockUser) {
-
-            users = userRepository
-                    .findByEmailForUpdate(email);
-
-        } else {
-
-            users = userRepository
-                    .findByEmailIgnoreCase(email);
+            return sessionIdentityService
+                    .requireLockedAuthenticatedUser();
         }
 
-        if (users.size() != 1) {
-
-            throw new AccessDeniedException(
-                    "Account unavailable."
-            );
-        }
-
-        User user = users.get(0);
-
-        if (!user.canLogin()
-                || !user.isEmailVerified()
-                || user.getRole() == null) {
-
-            throw new AccessDeniedException(
-                    "Account unavailable."
-            );
-        }
-
-        String expectedRole =
-                "ROLE_" + user.getRole().name();
-
-        if (!"ROLE_USER".equals(expectedRole)
-                && !"ROLE_ADMIN".equals(expectedRole)) {
-
-            throw new AccessDeniedException(
-                    "Invalid account permissions."
-            );
-        }
-
-        long roleCount =
-                authentication.getAuthorities()
-                        .stream()
-                        .filter(authority ->
-                                authority.getAuthority()
-                                        .startsWith("ROLE_")
-                        )
-                        .count();
-
-        boolean validRole =
-                authentication.getAuthorities()
-                        .stream()
-                        .anyMatch(authority ->
-                                expectedRole.equals(
-                                        authority.getAuthority()
-                                )
-                        );
-
-        if (roleCount != 1 || !validRole) {
-
-            throw new AccessDeniedException(
-                    "Invalid account permissions."
-            );
-        }
-
-        return user;
+        return sessionIdentityService
+                .requireAuthenticatedUser();
     }
 
     // ==========================================
