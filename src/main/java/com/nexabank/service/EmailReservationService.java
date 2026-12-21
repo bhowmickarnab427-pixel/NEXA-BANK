@@ -14,10 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
+import org.springframework.security.access.AccessDeniedException;
+
 import java.util.Objects;
 
 // ============================================
 // NEXA BANK - PERMANENT EMAIL SECURITY SERVICE
+// EDUCATIONAL BANKING SIMULATION
 // ============================================
 
 @Service
@@ -423,6 +426,324 @@ public class EmailReservationService {
                 "This email address is unavailable."
             );
         }
+    }
+
+    // ========================================
+    // 12. ATOMIC VERIFIED EMAIL REPLACEMENT
+    // ========================================
+    //
+    // INTERNAL SERVICE USE ONLY.
+    //
+    // The calling service MUST verify and consume
+    // both current and new email OTP challenges.
+    //
+    // This method does not perform OTP verification.
+    //
+    // Never expose this method directly through
+    // a REST controller.
+    //
+    // An existing database transaction is required.
+    //
+    // ========================================
+
+    @Transactional(
+        propagation = Propagation.MANDATORY,
+        rollbackFor = Exception.class
+    )
+    User replaceVerifiedEmail(
+
+            Long customerId,
+
+            String expectedCurrentEmail,
+
+            String verifiedNewEmail,
+
+            long expectedSessionVersion
+
+    ) {
+
+        // ====================================
+        // 12.1 VALIDATE CUSTOMER IDENTITY
+        // ====================================
+
+        if (customerId == null
+
+                || customerId <= 0
+
+                || expectedSessionVersion < 0) {
+
+            throw new AccessDeniedException(
+                "Invalid email change identity."
+            );
+        }
+
+        // ====================================
+        // 12.2 NORMALIZE EMAIL ADDRESSES
+        // ====================================
+
+        String currentEmail =
+                validateEmail(
+                    expectedCurrentEmail
+                );
+
+        String newEmail =
+                validateEmail(
+                    verifiedNewEmail
+                );
+
+        if (currentEmail.equals(newEmail)) {
+
+            throw new IllegalArgumentException(
+                "New email must be different from current email."
+            );
+        }
+
+        // ====================================
+        // 12.3 LOCK CUSTOMER RECORD
+        // ====================================
+
+        User user = lockCustomer(customerId);
+
+        // ====================================
+        // 12.4 VALIDATE CUSTOMER ACCOUNT
+        // ====================================
+
+        if (!user.canLogin()
+
+                || !user.isEmailVerified()
+
+                || user.getRole() != User.Role.USER) {
+
+            throw new AccessDeniedException(
+                "Customer account is unavailable."
+            );
+        }
+
+        // ====================================
+        // 12.5 VALIDATE SESSION VERSION
+        // ====================================
+
+        if (!user.matchesSessionVersion(
+                expectedSessionVersion
+        )) {
+
+            throw new AccessDeniedException(
+                "Email change session has expired."
+            );
+        }
+
+        // ====================================
+        // 12.6 VALIDATE CURRENT EMAIL IDENTITY
+        // ====================================
+
+        if (!Objects.equals(
+
+                currentEmail,
+
+                User.normalizeEmail(
+                    user.getEmail()
+                )
+
+        )) {
+
+            throw new AccessDeniedException(
+                "Customer email identity has changed."
+            );
+        }
+
+        // ====================================
+        // 12.7 LOCK CURRENT EMAIL RESERVATION
+        // ====================================
+
+        EmailReservation currentReservation =
+                reservationRepository
+                    .findByUserIdAndStatusForUpdate(
+
+                        customerId,
+
+                        ReservationStatus.ACTIVE
+
+                    )
+                    .orElseThrow(() ->
+                        new IllegalStateException(
+                            "Active email reservation unavailable."
+                        )
+                    );
+
+        entityManager.refresh(
+
+            currentReservation,
+
+            LockModeType.PESSIMISTIC_WRITE
+        );
+
+        // ====================================
+        // 12.8 VALIDATE RESERVATION OWNERSHIP
+        // ====================================
+
+        if (!currentReservation.isActive()
+
+                || !currentReservation.belongsTo(
+                        customerId
+                )
+
+                || !currentEmail.equals(
+                        currentReservation.getEmail()
+                )) {
+
+            throw new AccessDeniedException(
+                "Current email ownership verification failed."
+            );
+        }
+
+        // ====================================
+        // 12.9 CHECK NEW EMAIL RESERVATION
+        // ====================================
+
+        if (reservationRepository
+                .findByEmailForUpdate(
+                    newEmail
+                )
+                .isPresent()) {
+
+            throw new IllegalArgumentException(
+                "This email address is unavailable."
+            );
+        }
+
+        // ====================================
+        // 12.10 CHECK EXISTING CUSTOMER EMAIL
+        // ====================================
+
+        if (userRepository
+                .existsByEmailIgnoreCase(
+                    newEmail
+                )) {
+
+            throw new IllegalArgumentException(
+                "This email address is unavailable."
+            );
+        }
+
+        // ====================================
+        // 12.11 CALCULATE NEXT SESSION VERSION
+        // ====================================
+
+        long nextSessionVersion =
+                Math.incrementExact(
+                    expectedSessionVersion
+                );
+
+        // ====================================
+        // 12.12 PERMANENTLY RETIRE OLD EMAIL
+        // ====================================
+
+        currentReservation.retire();
+
+        reservationRepository.saveAndFlush(
+            currentReservation
+        );
+
+        // The old active reservation must be
+        // flushed before inserting a new one.
+
+        // ====================================
+        // 12.13 UPDATE CUSTOMER EMAIL
+        // ====================================
+
+        // setEmail() automatically increments
+        // the existing customer's session version
+        // and resets email verification.
+
+        user.setEmail(newEmail);
+
+        // Both email OTP challenges must already
+        // have been verified by the calling service.
+
+        user.setEmailVerified(true);
+
+        // ====================================
+        // 12.14 VERIFY SESSION REVOCATION
+        // ====================================
+
+        if (!user.matchesSessionVersion(
+                nextSessionVersion
+        )) {
+
+            throw new IllegalStateException(
+                "Email change session revocation failed."
+            );
+        }
+
+        // ====================================
+        // 12.15 SAVE CUSTOMER RECORD
+        // ====================================
+
+        User updatedUser =
+                userRepository.saveAndFlush(
+                    user
+                );
+
+        // ====================================
+        // 12.16 CREATE NEW ACTIVE RESERVATION
+        // ====================================
+
+        EmailReservation newReservation =
+                new EmailReservation(
+
+                    updatedUser,
+
+                    newEmail
+                );
+
+        EmailReservation savedReservation =
+                reservationRepository.saveAndFlush(
+                    newReservation
+                );
+
+        // ====================================
+        // 12.17 FINAL SECURITY VERIFICATION
+        // ====================================
+
+        if (!savedReservation.isActive()
+
+                || !savedReservation.belongsTo(
+                        customerId
+                )
+
+                || !newEmail.equals(
+                        savedReservation.getEmail()
+                )
+
+                || !newEmail.equals(
+                        updatedUser.getEmail()
+                )
+
+                || !updatedUser.isEmailVerified()
+
+                || !updatedUser.canLogin()
+
+                || !updatedUser.matchesSessionVersion(
+                        nextSessionVersion
+                )
+
+                || !currentReservation.isRetired()) {
+
+            throw new IllegalStateException(
+                "Email replacement verification failed."
+            );
+        }
+
+        // ====================================
+        // 12.18 FLUSH ALL DATABASE CHANGES
+        // ====================================
+
+        entityManager.flush();
+
+        // Transaction commit is managed by
+        // the calling transactional service.
+
+        return updatedUser;
     }
 
 }
