@@ -1,4 +1,3 @@
-
 package com.nexabank.service;
 
 import com.nexabank.model.User;
@@ -18,6 +17,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -26,8 +26,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 
+// ============================================
+// NEXA BANK - SECURE AUTHENTICATION SERVICE
+// ============================================
+
 @Service
 public class AuthService {
+
+    // ========================================
+    // 1. SECURITY CONSTANTS
+    // ========================================
 
     private static final String OTP_SESSION_KEY =
             "NEXA_EMAIL_LOGIN";
@@ -44,9 +52,16 @@ public class AuthService {
 
     private static final int MAX_RATE_LIMIT_ENTRIES = 50000;
 
+    // ========================================
+    // 2. DEPENDENCIES
+    // ========================================
+
     private final UserRepository userRepository;
 
     private final EmailOtpService emailOtpService;
+
+    private final EmailReservationService
+            emailReservationService;
 
     private final EmailOtpChallengeService challengeService;
 
@@ -61,19 +76,36 @@ public class AuthService {
     private final Map<String, RateLimit> rateLimits =
             new HashMap<>();
 
+    // ========================================
+    // 3. CONSTRUCTOR
+    // ========================================
+
     public AuthService(
+
             UserRepository userRepository,
+
             EmailOtpService emailOtpService,
+
+            EmailReservationService emailReservationService,
+
             EmailOtpChallengeService challengeService,
+
             PlatformTransactionManager transactionManager,
+
             HttpSessionSecurityContextRepository
                     securityContextRepository,
+
             HttpSessionCsrfTokenRepository
-                    csrfTokenRepository) {
+                    csrfTokenRepository
+
+    ) {
 
         this.userRepository = userRepository;
 
         this.emailOtpService = emailOtpService;
+
+        this.emailReservationService =
+                emailReservationService;
 
         this.challengeService = challengeService;
 
@@ -82,6 +114,10 @@ public class AuthService {
 
         this.transactionTemplate.setTimeout(15);
 
+        this.transactionTemplate.setIsolationLevel(
+                TransactionDefinition.ISOLATION_READ_COMMITTED
+        );
+
         this.securityContextRepository =
                 securityContextRepository;
 
@@ -89,23 +125,38 @@ public class AuthService {
                 csrfTokenRepository;
     }
 
-    // ======================================
-    // OTP SESSION MODEL
-    // ======================================
+    // ========================================
+    // 4. OTP SESSION MODEL
+    // ========================================
 
     private record LoginChallenge(
-            String fullName,
-            String email,
-            String mobile,
-            boolean termsAccepted,
-            String challengeId,
-            Long customerId,
-            long sessionVersion
-    ) {}
 
-    // ======================================
-    // RATE LIMIT MODEL
-    // ======================================
+            String fullName,
+
+            String email,
+
+            String mobile,
+
+            boolean termsAccepted,
+
+            String challengeId,
+
+            Long customerId,
+
+            long sessionVersion
+
+    ) {
+
+        @Override
+        public String toString() {
+
+            return "LoginChallenge[REDACTED]";
+        }
+    }
+
+    // ========================================
+    // 5. RATE LIMIT MODEL
+    // ========================================
 
     private static class RateLimit {
 
@@ -125,6 +176,7 @@ public class AuthService {
         RateLimit existing = rateLimits.get(key);
 
         if (existing != null) {
+
             return existing;
         }
 
@@ -142,12 +194,23 @@ public class AuthService {
         return created;
     }
 
+    // ========================================
+    // 6. RATE LIMIT VALIDATION
+    // ========================================
+
     private synchronized void checkRateLimit(
+
             String operation,
+
             String email,
+
             String ip,
+
             int emailMaximum,
-            int ipMaximum) {
+
+            int ipMaximum
+
+    ) {
 
         RateLimit emailLimit = getRateLimit(
                 operation + ":EMAIL:" + email
@@ -158,6 +221,7 @@ public class AuthService {
         );
 
         if (emailLimit.requests >= emailMaximum
+
                 || ipLimit.requests >= ipMaximum) {
 
             throw new IllegalStateException(
@@ -170,9 +234,9 @@ public class AuthService {
         ipLimit.requests++;
     }
 
-    // ======================================
-    // VALIDATION
-    // ======================================
+    // ========================================
+    // 7. EMAIL NORMALIZATION
+    // ========================================
 
     private String normalizeEmail(String email) {
 
@@ -185,6 +249,10 @@ public class AuthService {
 
         return email.trim().toLowerCase(Locale.ROOT);
     }
+
+    // ========================================
+    // 8. MOBILE NORMALIZATION
+    // ========================================
 
     private String normalizeMobile(String mobile) {
 
@@ -213,13 +281,24 @@ public class AuthService {
         return normalized;
     }
 
+    // ========================================
+    // 9. CUSTOMER DETAILS VALIDATION
+    // ========================================
+
     private void validateDetails(
+
             String fullName,
+
             String email,
-            boolean termsAccepted) {
+
+            boolean termsAccepted
+
+    ) {
 
         if (fullName == null
+
                 || fullName.trim().length() < 2
+
                 || fullName.trim().length() > 100) {
 
             throw new IllegalArgumentException(
@@ -242,6 +321,10 @@ public class AuthService {
         }
     }
 
+    // ========================================
+    // 10. AUTHENTICATION STATE VALIDATION
+    // ========================================
+
     private void ensureUnauthenticated() {
 
         var authentication =
@@ -249,7 +332,9 @@ public class AuthService {
                         .getAuthentication();
 
         if (authentication != null
+
                 && authentication.isAuthenticated()
+
                 && !(authentication instanceof
                      AnonymousAuthenticationToken)) {
 
@@ -259,42 +344,125 @@ public class AuthService {
         }
     }
 
-    // ======================================
-    // SEND REAL EMAIL OTP
-    // ======================================
+    // ========================================
+    // 11. PERMANENT EMAIL IDENTITY VALIDATION
+    // ========================================
+
+    private void validatePendingEmailIdentity(
+
+            String email,
+
+            Long customerId,
+
+            long sessionVersion
+
+    ) {
+
+        // New customer registration
+
+        if (customerId == null) {
+
+            if (!emailReservationService
+                    .isEmailAvailable(email)) {
+
+                throw new IllegalStateException(
+                        "Unable to complete authentication."
+                );
+            }
+
+            return;
+        }
+
+        // Existing customer authentication
+
+        User current = userRepository
+                .findById(customerId)
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "Unable to complete authentication."
+                        )
+                );
+
+        if (!current.isAccountActive()
+
+                || !current.isEmailVerified()
+
+                || !current.matchesSessionVersion(
+                        sessionVersion
+                )
+
+                || !email.equals(
+                        normalizeEmail(current.getEmail())
+                )
+
+                || !emailReservationService
+                    .isActiveEmailOwner(
+                            customerId,
+                            email
+                    )) {
+
+            throw new IllegalStateException(
+                    "Unable to complete authentication."
+            );
+        }
+    }
+
+    // ========================================
+    // 12. SEND REAL EMAIL OTP
+    // ========================================
 
     public Map<String, Object> sendOtp(
+
             String fullName,
+
             String email,
+
             String mobile,
+
             boolean termsAccepted,
-            HttpServletRequest request) {
+
+            HttpServletRequest request
+
+    ) {
 
         ensureUnauthenticated();
 
-        String normalizedEmail = normalizeEmail(email);
+        String normalizedEmail =
+                normalizeEmail(email);
 
-        String normalizedMobile = normalizeMobile(mobile);
+        String normalizedMobile =
+                normalizeMobile(mobile);
 
         validateDetails(
+
                 fullName,
+
                 normalizedEmail,
+
                 termsAccepted
         );
 
-        HttpSession session = request.getSession(true);
+        HttpSession session =
+                request.getSession(true);
 
         synchronized (session) {
 
             checkRateLimit(
+
                     "SEND",
+
                     normalizedEmail,
+
                     request.getRemoteAddr(),
+
                     3,
+
                     15
             );
 
-            session.removeAttribute(OTP_SESSION_KEY);
+            session.removeAttribute(
+                    OTP_SESSION_KEY
+            );
 
             List<User> existingUsers =
                     userRepository.findByEmailIgnoreCase(
@@ -302,12 +470,14 @@ public class AuthService {
                     );
 
             if (existingUsers.size() > 1) {
+
                 throw new IllegalStateException(
                         "Unable to complete authentication."
                 );
             }
 
             Long customerId = null;
+
             long sessionVersion = 0L;
 
             if (!existingUsers.isEmpty()) {
@@ -315,26 +485,52 @@ public class AuthService {
                 User existing = existingUsers.get(0);
 
                 customerId = existing.getId();
-                sessionVersion = existing.getSessionVersion();
+
+                sessionVersion =
+                        existing.getSessionVersion();
             }
 
-            String challengeId = challengeService.sendOtp(
-                    normalizedEmail,
-                    session
-            );
+            // Validate permanent email reservation
 
-            LoginChallenge challenge = new LoginChallenge(
-                    fullName.trim(),
+            validatePendingEmailIdentity(
+
                     normalizedEmail,
-                    normalizedMobile,
-                    termsAccepted,
-                    challengeId,
+
                     customerId,
+
                     sessionVersion
             );
 
+            String challengeId =
+                    challengeService.sendOtp(
+
+                            normalizedEmail,
+
+                            session
+                    );
+
+            LoginChallenge challenge =
+                    new LoginChallenge(
+
+                            fullName.trim(),
+
+                            normalizedEmail,
+
+                            normalizedMobile,
+
+                            termsAccepted,
+
+                            challengeId,
+
+                            customerId,
+
+                            sessionVersion
+                    );
+
             session.setAttribute(
+
                     OTP_SESSION_KEY,
+
                     challenge
             );
 
@@ -343,22 +539,32 @@ public class AuthService {
             );
 
             return Map.of(
+
                     "success", true,
-                    "message", "OTP sent to your email address.",
+
+                    "message",
+                    "OTP sent to your email address.",
+
                     "challengeId", challengeId,
+
                     "expiresIn", 300,
+
                     "resendAfter", 60
             );
         }
     }
 
-    // ======================================
-    // GET LOGIN CHALLENGE
-    // ======================================
+    // ========================================
+    // 13. GET LOGIN CHALLENGE
+    // ========================================
 
     private LoginChallenge getChallenge(
+
             HttpSession session,
-            String challengeId) {
+
+            String challengeId
+
+    ) {
 
         if (session == null) {
 
@@ -368,7 +574,9 @@ public class AuthService {
         }
 
         Object value =
-                session.getAttribute(OTP_SESSION_KEY);
+                session.getAttribute(
+                        OTP_SESSION_KEY
+                );
 
         if (!(value instanceof LoginChallenge challenge)) {
 
@@ -387,18 +595,24 @@ public class AuthService {
         return challenge;
     }
 
-    // ======================================
-    // RESEND EMAIL OTP
-    // ======================================
+    // ========================================
+    // 14. RESEND EMAIL OTP
+    // ========================================
 
     public Map<String, Object> resendOtp(
+
             String mobile,
+
             String challengeId,
-            HttpServletRequest request) {
+
+            HttpServletRequest request
+
+    ) {
 
         ensureUnauthenticated();
 
-        HttpSession session = request.getSession(false);
+        HttpSession session =
+                request.getSession(false);
 
         if (session == null) {
 
@@ -421,59 +635,102 @@ public class AuthService {
             }
 
             checkRateLimit(
+
                     "SEND",
+
                     challenge.email(),
+
                     request.getRemoteAddr(),
+
                     3,
+
                     15
+            );
+
+            // Reject stale or retired email challenges
+
+            validatePendingEmailIdentity(
+
+                    challenge.email(),
+
+                    challenge.customerId(),
+
+                    challenge.sessionVersion()
             );
 
             String newChallengeId =
                     challengeService.resendOtp(
+
                             challenge.email(),
+
                             challenge.challengeId(),
+
                             session
                     );
 
-            LoginChallenge updated = new LoginChallenge(
-                    challenge.fullName(),
-                    challenge.email(),
-                    challenge.mobile(),
-                    challenge.termsAccepted(),
-                    newChallengeId,
-                    challenge.customerId(),
-                    challenge.sessionVersion()
-            );
+            LoginChallenge updated =
+                    new LoginChallenge(
+
+                            challenge.fullName(),
+
+                            challenge.email(),
+
+                            challenge.mobile(),
+
+                            challenge.termsAccepted(),
+
+                            newChallengeId,
+
+                            challenge.customerId(),
+
+                            challenge.sessionVersion()
+                    );
 
             session.setAttribute(
+
                     OTP_SESSION_KEY,
+
                     updated
             );
 
             return Map.of(
+
                     "success", true,
-                    "message", "OTP resent to your email.",
+
+                    "message",
+                    "OTP resent to your email.",
+
                     "challengeId", newChallengeId,
+
                     "expiresIn", 300,
+
                     "resendAfter", 60
             );
         }
     }
 
-    // ======================================
-    // VERIFY EMAIL OTP
-    // ======================================
+    // ========================================
+    // 15. VERIFY EMAIL OTP
+    // ========================================
 
     public Map<String, Object> verifyOtp(
+
             String mobile,
+
             String challengeId,
+
             String otp,
+
             HttpServletRequest request,
-            HttpServletResponse response) {
+
+            HttpServletResponse response
+
+    ) {
 
         ensureUnauthenticated();
 
-        HttpSession session = request.getSession(false);
+        HttpSession session =
+                request.getSession(false);
 
         if (session == null) {
 
@@ -496,51 +753,74 @@ public class AuthService {
             }
 
             checkRateLimit(
+
                     "VERIFY",
+
                     challenge.email(),
+
                     request.getRemoteAddr(),
+
                     5,
+
                     30
             );
 
-            boolean verified = challengeService.verifyOtp(
-                    challenge.email(),
-                    challenge.challengeId(),
-                    otp,
-                    session
-            );
+            boolean verified =
+                    challengeService.verifyOtp(
+
+                            challenge.email(),
+
+                            challenge.challengeId(),
+
+                            otp,
+
+                            session
+                    );
 
             if (!verified) {
 
                 return Map.of(
+
                         "success", false,
+
                         "authenticated", false,
-                        "message", "Invalid or expired OTP."
+
+                        "message",
+                        "Invalid or expired OTP."
                 );
             }
 
-            session.removeAttribute(OTP_SESSION_KEY);
+            session.removeAttribute(
+                    OTP_SESSION_KEY
+            );
 
             User user = saveVerifiedUser(challenge);
 
             return authenticateUser(
+
                     user.getId(),
+
                     challenge.email(),
+
                     user.getSessionVersion(),
+
                     request,
+
                     response
             );
         }
     }
 
-    // ======================================
-    // CREATE OR FIND VERIFIED USER
-    // ======================================
+    // ========================================
+    // 16. CREATE OR FIND VERIFIED USER
+    // ========================================
 
     private User saveVerifiedUser(
-            LoginChallenge challenge) {
+            LoginChallenge challenge
+    ) {
 
-        User result = transactionTemplate.execute(status -> {
+        User result =
+                transactionTemplate.execute(status -> {
 
             List<User> users =
                     userRepository.findByEmailForUpdate(
@@ -554,9 +834,14 @@ public class AuthService {
                 );
             }
 
+            // ================================
+            // EXISTING CUSTOMER LOGIN
+            // ================================
+
             if (challenge.customerId() != null) {
 
                 if (users.size() != 1) {
+
                     throw new IllegalStateException(
                             "Authentication expired. Request a new OTP."
                     );
@@ -564,14 +849,18 @@ public class AuthService {
 
                 User existing = users.get(0);
 
-                if (!challenge.customerId().equals(existing.getId())
+                if (!challenge.customerId().equals(
+                        existing.getId()
+                )
 
                         || !existing.matchesSessionVersion(
                                 challenge.sessionVersion()
                         )
 
                         || !challenge.email().equals(
-                                normalizeEmail(existing.getEmail())
+                                normalizeEmail(
+                                        existing.getEmail()
+                                )
                         )) {
 
                     throw new IllegalStateException(
@@ -580,6 +869,7 @@ public class AuthService {
                 }
 
                 if (!existing.isAccountActive()
+
                         || !existing.isEmailVerified()) {
 
                     throw new IllegalStateException(
@@ -591,11 +881,27 @@ public class AuthService {
                         challenge.termsAccepted()
                 );
 
-                return userRepository.saveAndFlush(existing);
+                User savedExisting =
+                        userRepository.saveAndFlush(
+                                existing
+                        );
+
+                // Validate permanent email ownership
+
+                emailReservationService
+                        .requireActiveEmailOwnership(
+
+                                savedExisting.getId(),
+
+                                challenge.email()
+                        );
+
+                return savedExisting;
             }
 
-            // A registration challenge must never
-            // authenticate an already existing account.
+            // ================================
+            // NEW CUSTOMER REGISTRATION
+            // ================================
 
             if (!users.isEmpty()) {
 
@@ -604,11 +910,19 @@ public class AuthService {
                 );
             }
 
-            // Mobile remains unique during migration.
-            // Never use it to authenticate an existing user.
+            // Block previously reserved emails
+
+            emailReservationService
+                    .requireAvailableForRegistration(
+                            challenge.email()
+                    );
+
+            // Mobile remains unique.
+            // It is not used for existing customer login.
 
             if (userRepository.findByMobileForUpdate(
-                    challenge.mobile()).isPresent()) {
+                    challenge.mobile()
+            ).isPresent()) {
 
                 throw new IllegalStateException(
                         "Unable to register with these details."
@@ -616,8 +930,11 @@ public class AuthService {
             }
 
             User user = new User(
+
                     challenge.fullName(),
+
                     challenge.email(),
+
                     challenge.mobile()
             );
 
@@ -629,13 +946,29 @@ public class AuthService {
                     challenge.termsAccepted()
             );
 
-            user.setRole(User.Role.USER);
+            user.setRole(
+                    User.Role.USER
+            );
 
             user.setAccountStatus(
                     User.AccountStatus.ACTIVE
             );
 
-            return userRepository.saveAndFlush(user);
+            User savedUser =
+                    userRepository.saveAndFlush(user);
+
+            // Create permanent email reservation.
+            // Both records belong to the same transaction.
+
+            emailReservationService
+                    .reserveNewCustomerEmail(
+
+                            savedUser.getId(),
+
+                            challenge.email()
+                    );
+
+            return savedUser;
         });
 
         if (result == null) {
@@ -648,57 +981,100 @@ public class AuthService {
         return result;
     }
 
-    // ======================================
-    // AUTHENTICATED USER SNAPSHOT
-    // ======================================
+    // ========================================
+    // 17. AUTHENTICATED USER SNAPSHOT
+    // ========================================
 
     private record AuthenticatedUser(
-            Long id,
-            String email,
-            User.Role role,
-            long sessionVersion
-    ) {}
 
-    // ======================================
-    // SECURE LOGIN SESSION
-    // ======================================
+            Long id,
+
+            String email,
+
+            User.Role role,
+
+            long sessionVersion
+
+    ) {
+
+        @Override
+        public String toString() {
+
+            return "AuthenticatedUser[REDACTED]";
+        }
+    }
+
+    // ========================================
+    // 18. SECURE LOGIN SESSION
+    // ========================================
 
     private Map<String, Object> authenticateUser(
+
             Long userId,
+
             String expectedEmail,
+
             long expectedSessionVersion,
+
             HttpServletRequest request,
-            HttpServletResponse response) {
+
+            HttpServletResponse response
+
+    ) {
 
         AuthenticatedUser user =
                 transactionTemplate.execute(status -> {
 
-                    User current = userRepository
-                            .findByIdForUpdate(userId)
-                            .orElseThrow(() ->
+                    User current =
+                            userRepository
+                                .findByIdForUpdate(userId)
+                                .orElseThrow(() ->
                                     new IllegalStateException(
                                             "Account unavailable."
-                                    ));
+                                    )
+                                );
 
                     if (!current.canLogin()
+
                             || !current.matchesSessionVersion(
-                                    expectedSessionVersion)
-                            || !normalizeEmail(current.getEmail())
-                                    .equals(expectedEmail)) {
+                                    expectedSessionVersion
+                            )
+
+                            || !normalizeEmail(
+                                    current.getEmail()
+                            ).equals(expectedEmail)) {
 
                         throw new IllegalStateException(
                                 "Account unavailable."
                         );
                     }
 
+                    // Final permanent email ownership check
+
+                    emailReservationService
+                            .requireActiveEmailOwnership(
+
+                                    current.getId(),
+
+                                    expectedEmail
+                            );
+
                     current.updateLastLogin();
 
-                    userRepository.saveAndFlush(current);
+                    userRepository.saveAndFlush(
+                            current
+                    );
 
                     return new AuthenticatedUser(
+
                             current.getId(),
-                            normalizeEmail(current.getEmail()),
+
+                            normalizeEmail(
+                                    current.getEmail()
+                            ),
+
                             current.getRole(),
+
                             current.getSessionVersion()
                     );
                 });
@@ -710,105 +1086,199 @@ public class AuthService {
             );
         }
 
+        // ================================
+        // SESSION FIXATION PROTECTION
+        // ================================
+
         request.getSession(true);
 
         request.changeSessionId();
 
+        // ================================
+        // CSRF TOKEN ROTATION
+        // ================================
+
         csrfTokenRepository.saveToken(
+
                 null,
+
                 request,
+
                 response
         );
 
-        HttpSession session = request.getSession(true);
+        HttpSession session =
+                request.getSession(true);
 
-        session.removeAttribute(OTP_SESSION_KEY);
+        // ================================
+        // REMOVE OLD OTP SESSION DATA
+        // ================================
 
-        session.removeAttribute("EMAIL_OTP_CHALLENGE");
-
-        session.removeAttribute("NEXA_OTP_CHALLENGE");
-
-        session.removeAttribute("NEXA_PENDING_USER");
-
-        session.setMaxInactiveInterval(SESSION_TIMEOUT);
-
-        List<SimpleGrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority(
-                        "ROLE_" + user.role().name()
-                )
+        session.removeAttribute(
+                OTP_SESSION_KEY
         );
+
+        session.removeAttribute(
+                "EMAIL_OTP_CHALLENGE"
+        );
+
+        session.removeAttribute(
+                "NEXA_OTP_CHALLENGE"
+        );
+
+        session.removeAttribute(
+                "NEXA_PENDING_USER"
+        );
+
+        session.setMaxInactiveInterval(
+                SESSION_TIMEOUT
+        );
+
+        // ================================
+        // ROLE BASED AUTHENTICATION
+        // ================================
+
+        List<SimpleGrantedAuthority> authorities =
+                List.of(
+
+                    new SimpleGrantedAuthority(
+
+                            "ROLE_" + user.role().name()
+                    )
+                );
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
+
                         user.email(),
+
                         null,
+
                         authorities
                 );
 
         SecurityContext context =
-                SecurityContextHolder.createEmptyContext();
+                SecurityContextHolder
+                        .createEmptyContext();
 
-        context.setAuthentication(authentication);
+        context.setAuthentication(
+                authentication
+        );
+
+        // ================================
+        // PERMANENT CUSTOMER ID BINDING
+        // ================================
 
         session.setAttribute(
+
                 SESSION_CUSTOMER_ID,
+
                 user.id()
         );
 
+        // ================================
+        // SESSION VERSION BINDING
+        // ================================
+
         session.setAttribute(
+
                 SESSION_SECURITY_VERSION,
+
                 user.sessionVersion()
         );
 
-        SecurityContextHolder.setContext(context);
+        SecurityContextHolder.setContext(
+                context
+        );
 
         securityContextRepository.saveContext(
+
                 context,
+
                 request,
+
                 response
         );
 
+        // ================================
+        // SUCCESS RESPONSE
+        // ================================
+
         return Map.of(
+
                 "success", true,
+
                 "authenticated", true,
+
                 "emailVerificationRequired", false,
-                "message", "Login successful. Welcome to NEXA BANK.",
-                "redirect", "/dashboard.html",
-                "role", user.role().name()
+
+                "message",
+                "Login successful. Welcome to NEXA BANK.",
+
+                "redirect",
+                "/dashboard.html",
+
+                "role",
+                user.role().name()
         );
     }
 
-    // ======================================
-    // LEGACY EMAIL LINK ENDPOINTS
-    // ======================================
+    // ========================================
+    // 19. LEGACY EMAIL LINK ENDPOINTS
+    // ========================================
 
     public Map<String, Object> verifyEmail(
+
             Long userId,
-            String token) {
+
+            String token
+
+    ) {
 
         return Map.of(
+
                 "success", false,
-                "message", "Please use the new email OTP login."
+
+                "message",
+                "Please use the new email OTP login."
         );
     }
 
     public Map<String, Object> resendVerificationEmail(
-            HttpServletRequest request) {
+
+            HttpServletRequest request
+
+    ) {
 
         return Map.of(
+
                 "success", false,
-                "message", "Please request an email OTP."
+
+                "message",
+                "Please request an email OTP."
         );
     }
 
     public Map<String, Object> completeLogin(
+
             HttpServletRequest request,
-            HttpServletResponse response) {
+
+            HttpServletResponse response
+
+    ) {
 
         return Map.of(
+
                 "success", false,
+
                 "authenticated", false,
-                "message", "Please complete email OTP verification."
+
+                "message",
+                "Please complete email OTP verification."
         );
     }
 }
+
+// ============================================
+// END OF NEXA BANK AUTHENTICATION SERVICE
+// ============================================
