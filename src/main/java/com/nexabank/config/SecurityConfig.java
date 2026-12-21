@@ -3,6 +3,7 @@ package com.nexabank.config;
 
 import com.nexabank.model.User;
 import com.nexabank.repository.UserRepository;
+import com.nexabank.service.AuthService;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -733,7 +734,67 @@ public class SecurityConfig {
             // EMAIL BASED AUTHENTICATION
             // ==================================
 
-            String email = authentication.getName();
+            String email = User.normalizeEmail(
+                    authentication.getName()
+            );
+
+            HttpSession session =
+                    request.getSession(false);
+
+            if (session == null) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+                        request,
+                        response
+                );
+
+                return;
+            }
+
+            Object customerIdValue;
+            Object sessionVersionValue;
+
+            try {
+
+                customerIdValue = session.getAttribute(
+                        AuthService.SESSION_CUSTOMER_ID
+                );
+
+                sessionVersionValue = session.getAttribute(
+                        AuthService.SESSION_SECURITY_VERSION
+                );
+
+            } catch (IllegalStateException exception) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+                        request,
+                        response
+                );
+
+                return;
+            }
+
+            if (!(customerIdValue instanceof Long customerId)
+
+                    || customerId <= 0
+
+                    || !(sessionVersionValue instanceof Long sessionVersion)
+
+                    || sessionVersion < 0) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+                        request,
+                        response
+                );
+
+                return;
+            }
 
             // Reject old mobile based sessions.
 
@@ -795,6 +856,33 @@ public class SecurityConfig {
             }
 
             User user = currentUser.get(0);
+
+            // Validate immutable customer identity,
+            // verified email and session security version.
+
+            if (!customerId.equals(user.getId())
+
+                    || !email.equals(
+                            User.normalizeEmail(
+                                    user.getEmail()
+                            )
+                    )
+
+                    || !user.matchesSessionVersion(
+                            sessionVersion
+                    )
+
+                    || user.getRole() == null) {
+
+                invalidateCurrentSession(request);
+
+                handleUnauthenticated(
+                        request,
+                        response
+                );
+
+                return;
+            }
 
             // ==================================
             // VALIDATE CURRENT USER ROLE
