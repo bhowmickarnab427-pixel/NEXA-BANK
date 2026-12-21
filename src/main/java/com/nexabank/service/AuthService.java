@@ -32,6 +32,12 @@ public class AuthService {
     private static final String OTP_SESSION_KEY =
             "NEXA_EMAIL_LOGIN";
 
+    public static final String SESSION_CUSTOMER_ID =
+            "NEXA_AUTH_CUSTOMER_ID";
+
+    public static final String SESSION_SECURITY_VERSION =
+            "NEXA_AUTH_SESSION_VERSION";
+
     private static final int SESSION_TIMEOUT = 900;
 
     private static final int RATE_LIMIT_WINDOW = 900;
@@ -492,6 +498,7 @@ public class AuthService {
             return authenticateUser(
                     user.getId(),
                     challenge.email(),
+                    user.getSessionVersion(),
                     request,
                     response
             );
@@ -589,7 +596,8 @@ public class AuthService {
     private record AuthenticatedUser(
             Long id,
             String email,
-            User.Role role
+            User.Role role,
+            long sessionVersion
     ) {}
 
     // ======================================
@@ -599,6 +607,7 @@ public class AuthService {
     private Map<String, Object> authenticateUser(
             Long userId,
             String expectedEmail,
+            long expectedSessionVersion,
             HttpServletRequest request,
             HttpServletResponse response) {
 
@@ -613,6 +622,8 @@ public class AuthService {
                                     ));
 
                     if (!current.canLogin()
+                            || !current.matchesSessionVersion(
+                                    expectedSessionVersion)
                             || !normalizeEmail(current.getEmail())
                                     .equals(expectedEmail)) {
 
@@ -628,7 +639,8 @@ public class AuthService {
                     return new AuthenticatedUser(
                             current.getId(),
                             normalizeEmail(current.getEmail()),
-                            current.getRole()
+                            current.getRole(),
+                            current.getSessionVersion()
                     );
                 });
 
@@ -678,6 +690,16 @@ public class AuthService {
                 SecurityContextHolder.createEmptyContext();
 
         context.setAuthentication(authentication);
+
+        session.setAttribute(
+                SESSION_CUSTOMER_ID,
+                user.id()
+        );
+
+        session.setAttribute(
+                SESSION_SECURITY_VERSION,
+                user.sessionVersion()
+        );
 
         SecurityContextHolder.setContext(context);
 
