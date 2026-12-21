@@ -2,17 +2,11 @@ package com.nexabank.service;
 
 import com.nexabank.model.User;
 import com.nexabank.model.UserProfile;
-import com.nexabank.repository.UserRepository;
 import com.nexabank.repository.UserProfileRepository;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import jakarta.validation.constraints.*;
 
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +14,6 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -50,25 +43,22 @@ public class UserProfileService {
     // 2. DEPENDENCIES
     // ========================================
 
-    private final UserRepository userRepository;
+    private final SessionIdentityService sessionIdentityService;
 
     private final UserProfileRepository profileRepository;
 
-    private final EntityManager entityManager;
 
     // ========================================
     // 3. CONSTRUCTOR
     // ========================================
 
     public UserProfileService(
-            UserRepository userRepository,
-            UserProfileRepository profileRepository,
-            EntityManager entityManager
+            SessionIdentityService sessionIdentityService,
+            UserProfileRepository profileRepository
     ) {
 
-        this.userRepository = userRepository;
+        this.sessionIdentityService = sessionIdentityService;
         this.profileRepository = profileRepository;
-        this.entityManager = entityManager;
     }
 
     // ========================================
@@ -109,7 +99,12 @@ public class UserProfileService {
         ProfileUpdateRequest validated =
                 validateProfileRequest(request);
 
+        SessionIdentityService.SessionIdentity identity =
+                sessionIdentityService.getCurrentIdentity();
+
         User user = getLockedAuthenticatedUser();
+
+        sessionIdentityService.requireSameSession(identity);
 
         UserProfile profile = profileRepository
                 .findByUserIdForUpdate(user.getId())
@@ -128,6 +123,8 @@ public class UserProfileService {
 
         // Only non-sensitive fields can be
         // modified through this method.
+
+        sessionIdentityService.requireSameSession(identity);
 
         profile.setGender(validated.gender());
 
@@ -283,30 +280,8 @@ public class UserProfileService {
 
     private User getLockedAuthenticatedUser() {
 
-        User authenticatedUser =
-                getAuthenticatedUser();
-
-        User user = userRepository
-                .findByIdForUpdate(
-                    authenticatedUser.getId()
-                )
-                .orElseThrow(() ->
-                    new AccessDeniedException(
-                        "Customer is unavailable."
-                    )
-                );
-
-        // Refresh current database state
-        // while holding the write lock.
-
-        entityManager.refresh(
-            user,
-            LockModeType.PESSIMISTIC_WRITE
-        );
-
-        validateAuthenticatedUser(user);
-
-        return user;
+        return sessionIdentityService
+                .requireLockedAuthenticatedUser();
     }
 
     // ========================================
@@ -315,137 +290,10 @@ public class UserProfileService {
 
     private User getAuthenticatedUser() {
 
-        Authentication authentication =
-                SecurityContextHolder
-                    .getContext()
-                    .getAuthentication();
-
-        if (authentication == null
-
-                || !authentication.isAuthenticated()
-
-                || authentication instanceof
-                    AnonymousAuthenticationToken) {
-
-            throw new AccessDeniedException(
-                "Authentication is required."
-            );
-        }
-
-        String email = User.normalizeEmail(
-            authentication.getName()
-        );
-
-        if (email == null || email.isBlank()) {
-
-            throw new AccessDeniedException(
-                "Invalid authenticated customer."
-            );
-        }
-
-        List<User> users =
-                userRepository.findByEmailIgnoreCase(
-                    email
-                );
-
-        if (users.size() != 1) {
-
-            throw new AccessDeniedException(
-                "Customer is unavailable."
-            );
-        }
-
-        User user = users.get(0);
-
-        validateAuthenticatedUser(user);
-
-        return user;
+        return sessionIdentityService
+                .requireAuthenticatedUser();
     }
 
-    // ========================================
-    // 10. CUSTOMER SECURITY VALIDATION
-    // ========================================
-
-    private void validateAuthenticatedUser(
-            User user
-    ) {
-
-        if (user == null
-
-                || user.getId() == null
-
-                || user.getId() <= 0
-
-                || !user.canLogin()
-
-                || user.getRole() == null) {
-
-            throw new AccessDeniedException(
-                "Customer access is unavailable."
-            );
-        }
-
-        Authentication authentication =
-                SecurityContextHolder
-                    .getContext()
-                    .getAuthentication();
-
-        if (authentication == null
-
-                || !authentication.isAuthenticated()
-
-                || authentication instanceof
-                    AnonymousAuthenticationToken) {
-
-            throw new AccessDeniedException(
-                "Authentication is required."
-            );
-        }
-
-        String authenticatedEmail =
-                User.normalizeEmail(
-                    authentication.getName()
-                );
-
-        String customerEmail =
-                User.normalizeEmail(
-                    user.getEmail()
-                );
-
-        if (authenticatedEmail == null
-
-                || !authenticatedEmail.equals(
-                    customerEmail
-                )) {
-
-            throw new AccessDeniedException(
-                "Customer verification failed."
-            );
-        }
-
-        String requiredAuthority =
-                "ROLE_" + user.getRole().name();
-
-        boolean validRole =
-
-                authentication.getAuthorities()
-                    .size() == 1
-
-                && authentication.getAuthorities()
-                    .stream()
-                    .anyMatch(authority ->
-                        requiredAuthority.equals(
-                            authority.getAuthority()
-                        )
-                    );
-
-        if (!validRole) {
-
-            throw new AccessDeniedException(
-                "Invalid customer permissions."
-            );
-        }
-    }
 
     // ========================================
     // 11. DATE OF BIRTH VALIDATION
