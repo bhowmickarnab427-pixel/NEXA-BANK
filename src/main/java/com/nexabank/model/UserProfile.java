@@ -93,6 +93,14 @@ public class UserProfile {
     private LocalDateTime updatedAt;
 
     // ========================================
+    // PROFILE VERSION - OPTIMISTIC LOCKING
+    // ========================================
+
+    @Version
+    @Column(name = "profile_version", nullable = false)
+    private Long profileVersion;
+
+    // ========================================
     // 6. CONSTRUCTORS
     // ========================================
 
@@ -303,6 +311,10 @@ public class UserProfile {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Long getProfileVersion() {
+        return profileVersion;
     }
 
     // ========================================

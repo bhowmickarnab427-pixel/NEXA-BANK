@@ -108,9 +108,17 @@ public class UserProfileService {
 
         UserProfile profile = profileRepository
                 .findByUserIdForUpdate(user.getId())
-                .orElseGet(() ->
-                    new UserProfile(user)
-                );
+                .orElse(null);
+
+        validateClientProfileVersion(
+            profile,
+            validated.profileVersion()
+        );
+
+        if (profile == null) {
+
+            profile = new UserProfile(user);
+        }
 
         // Reject sensitive changes without OTP.
 
@@ -207,6 +215,14 @@ public class UserProfileService {
                     country
                 );
 
+        if (request.profileVersion() == null
+                || request.profileVersion() < -1) {
+
+            throw new IllegalArgumentException(
+                "A valid profile version is required. Refresh your profile."
+            );
+        }
+
         return new ProfileUpdateRequest(
 
             dateOfBirth,
@@ -223,13 +239,53 @@ public class UserProfileService {
 
             pinCode,
 
-            country
+            country,
+
+            request.profileVersion()
         );
     }
 
     // ========================================
     // 7. DETECT SENSITIVE PROFILE CHANGES
     // ========================================
+
+    void validateClientProfileVersion(
+            UserProfile profile,
+            Long expectedVersion
+    ) {
+
+        if (expectedVersion == null
+                || expectedVersion < -1) {
+
+            throw new IllegalArgumentException(
+                "A valid profile version is required."
+            );
+        }
+
+        if (profile != null
+                && (profile.getProfileVersion() == null
+                    || profile.getProfileVersion() < 0)) {
+
+            throw new IllegalStateException(
+                "Profile version is unavailable."
+            );
+        }
+
+        Long currentVersion =
+                profile == null
+                    ? Long.valueOf(-1L)
+                    : profile.getProfileVersion();
+
+        if (!Objects.equals(
+                expectedVersion,
+                currentVersion
+        )) {
+
+            throw new IllegalArgumentException(
+                "Your profile has changed. Refresh your profile before continuing."
+            );
+        }
+    }
 
     private boolean requiresOtp(
             UserProfile profile,
@@ -652,7 +708,11 @@ public class UserProfileService {
 
             profile != null
                 ? profile.getUpdatedAt()
-                : null
+                : null,
+
+            profile != null
+                ? profile.getProfileVersion()
+                : Long.valueOf(-1L)
         );
     }
 
@@ -684,7 +744,11 @@ public class UserProfileService {
         String pinCode,
 
         @Size(max = 100)
-        String country
+        String country,
+
+        @NotNull
+        @Min(-1)
+        Long profileVersion
 
     ) {
 
@@ -747,7 +811,9 @@ public class UserProfileService {
 
         LocalDateTime lastLogin,
 
-        LocalDateTime profileUpdatedAt
+        LocalDateTime profileUpdatedAt,
+
+        Long profileVersion
 
     ) {
 

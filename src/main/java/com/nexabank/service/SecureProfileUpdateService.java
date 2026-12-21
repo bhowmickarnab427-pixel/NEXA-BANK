@@ -96,12 +96,45 @@ public class SecureProfileUpdateService {
 
     ) {
 
-        getAuthenticatedUser();
+        SessionIdentityService.SessionIdentity identity =
+                sessionIdentityService.getCurrentIdentity();
+
+        User user = getAuthenticatedUser();
 
         ProfileUpdateRequest validated =
                 profileService.validateProfileRequest(updateRequest);
 
-        String payload = serialize(validated);
+        UserProfile currentProfile =
+                profileRepository.findByUserId(
+                    user.getId()
+                ).orElse(null);
+
+        profileService.validateClientProfileVersion(
+            currentProfile,
+            validated.profileVersion()
+        );
+
+        Long expectedProfileVersion =
+                currentProfile == null
+                    ? null
+                    : currentProfile.getProfileVersion();
+
+        if (currentProfile != null
+                && expectedProfileVersion == null) {
+
+            throw new IllegalStateException(
+                "Profile version is unavailable."
+            );
+        }
+
+        String payload = serialize(
+            new VersionedProfilePayload(
+                expectedProfileVersion,
+                validated
+            )
+        );
+
+        sessionIdentityService.requireSameSession(identity);
 
         return otpService.requestOtp(
 
@@ -146,7 +179,10 @@ public class SecureProfileUpdateService {
             VerificationPurpose.FULL_NAME_UPDATE,
 
             serialize(
-                new FullNamePayload(validatedName)
+                new FullNamePayload(
+                    validatedName,
+                    user.getFullName()
+                )
             )
         );
     }
@@ -193,7 +229,10 @@ public class SecureProfileUpdateService {
             VerificationPurpose.MOBILE_NUMBER_UPDATE,
 
             serialize(
-                new MobilePayload(validatedMobile)
+                new MobilePayload(
+                    validatedMobile,
+                    user.getMobile()
+                )
             )
         );
     }
@@ -355,17 +394,22 @@ public class SecureProfileUpdateService {
             case PERSONAL_INFORMATION_UPDATE,
                  ADDRESS_UPDATE -> {
 
-                ProfileUpdateRequest payload =
+                VersionedProfilePayload payload =
                         deserialize(
 
                             verified.updatePayload(),
 
-                            ProfileUpdateRequest.class
+                            VersionedProfilePayload.class
                         );
+
+                validateExpectedProfileVersion(
+                    profile,
+                    payload.expectedProfileVersion()
+                );
 
                 ProfileUpdateRequest validated =
                         profileService.validateProfileRequest(
-                            payload
+                            payload.updateRequest()
                         );
 
                 if (profile == null) {
@@ -399,6 +443,19 @@ public class SecureProfileUpdateService {
                             payload.fullName()
                         );
 
+                if (payload.expectedFullName() == null
+                        || !Objects.equals(
+                            payload.expectedFullName(),
+                            user.getFullName()
+                        )) {
+
+                    throw new IllegalArgumentException(
+                        "Your full name has changed. Refresh your profile and request a new OTP."
+                    );
+                }
+
+                sessionIdentityService.requireSameSession(identity);
+
                 user.setFullName(fullName);
 
                 userRepository.saveAndFlush(user);
@@ -418,6 +475,19 @@ public class SecureProfileUpdateService {
                         validateMobile(
                             payload.mobile()
                         );
+
+                if (payload.expectedMobile() == null
+                        || !Objects.equals(
+                            payload.expectedMobile(),
+                            user.getMobile()
+                        )) {
+
+                    throw new IllegalArgumentException(
+                        "Your mobile number has changed. Refresh your profile and request a new OTP."
+                    );
+                }
+
+                sessionIdentityService.requireSameSession(identity);
 
                 updateMobileNumber(
 
@@ -453,6 +523,43 @@ public class SecureProfileUpdateService {
     // ========================================
     // 9. UPDATE PERSONAL INFORMATION
     // ========================================
+
+    private void validateExpectedProfileVersion(
+            UserProfile profile,
+            Long expectedVersion
+    ) {
+
+        if (expectedVersion != null
+                && expectedVersion < 0) {
+
+            throw new IllegalArgumentException(
+                "Invalid profile version."
+            );
+        }
+
+        if (profile != null
+                && profile.getProfileVersion() == null) {
+
+            throw new IllegalStateException(
+                "Profile version is unavailable."
+            );
+        }
+
+        Long currentVersion =
+                profile == null
+                    ? null
+                    : profile.getProfileVersion();
+
+        if (!Objects.equals(
+                expectedVersion,
+                currentVersion
+        )) {
+
+            throw new IllegalArgumentException(
+                "Your profile has changed. Refresh your profile and request a new OTP."
+            );
+        }
+    }
 
     private void updatePersonalInformation(
 
@@ -856,9 +963,44 @@ public class SecureProfileUpdateService {
     // 19. INTERNAL FULL NAME PAYLOAD
     // ========================================
 
+    public record VersionedProfilePayload(
+
+        Long expectedProfileVersion,
+
+        ProfileUpdateRequest updateRequest
+
+    ) {
+
+        public VersionedProfilePayload {
+
+            if (updateRequest == null) {
+
+                throw new IllegalArgumentException(
+                    "Profile update information is required."
+                );
+            }
+
+            if (expectedProfileVersion != null
+                    && expectedProfileVersion < 0) {
+
+                throw new IllegalArgumentException(
+                    "Invalid profile version."
+                );
+            }
+        }
+
+        @Override
+        public String toString() {
+
+            return "VersionedProfilePayload{data=REDACTED}";
+        }
+    }
+
     public record FullNamePayload(
 
-        String fullName
+        String fullName,
+
+        String expectedFullName
 
     ) {
 
@@ -875,7 +1017,9 @@ public class SecureProfileUpdateService {
 
     public record MobilePayload(
 
-        String mobile
+        String mobile,
+
+        String expectedMobile
 
     ) {
 
