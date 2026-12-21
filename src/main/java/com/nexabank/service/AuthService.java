@@ -98,7 +98,9 @@ public class AuthService {
             String email,
             String mobile,
             boolean termsAccepted,
-            String challengeId
+            String challengeId,
+            Long customerId,
+            long sessionVersion
     ) {}
 
     // ======================================
@@ -294,6 +296,28 @@ public class AuthService {
 
             session.removeAttribute(OTP_SESSION_KEY);
 
+            List<User> existingUsers =
+                    userRepository.findByEmailIgnoreCase(
+                            normalizedEmail
+                    );
+
+            if (existingUsers.size() > 1) {
+                throw new IllegalStateException(
+                        "Unable to complete authentication."
+                );
+            }
+
+            Long customerId = null;
+            long sessionVersion = 0L;
+
+            if (!existingUsers.isEmpty()) {
+
+                User existing = existingUsers.get(0);
+
+                customerId = existing.getId();
+                sessionVersion = existing.getSessionVersion();
+            }
+
             String challengeId = challengeService.sendOtp(
                     normalizedEmail,
                     session
@@ -304,7 +328,9 @@ public class AuthService {
                     normalizedEmail,
                     normalizedMobile,
                     termsAccepted,
-                    challengeId
+                    challengeId,
+                    customerId,
+                    sessionVersion
             );
 
             session.setAttribute(
@@ -414,7 +440,9 @@ public class AuthService {
                     challenge.email(),
                     challenge.mobile(),
                     challenge.termsAccepted(),
-                    newChallengeId
+                    newChallengeId,
+                    challenge.customerId(),
+                    challenge.sessionVersion()
             );
 
             session.setAttribute(
@@ -526,9 +554,30 @@ public class AuthService {
                 );
             }
 
-            if (!users.isEmpty()) {
+            if (challenge.customerId() != null) {
+
+                if (users.size() != 1) {
+                    throw new IllegalStateException(
+                            "Authentication expired. Request a new OTP."
+                    );
+                }
 
                 User existing = users.get(0);
+
+                if (!challenge.customerId().equals(existing.getId())
+
+                        || !existing.matchesSessionVersion(
+                                challenge.sessionVersion()
+                        )
+
+                        || !challenge.email().equals(
+                                normalizeEmail(existing.getEmail())
+                        )) {
+
+                    throw new IllegalStateException(
+                            "Authentication expired. Request a new OTP."
+                    );
+                }
 
                 if (!existing.isAccountActive()
                         || !existing.isEmailVerified()) {
@@ -543,6 +592,16 @@ public class AuthService {
                 );
 
                 return userRepository.saveAndFlush(existing);
+            }
+
+            // A registration challenge must never
+            // authenticate an already existing account.
+
+            if (!users.isEmpty()) {
+
+                throw new IllegalStateException(
+                        "Authentication expired. Request a new OTP."
+                );
             }
 
             // Mobile remains unique during migration.
