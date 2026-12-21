@@ -5,6 +5,8 @@ import com.nexabank.model.UserProfile;
 import com.nexabank.repository.UserRepository;
 import com.nexabank.repository.UserProfileRepository;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.validation.constraints.*;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -20,10 +22,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 // ============================================
-// NEXA BANK - USER PROFILE SERVICE
+// NEXA BANK - SECURE USER PROFILE SERVICE
 // ============================================
 
 @Service
@@ -51,17 +54,21 @@ public class UserProfileService {
 
     private final UserProfileRepository profileRepository;
 
+    private final EntityManager entityManager;
+
     // ========================================
     // 3. CONSTRUCTOR
     // ========================================
 
     public UserProfileService(
             UserRepository userRepository,
-            UserProfileRepository profileRepository
+            UserProfileRepository profileRepository,
+            EntityManager entityManager
     ) {
 
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
+        this.entityManager = entityManager;
     }
 
     // ========================================
@@ -80,11 +87,15 @@ public class UserProfileService {
                 .findByUserId(user.getId())
                 .orElse(null);
 
-        return buildProfileResponse(user, profile);
+        return buildProfileResponse(
+            user,
+            profile
+        );
     }
 
     // ========================================
-    // 5. UPDATE MY PROFILE
+    // 5. DIRECT PROFILE UPDATE
+    // NON-SENSITIVE INFORMATION ONLY
     // ========================================
 
     @Transactional(
@@ -95,32 +106,60 @@ public class UserProfileService {
             ProfileUpdateRequest request
     ) {
 
+        ProfileUpdateRequest validated =
+                validateProfileRequest(request);
+
+        User user = getLockedAuthenticatedUser();
+
+        UserProfile profile = profileRepository
+                .findByUserIdForUpdate(user.getId())
+                .orElseGet(() ->
+                    new UserProfile(user)
+                );
+
+        // Reject sensitive changes without OTP.
+
+        if (requiresOtp(profile, validated)) {
+
+            throw new AccessDeniedException(
+                "OTP verification is required for sensitive profile changes."
+            );
+        }
+
+        // Only non-sensitive fields can be
+        // modified through this method.
+
+        profile.setGender(validated.gender());
+
+        profile.setOccupation(
+            validated.occupation()
+        );
+
+        UserProfile savedProfile =
+                profileRepository.saveAndFlush(
+                    profile
+                );
+
+        return buildProfileResponse(
+            user,
+            savedProfile
+        );
+    }
+
+    // ========================================
+    // 6. VALIDATE COMPLETE PROFILE REQUEST
+    // ========================================
+
+    ProfileUpdateRequest validateProfileRequest(
+            ProfileUpdateRequest request
+    ) {
+
         if (request == null) {
+
             throw new IllegalArgumentException(
                 "Profile information is required."
             );
         }
-
-        User authenticatedUser = getAuthenticatedUser();
-
-        // Lock user first to prevent concurrent
-        // profile creation and conflicting updates.
-
-        User user = userRepository
-                .findByIdForUpdate(
-                    authenticatedUser.getId()
-                )
-                .orElseThrow(() ->
-                    new AccessDeniedException(
-                        "Customer is unavailable."
-                    )
-                );
-
-        validateAuthenticatedUser(user);
-
-        // ====================================
-        // VALIDATE PERSONAL INFORMATION
-        // ====================================
 
         LocalDate dateOfBirth =
                 validateDateOfBirth(
@@ -138,10 +177,6 @@ public class UserProfileService {
                     100,
                     "Occupation"
                 );
-
-        // ====================================
-        // VALIDATE ADDRESS INFORMATION
-        // ====================================
 
         String address =
                 validateText(
@@ -175,56 +210,120 @@ public class UserProfileService {
                     country
                 );
 
-        // ====================================
-        // FIND OR CREATE PROFILE
-        // ====================================
+        return new ProfileUpdateRequest(
 
-        UserProfile profile = profileRepository
-                .findByUserIdForUpdate(user.getId())
-                .orElseGet(() ->
-                    new UserProfile(user)
-                );
+            dateOfBirth,
 
-        // ====================================
-        // UPDATE PROFILE INFORMATION
-        // ====================================
+            gender,
 
-        profile.setDateOfBirth(dateOfBirth);
-        profile.setGender(gender);
-        profile.setOccupation(occupation);
+            occupation,
 
-        profile.setAddress(address);
-        profile.setCity(city);
-        profile.setState(state);
-        profile.setPinCode(pinCode);
-        profile.setCountry(country);
+            address,
 
-        // ====================================
-        // SAVE PROFILE
-        // ====================================
+            city,
 
-        UserProfile savedProfile =
-                profileRepository.saveAndFlush(profile);
+            state,
 
-        return buildProfileResponse(
-            user,
-            savedProfile
+            pinCode,
+
+            country
         );
     }
 
     // ========================================
-    // 6. AUTHENTICATED CUSTOMER
+    // 7. DETECT SENSITIVE PROFILE CHANGES
+    // ========================================
+
+    private boolean requiresOtp(
+            UserProfile profile,
+            ProfileUpdateRequest request
+    ) {
+
+        String existingCountry =
+                profile.getCountry() == null
+                ? DEFAULT_COUNTRY
+                : profile.getCountry();
+
+        return
+
+            !Objects.equals(
+                profile.getDateOfBirth(),
+                request.dateOfBirth()
+            )
+
+            || !Objects.equals(
+                profile.getAddress(),
+                request.address()
+            )
+
+            || !Objects.equals(
+                profile.getCity(),
+                request.city()
+            )
+
+            || !Objects.equals(
+                profile.getState(),
+                request.state()
+            )
+
+            || !Objects.equals(
+                profile.getPinCode(),
+                request.pinCode()
+            )
+
+            || !Objects.equals(
+                existingCountry,
+                request.country()
+            );
+    }
+
+    // ========================================
+    // 8. LOCK AUTHENTICATED CUSTOMER
+    // ========================================
+
+    private User getLockedAuthenticatedUser() {
+
+        User authenticatedUser =
+                getAuthenticatedUser();
+
+        User user = userRepository
+                .findByIdForUpdate(
+                    authenticatedUser.getId()
+                )
+                .orElseThrow(() ->
+                    new AccessDeniedException(
+                        "Customer is unavailable."
+                    )
+                );
+
+        // Refresh current database state
+        // while holding the write lock.
+
+        entityManager.refresh(
+            user,
+            LockModeType.PESSIMISTIC_WRITE
+        );
+
+        validateAuthenticatedUser(user);
+
+        return user;
+    }
+
+    // ========================================
+    // 9. AUTHENTICATED CUSTOMER
     // ========================================
 
     private User getAuthenticatedUser() {
 
         Authentication authentication =
                 SecurityContextHolder
-                        .getContext()
-                        .getAuthentication();
+                    .getContext()
+                    .getAuthentication();
 
         if (authentication == null
+
                 || !authentication.isAuthenticated()
+
                 || authentication instanceof
                     AnonymousAuthenticationToken) {
 
@@ -264,15 +363,21 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 7. CUSTOMER SECURITY VALIDATION
+    // 10. CUSTOMER SECURITY VALIDATION
     // ========================================
 
-    private void validateAuthenticatedUser(User user) {
+    private void validateAuthenticatedUser(
+            User user
+    ) {
 
         if (user == null
+
                 || user.getId() == null
+
                 || user.getId() <= 0
+
                 || !user.canLogin()
+
                 || user.getRole() == null) {
 
             throw new AccessDeniedException(
@@ -282,11 +387,13 @@ public class UserProfileService {
 
         Authentication authentication =
                 SecurityContextHolder
-                        .getContext()
-                        .getAuthentication();
+                    .getContext()
+                    .getAuthentication();
 
         if (authentication == null
+
                 || !authentication.isAuthenticated()
+
                 || authentication instanceof
                     AnonymousAuthenticationToken) {
 
@@ -301,9 +408,12 @@ public class UserProfileService {
                 );
 
         String customerEmail =
-                User.normalizeEmail(user.getEmail());
+                User.normalizeEmail(
+                    user.getEmail()
+                );
 
         if (authenticatedEmail == null
+
                 || !authenticatedEmail.equals(
                     customerEmail
                 )) {
@@ -317,6 +427,7 @@ public class UserProfileService {
                 "ROLE_" + user.getRole().name();
 
         boolean validRole =
+
                 authentication.getAuthorities()
                     .size() == 1
 
@@ -337,7 +448,7 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 8. DATE OF BIRTH VALIDATION
+    // 11. DATE OF BIRTH VALIDATION
     // ========================================
 
     private LocalDate validateDateOfBirth(
@@ -370,10 +481,12 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 9. GENDER VALIDATION
+    // 12. GENDER VALIDATION
     // ========================================
 
-    private String validateGender(String gender) {
+    private String validateGender(
+            String gender
+    ) {
 
         String value = validateText(
             gender,
@@ -385,7 +498,9 @@ public class UserProfileService {
             return null;
         }
 
-        value = value.toUpperCase(Locale.ROOT);
+        value = value.toUpperCase(
+            Locale.ROOT
+        );
 
         if (!ALLOWED_GENDERS.contains(value)) {
 
@@ -398,10 +513,12 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 10. COUNTRY VALIDATION
+    // 13. COUNTRY VALIDATION
     // ========================================
 
-    private String validateCountry(String country) {
+    private String validateCountry(
+            String country
+    ) {
 
         String value = validateText(
             country,
@@ -421,7 +538,7 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 11. PIN CODE VALIDATION
+    // 14. PIN CODE VALIDATION
     // ========================================
 
     private String validatePinCode(
@@ -466,7 +583,7 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 12. GENERAL TEXT VALIDATION
+    // 15. GENERAL TEXT VALIDATION
     // ========================================
 
     private String validateText(
@@ -494,7 +611,9 @@ public class UserProfileService {
 
         boolean containsControlCharacters =
                 normalized.codePoints()
-                    .anyMatch(Character::isISOControl);
+                    .anyMatch(
+                        Character::isISOControl
+                    );
 
         if (containsControlCharacters) {
 
@@ -507,10 +626,12 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 13. CUSTOMER ID GENERATION
+    // 16. CUSTOMER ID GENERATION
     // ========================================
 
-    private String buildCustomerId(Long userId) {
+    private String buildCustomerId(
+            Long userId
+    ) {
 
         if (userId == null || userId <= 0) {
 
@@ -520,14 +641,17 @@ public class UserProfileService {
         }
 
         return String.format(
+
             Locale.ROOT,
+
             "NEXA-CUST-%08d",
+
             userId
         );
     }
 
     // ========================================
-    // 14. PROFILE COMPLETION PERCENTAGE
+    // 17. PROFILE COMPLETION PERCENTAGE
     // ========================================
 
     private int calculateProfileCompletion(
@@ -586,19 +710,23 @@ public class UserProfileService {
             }
         }
 
-        return (completedFields * 100) / totalFields;
+        return (completedFields * 100)
+                / totalFields;
     }
 
-    private boolean hasValue(String value) {
+    private boolean hasValue(
+            String value
+    ) {
 
-        return value != null && !value.isBlank();
+        return value != null
+                && !value.isBlank();
     }
 
     // ========================================
-    // 15. BUILD PROFILE RESPONSE
+    // 18. BUILD PROFILE RESPONSE
     // ========================================
 
-    private ProfileResponse buildProfileResponse(
+    ProfileResponse buildProfileResponse(
             User user,
             UserProfile profile
     ) {
@@ -661,7 +789,9 @@ public class UserProfileService {
                 : DEFAULT_COUNTRY,
 
             profile != null
-                && hasValue(profile.getProfilePhoto()),
+                && hasValue(
+                    profile.getProfilePhoto()
+                ),
 
             calculateProfileCompletion(
                 user,
@@ -679,7 +809,7 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 16. PROFILE UPDATE REQUEST DTO
+    // 19. PROFILE UPDATE REQUEST DTO
     // ========================================
 
     public record ProfileUpdateRequest(
@@ -718,7 +848,7 @@ public class UserProfileService {
     }
 
     // ========================================
-    // 17. PROFILE RESPONSE DTO
+    // 20. PROFILE RESPONSE DTO
     // ========================================
 
     public record ProfileResponse(
@@ -781,3 +911,7 @@ public class UserProfileService {
     }
 
 }
+
+// ============================================
+// END OF SECURE USER PROFILE SERVICE
+// ============================================
