@@ -5,51 +5,59 @@ import com.nexabank.model.BankAccount;
 import com.nexabank.model.BankAccount.AccountType;
 import com.nexabank.model.BankAccount.AccountStatus;
 
-import com.nexabank.repository.UserRepository;
 import com.nexabank.repository.BankAccountRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class BankAccountService {
 
-    private final BankAccountRepository bankAccountRepository;
-    private final UserRepository userRepository;
+    // ==========================================
+    // 1. DEPENDENCIES
+    // ==========================================
+
+    private final BankAccountRepository
+            bankAccountRepository;
+
+    private final SessionIdentityService
+            sessionIdentityService;
 
     private final SecureRandom secureRandom =
             new SecureRandom();
 
     private static final int MAX_ACCOUNTS = 2;
 
-
-    // Constructor
+    // ==========================================
+    // 2. CONSTRUCTOR
+    // ==========================================
 
     public BankAccountService(
             BankAccountRepository bankAccountRepository,
-            UserRepository userRepository
+            SessionIdentityService sessionIdentityService
     ) {
 
         this.bankAccountRepository =
                 bankAccountRepository;
 
-        this.userRepository =
-                userRepository;
+        this.sessionIdentityService =
+                sessionIdentityService;
     }
 
+    // ==========================================
+    // 3. SECURE BANK ACCOUNT CREATION
+    // ==========================================
 
-    // Create Bank Account
-
-    @Transactional
+    @Transactional(
+            isolation = Isolation.READ_COMMITTED,
+            rollbackFor = Exception.class
+    )
     public AccountResponse createAccount(
             AccountType accountType
     ) {
@@ -61,7 +69,20 @@ public class BankAccountService {
             );
         }
 
+        // Capture current session identity
+
+        SessionIdentityService.SessionIdentity identity =
+                sessionIdentityService.getCurrentIdentity();
+
+        // Lock and verify authenticated customer
+
         User user = getAuthenticatedUser(true);
+
+        sessionIdentityService.requireSameSession(
+                identity
+        );
+
+        // Verify maximum account limit
 
         long totalAccounts =
                 bankAccountRepository.countByUser_Id(
@@ -75,12 +96,14 @@ public class BankAccountService {
             );
         }
 
+        // Prevent duplicate account type
+
         long existingAccounts =
                 bankAccountRepository
-                    .countByUser_IdAndAccountType(
-                            user.getId(),
-                            accountType
-                    );
+                        .countByUser_IdAndAccountType(
+                                user.getId(),
+                                accountType
+                        );
 
         if (existingAccounts > 0) {
 
@@ -89,8 +112,18 @@ public class BankAccountService {
             );
         }
 
+        // Generate unique account number
+
         String accountNumber =
                 generateUniqueAccountNumber();
+
+        // Revalidate session before account creation
+
+        sessionIdentityService.requireSameSession(
+                identity
+        );
+
+        // Create bank account
 
         BankAccount bankAccount =
                 new BankAccount(
@@ -99,16 +132,21 @@ public class BankAccountService {
                         accountType
                 );
 
+        // Save account
+
         BankAccount savedAccount =
                 bankAccountRepository.saveAndFlush(
                         bankAccount
                 );
 
+        // Return safe API response
+
         return convertToResponse(savedAccount);
     }
 
-
-    // Get All Accounts of Logged-in User
+    // ==========================================
+    // 4. GET ALL CUSTOMER ACCOUNTS
+    // ==========================================
 
     @Transactional(readOnly = true)
     public List<AccountResponse> getMyAccounts() {
@@ -124,8 +162,9 @@ public class BankAccountService {
                 .toList();
     }
 
-
-    // Get Individual Account Details
+    // ==========================================
+    // 5. GET INDIVIDUAL ACCOUNT DETAILS
+    // ==========================================
 
     @Transactional(readOnly = true)
     public AccountResponse getAccountDetails(
@@ -143,21 +182,22 @@ public class BankAccountService {
 
         BankAccount bankAccount =
                 bankAccountRepository
-                    .findByIdAndUser_Id(
-                            accountId,
-                            user.getId()
-                    )
-                    .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Account not found."
+                        .findByIdAndUser_Id(
+                                accountId,
+                                user.getId()
                         )
-                    );
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Account not found."
+                                )
+                        );
 
         return convertToResponse(bankAccount);
     }
 
-
-    // Get Total Account Balance
+    // ==========================================
+    // 6. GET TOTAL ACCOUNT BALANCE
+    // ==========================================
 
     @Transactional(readOnly = true)
     public BigDecimal getTotalBalance() {
@@ -166,18 +206,19 @@ public class BankAccountService {
 
         BigDecimal totalBalance =
                 bankAccountRepository
-                    .calculateUserTotalBalance(
-                            user.getId(),
-                            AccountStatus.CLOSED
-                    );
+                        .calculateUserTotalBalance(
+                                user.getId(),
+                                AccountStatus.CLOSED
+                        );
 
         return totalBalance == null
                 ? new BigDecimal("0.00")
                 : totalBalance;
     }
 
-
-    // Get Total Number of Accounts
+    // ==========================================
+    // 7. GET TOTAL NUMBER OF ACCOUNTS
+    // ==========================================
 
     @Transactional(readOnly = true)
     public long getTotalAccounts() {
@@ -189,8 +230,9 @@ public class BankAccountService {
         );
     }
 
-
-    // Generate Unique 12-Digit Account Number
+    // ==========================================
+    // 8. GENERATE UNIQUE ACCOUNT NUMBER
+    // ==========================================
 
     private String generateUniqueAccountNumber() {
 
@@ -219,100 +261,27 @@ public class BankAccountService {
         );
     }
 
-
-    // Get Authenticated User Securely
+    // ==========================================
+    // 9. SECURE CUSTOMER AUTHENTICATION
+    // ==========================================
 
     private User getAuthenticatedUser(
             boolean lockUser
     ) {
 
-        Authentication authentication =
-                SecurityContextHolder
-                    .getContext()
-                    .getAuthentication();
-
-        if (authentication == null ||
-                !authentication.isAuthenticated()) {
-
-            throw new AccessDeniedException(
-                    "Authentication required."
-            );
-        }
-
-        String email = authentication.getName();
-
-        if (email == null || !email.contains("@")) {
-
-            throw new AccessDeniedException(
-                    "Invalid authentication."
-            );
-        }
-
-        email = email.trim()
-                .toLowerCase(Locale.ROOT);
-
-        List<User> users;
-
         if (lockUser) {
 
-            users = userRepository
-                    .findByEmailForUpdate(email);
-
-        } else {
-
-            users = userRepository
-                    .findByEmailIgnoreCase(email);
+            return sessionIdentityService
+                    .requireLockedAuthenticatedUser();
         }
 
-        if (users.size() != 1) {
-
-            throw new AccessDeniedException(
-                    "User account unavailable."
-            );
-        }
-
-        User user = users.get(0);
-
-        if (!user.canLogin()) {
-
-            throw new AccessDeniedException(
-                    "User account is restricted."
-            );
-        }
-
-        String expectedRole =
-                "ROLE_" + user.getRole().name();
-
-        long roleCount = authentication
-                .getAuthorities()
-                .stream()
-                .filter(authority ->
-                    authority.getAuthority()
-                        .startsWith("ROLE_")
-                )
-                .count();
-
-        boolean validRole = authentication
-                .getAuthorities()
-                .stream()
-                .anyMatch(authority ->
-                    expectedRole.equals(
-                        authority.getAuthority()
-                    )
-                );
-
-        if (roleCount != 1 || !validRole) {
-
-            throw new AccessDeniedException(
-                    "Invalid account permissions."
-            );
-        }
-
-        return user;
+        return sessionIdentityService
+                .requireAuthenticatedUser();
     }
 
-
-    // Convert Entity into Safe API Response
+    // ==========================================
+    // 10. SAFE ACCOUNT RESPONSE
+    // ==========================================
 
     private AccountResponse convertToResponse(
             BankAccount account
@@ -346,8 +315,9 @@ public class BankAccountService {
         );
     }
 
-
-    // Account Response DTO
+    // ==========================================
+    // 11. ACCOUNT RESPONSE DTO
+    // ==========================================
 
     public record AccountResponse(
 
@@ -376,5 +346,15 @@ public class BankAccountService {
             LocalDateTime updatedAt
 
     ) {
+
+        @Override
+        public String toString() {
+
+            return "AccountResponse[REDACTED]";
+        }
     }
+
+    // ==========================================
+    // END OF NEXA BANK ACCOUNT SERVICE
+    // ==========================================
 }
