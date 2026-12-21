@@ -308,6 +308,18 @@ public class SecureProfileUpdateService {
             verified
         );
 
+        if (verified.sessionVersion()
+                != identity.sessionVersion()
+
+                || !user.matchesSessionVersion(
+                    verified.sessionVersion()
+                )) {
+
+            throw new AccessDeniedException(
+                "Profile verification session has expired."
+            );
+        }
+
         // ====================================
         // FIND EXISTING PROFILE
         // ====================================
@@ -325,6 +337,18 @@ public class SecureProfileUpdateService {
         // ====================================
 
         sessionIdentityService.requireSameSession(identity);
+
+        if (verified.sessionVersion()
+                != identity.sessionVersion()
+
+                || !user.matchesSessionVersion(
+                    verified.sessionVersion()
+                )) {
+
+            throw new AccessDeniedException(
+                "Profile verification session has expired."
+            );
+        }
 
         switch (verified.purpose()) {
 

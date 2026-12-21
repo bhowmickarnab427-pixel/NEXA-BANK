@@ -1,16 +1,12 @@
 package com.nexabank.service;
 
 import com.nexabank.model.User;
-import com.nexabank.repository.UserRepository;
 import com.nexabank.service.ProfileOtpEmailService.VerificationPurpose;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
@@ -23,7 +19,6 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -55,7 +50,7 @@ public class ProfileOtpService {
     // 2. DEPENDENCIES
     // ========================================
 
-    private final UserRepository userRepository;
+    private final SessionIdentityService sessionIdentityService;
 
     private final ProfileOtpEmailService emailService;
 
@@ -78,11 +73,11 @@ public class ProfileOtpService {
     // ========================================
 
     public ProfileOtpService(
-            UserRepository userRepository,
+            SessionIdentityService sessionIdentityService,
             ProfileOtpEmailService emailService
     ) {
 
-        this.userRepository = userRepository;
+        this.sessionIdentityService = sessionIdentityService;
 
         this.emailService = emailService;
 
@@ -197,16 +192,27 @@ public class ProfileOtpService {
             Challenge existing =
                     challenges.get(customer.userId());
 
-            if (expectedChallengeId != null
-                    && (existing == null
-                    || !existing.id.equals(
-                        expectedChallengeId
-                    ))) {
+            // Revalidate the original challenge while
+            // holding the same security lock.
 
-                throw new ProfileOtpException(
-                    "INVALID_CHALLENGE",
-                    "Verification request is unavailable."
+            if (expectedChallengeId != null) {
+
+                existing = requireChallenge(
+                    customer,
+                    expectedChallengeId
                 );
+
+                if (existing.purpose != purpose
+                        || !Objects.equals(
+                            existing.updatePayload,
+                            updatePayload
+                        )) {
+
+                    throw new ProfileOtpException(
+                        "INVALID_CHALLENGE",
+                        "Verification request is unavailable."
+                    );
+                }
             }
 
             if (existing != null) {
@@ -507,6 +513,8 @@ public class ProfileOtpService {
 
                 customer.sessionId(),
 
+                customer.sessionVersion(),
+
                 challenge.purpose,
 
                 challenge.updatePayload
@@ -559,7 +567,10 @@ public class ProfileOtpService {
                     .equals(customer.sessionId())
 
                 || !challenge.customer.email()
-                    .equals(customer.email())) {
+                    .equals(customer.email())
+
+                || challenge.customer.sessionVersion()
+                    != customer.sessionVersion()) {
 
             throw new ProfileOtpException(
                 "INVALID_CHALLENGE",
@@ -589,110 +600,45 @@ public class ProfileOtpService {
     ) {
 
         if (request == null) {
-
             throw new AccessDeniedException(
                 "Authentication is required."
             );
         }
 
-        HttpSession session =
-                request.getSession(false);
+        HttpSession session = request.getSession(false);
 
-        Authentication authentication =
-                SecurityContextHolder
-                    .getContext()
-                    .getAuthentication();
-
-        if (session == null
-
-                || authentication == null
-
-                || !authentication.isAuthenticated()
-
-                || authentication instanceof
-                    AnonymousAuthenticationToken) {
-
+        if (session == null) {
             throw new AccessDeniedException(
                 "Authentication is required."
             );
         }
 
-        String email = User.normalizeEmail(
-            authentication.getName()
-        );
+        SessionIdentityService.SessionIdentity identity =
+                sessionIdentityService.getCurrentIdentity();
 
-        if (email == null || email.isBlank()) {
+        User user =
+                sessionIdentityService.requireAuthenticatedUser();
 
-            throw new AccessDeniedException(
-                "Invalid authenticated customer."
-            );
-        }
+        sessionIdentityService.requireSameSession(identity);
 
-        List<User> users =
-                userRepository.findByEmailIgnoreCase(
-                    email
-                );
-
-        if (users.size() != 1) {
-
-            throw new AccessDeniedException(
-                "Customer is unavailable."
-            );
-        }
-
-        User user = users.get(0);
-
-        if (user.getId() == null
-
-                || user.getId() <= 0
-
-                || !user.canLogin()
-
-                || user.getRole() == null
-
-                || !email.equals(
-                    User.normalizeEmail(user.getEmail())
+        if (!identity.sessionId().equals(session.getId())
+                || !identity.customerId().equals(user.getId())
+                || !user.matchesSessionVersion(
+                    identity.sessionVersion()
                 )) {
 
             throw new AccessDeniedException(
-                "Customer access is unavailable."
-            );
-        }
-
-        String requiredRole =
-                "ROLE_" + user.getRole().name();
-
-        boolean validRole =
-
-                authentication.getAuthorities()
-                    .size() == 1
-
-                && authentication.getAuthorities()
-                    .stream()
-                    .anyMatch(authority ->
-                        requiredRole.equals(
-                            authority.getAuthority()
-                        )
-                    );
-
-        if (!validRole) {
-
-            throw new AccessDeniedException(
-                "Invalid customer permissions."
+                "Invalid customer session."
             );
         }
 
         return new CustomerContext(
-
             user.getId(),
-
-            email,
-
+            identity.email(),
             user.getFullName(),
-
             user.getMaskedEmail(),
-
-            session.getId()
+            identity.sessionId(),
+            identity.sessionVersion()
         );
     }
 
@@ -750,7 +696,7 @@ public class ProfileOtpService {
 
             addHashField(
                 mac,
-                "NEXA_PROFILE_OTP_V1"
+                "NEXA_PROFILE_OTP_V2"
             );
 
             addHashField(mac, challengeId);
@@ -765,6 +711,11 @@ public class ProfileOtpService {
             addHashField(
                 mac,
                 customer.sessionId()
+            );
+
+            addHashField(
+                mac,
+                Long.toString(customer.sessionVersion())
             );
 
             addHashField(mac, purpose.name());
@@ -879,7 +830,9 @@ public class ProfileOtpService {
 
         String maskedEmail,
 
-        String sessionId
+        String sessionId,
+
+        long sessionVersion
 
     ) {
 
@@ -1000,6 +953,8 @@ public class ProfileOtpService {
 
         private final String sessionId;
 
+        private final long sessionVersion;
+
         private final VerificationPurpose purpose;
 
         private final String updatePayload;
@@ -1012,6 +967,8 @@ public class ProfileOtpService {
 
                 String sessionId,
 
+                long sessionVersion,
+
                 VerificationPurpose purpose,
 
                 String updatePayload
@@ -1023,6 +980,8 @@ public class ProfileOtpService {
             this.email = email;
 
             this.sessionId = sessionId;
+
+            this.sessionVersion = sessionVersion;
 
             this.purpose = purpose;
 
@@ -1042,6 +1001,11 @@ public class ProfileOtpService {
         public String sessionId() {
 
             return sessionId;
+        }
+
+        public long sessionVersion() {
+
+            return sessionVersion;
         }
 
         public VerificationPurpose purpose() {
