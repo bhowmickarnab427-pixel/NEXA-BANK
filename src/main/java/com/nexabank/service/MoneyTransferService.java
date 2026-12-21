@@ -76,8 +76,9 @@ public class MoneyTransferService {
     private final TransactionRepository
             transactionRepository;
 
-    private final UserRepository
-            userRepository;
+    private final UserRepository userRepository;
+
+    private final SessionIdentityService sessionIdentityService;
 
     private final ApplicationEventPublisher
             eventPublisher;
@@ -94,6 +95,7 @@ public class MoneyTransferService {
             MoneyTransferRepository moneyTransferRepository,
             TransactionRepository transactionRepository,
             UserRepository userRepository,
+            SessionIdentityService sessionIdentityService,
             ApplicationEventPublisher eventPublisher
     ) {
 
@@ -106,8 +108,9 @@ public class MoneyTransferService {
         this.transactionRepository =
                 transactionRepository;
 
-        this.userRepository =
-                userRepository;
+        this.userRepository = userRepository;
+
+        this.sessionIdentityService = sessionIdentityService;
 
         this.eventPublisher =
                 eventPublisher;
@@ -217,8 +220,13 @@ public class MoneyTransferService {
         // Identify authenticated customer
         // --------------------------------------
 
+        SessionIdentityService.SessionIdentity sessionIdentity =
+                sessionIdentityService.getCurrentIdentity();
+
         User authenticatedUser =
                 getAuthenticatedUser();
+
+        sessionIdentityService.requireSameSession(sessionIdentity);
 
         Long customerId =
                 authenticatedUser.getId();
@@ -327,6 +335,22 @@ public class MoneyTransferService {
                         : secondCustomer;
 
         validateCustomer(senderCustomer);
+
+        sessionIdentityService.requireSameSession(sessionIdentity);
+
+        User verifiedSender =
+                sessionIdentityService.requireLockedAuthenticatedUser();
+
+        if (!Objects.equals(
+                verifiedSender.getId(),
+                senderCustomer.getId()
+        )) {
+            throw new SecurityException(
+                    "Sender identity verification failed."
+            );
+        }
+
+        sessionIdentityService.requireSameSession(sessionIdentity);
 
         validateAuthenticatedRole(senderCustomer);
 
@@ -567,6 +591,8 @@ public class MoneyTransferService {
         // --------------------------------------
         // Atomic debit and credit
         // --------------------------------------
+
+        sessionIdentityService.requireSameSession(sessionIdentity);
 
         sender.withdraw(amount);
 
@@ -810,41 +836,8 @@ public class MoneyTransferService {
 
     private User getAuthenticatedUser() {
 
-        Authentication authentication =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication();
-
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication instanceof
-                        AnonymousAuthenticationToken
-                || authentication.getName() == null
-                || authentication.getName().isBlank()) {
-
-            throw new SecurityException(
-                    "Authentication required."
-            );
-        }
-
-        String email =
-                authentication.getName()
-                        .trim()
-                        .toLowerCase(Locale.ROOT);
-
-        List<User> users =
-                userRepository.findByEmailIgnoreCase(
-                        email
-                );
-
-        if (users.size() != 1) {
-
-            throw new SecurityException(
-                    "Authentication required."
-            );
-        }
-
-        User customer = users.get(0);
+        User customer =
+                sessionIdentityService.requireAuthenticatedUser();
 
         validateCustomer(customer);
 
