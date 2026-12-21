@@ -15,7 +15,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -54,6 +53,8 @@ public class SecureProfileUpdateService {
 
     private final EntityManager entityManager;
 
+    private final SessionIdentityService sessionIdentityService;
+
     // ========================================
     // 2. CONSTRUCTOR
     // ========================================
@@ -64,7 +65,8 @@ public class SecureProfileUpdateService {
             UserProfileService profileService,
             ProfileOtpService otpService,
             ObjectMapper objectMapper,
-            EntityManager entityManager
+            EntityManager entityManager,
+            SessionIdentityService sessionIdentityService
     ) {
 
         this.userRepository = userRepository;
@@ -78,6 +80,8 @@ public class SecureProfileUpdateService {
         this.objectMapper = objectMapper;
 
         this.entityManager = entityManager;
+
+        this.sessionIdentityService = sessionIdentityService;
     }
 
     // ========================================
@@ -92,10 +96,10 @@ public class SecureProfileUpdateService {
 
     ) {
 
+        getAuthenticatedUser();
+
         ProfileUpdateRequest validated =
-                profileService.validateProfileRequest(
-                    updateRequest
-                );
+                profileService.validateProfileRequest(updateRequest);
 
         String payload = serialize(validated);
 
@@ -206,6 +210,8 @@ public class SecureProfileUpdateService {
 
     ) {
 
+        getAuthenticatedUser();
+
         return otpService.resendOtp(
 
             request,
@@ -225,6 +231,8 @@ public class SecureProfileUpdateService {
             String challengeId
 
     ) {
+
+        getAuthenticatedUser();
 
         otpService.cancelOtp(
 
@@ -256,6 +264,13 @@ public class SecureProfileUpdateService {
         // The verified payload comes from
         // the server-side OTP challenge.
 
+        SessionIdentityService.SessionIdentity identity =
+                sessionIdentityService.getCurrentIdentity();
+
+        getAuthenticatedUser();
+
+        sessionIdentityService.requireSameSession(identity);
+
         VerifiedProfileChange verified =
                 otpService.verifyAndConsumeOtp(
 
@@ -270,22 +285,19 @@ public class SecureProfileUpdateService {
         // LOCK AND REFRESH CUSTOMER
         // ====================================
 
-        User user = userRepository
-                .findByIdForUpdate(
-                    verified.userId()
-                )
-                .orElseThrow(() ->
-                    new AccessDeniedException(
-                        "Customer is unavailable."
-                    )
-                );
+        sessionIdentityService.requireSameSession(identity);
 
-        entityManager.refresh(
+        User user =
+                sessionIdentityService.requireLockedAuthenticatedUser();
 
-            user,
+        sessionIdentityService.requireSameSession(identity);
 
-            LockModeType.PESSIMISTIC_WRITE
-        );
+        if (!Objects.equals(user.getId(), verified.userId())) {
+
+            throw new AccessDeniedException(
+                    "Profile verification customer mismatch."
+            );
+        }
 
         validateVerifiedCustomer(
 
@@ -311,6 +323,8 @@ public class SecureProfileUpdateService {
         // ====================================
         // EXECUTE VERIFIED UPDATE
         // ====================================
+
+        sessionIdentityService.requireSameSession(identity);
 
         switch (verified.purpose()) {
 
@@ -500,40 +514,10 @@ public class SecureProfileUpdateService {
 
     private User getAuthenticatedUser() {
 
-        Authentication authentication =
-                requireAuthentication();
+        User user =
+                sessionIdentityService.requireAuthenticatedUser();
 
-        String email = User.normalizeEmail(
-            authentication.getName()
-        );
-
-        if (email == null || email.isBlank()) {
-
-            throw new AccessDeniedException(
-                "Invalid authenticated customer."
-            );
-        }
-
-        List<User> users =
-                userRepository.findByEmailIgnoreCase(
-                    email
-                );
-
-        if (users.size() != 1) {
-
-            throw new AccessDeniedException(
-                "Customer is unavailable."
-            );
-        }
-
-        User user = users.get(0);
-
-        validateCustomer(
-
-            user,
-
-            authentication
-        );
+        validateCustomer(user, requireAuthentication());
 
         return user;
     }
