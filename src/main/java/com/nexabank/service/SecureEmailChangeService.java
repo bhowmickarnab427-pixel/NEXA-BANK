@@ -2,16 +2,21 @@ package com.nexabank.service;
 
 import com.nexabank.model.User;
 
+import com.nexabank.event.EmailChangedEvent;
+
 import com.nexabank.service.EmailChangeOtpService.OtpResponse;
 import com.nexabank.service.EmailChangeOtpService.VerifiedEmailChange;
 import com.nexabank.service.SessionIdentityService.SessionIdentity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+
+import java.time.Instant;
 
 // ============================================
 // NEXA BANK - SECURE EMAIL CHANGE SERVICE
@@ -31,14 +36,22 @@ public class SecureEmailChangeService {
 
     private final SessionIdentityService identityService;
 
+    private final ApplicationEventPublisher eventPublisher;
+
     // ========================================
     // 2. CONSTRUCTOR
     // ========================================
 
     public SecureEmailChangeService(
+
             EmailChangeOtpService otpService,
+
             EmailReservationService reservationService,
-            SessionIdentityService identityService
+
+            SessionIdentityService identityService,
+
+            ApplicationEventPublisher eventPublisher
+
     ) {
 
         this.otpService = otpService;
@@ -46,6 +59,8 @@ public class SecureEmailChangeService {
         this.reservationService = reservationService;
 
         this.identityService = identityService;
+
+        this.eventPublisher = eventPublisher;
     }
 
     // ========================================
@@ -274,12 +289,53 @@ public class SecureEmailChangeService {
         }
 
         // ====================================
-        // 8.10 RETURN SECURE RESPONSE
+        // 8.10 CREATE IMMUTABLE SECURITY EVENT
         // ====================================
 
-        // Session invalidation and security
-        // notifications will be handled after
-        // successful transaction completion.
+        EmailChangedEvent event =
+                new EmailChangedEvent(
+
+                    updatedCustomer.getId(),
+
+                    updatedCustomer.getFullName(),
+
+                    identity.email(),
+
+                    updatedCustomer.getEmail(),
+
+                    identity.sessionVersion(),
+
+                    expectedVersion,
+
+                    Instant.now()
+                );
+
+        // ====================================
+        // 8.11 PUBLISH EMAIL CHANGE EVENT
+        // ====================================
+
+        // The event is published inside the
+        // active database transaction.
+        //
+        // EmailChangeEventListener processes
+        // this event only AFTER_COMMIT.
+        //
+        // If the transaction rolls back,
+        // security notifications are not sent.
+
+        eventPublisher.publishEvent(event);
+
+        // ====================================
+        // 8.12 RETURN SECURE RESPONSE
+        // ====================================
+
+        // Previous session authorization has
+        // been revoked through session version
+        // increment.
+        //
+        // HTTP session invalidation will be
+        // handled separately after successful
+        // transaction completion.
 
         return new EmailChangeResponse(
 
