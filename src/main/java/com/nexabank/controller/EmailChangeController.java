@@ -7,6 +7,8 @@ import com.nexabank.service.EmailChangeOtpService.EmailChangeOtpException;
 import com.nexabank.service.SecureEmailChangeService.EmailChangeResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import com.nexabank.service.SecureSessionInvalidationService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -79,17 +81,23 @@ public class EmailChangeController {
     private final SecureEmailChangeService
             secureEmailChangeService;
 
+    private final SecureSessionInvalidationService
+            secureSessionInvalidationService;
+
     // ========================================
     // 4. CONSTRUCTOR
     // ========================================
 
     public EmailChangeController(
-            SecureEmailChangeService
-                    secureEmailChangeService
+            SecureEmailChangeService secureEmailChangeService,
+            SecureSessionInvalidationService secureSessionInvalidationService
     ) {
 
         this.secureEmailChangeService =
                 secureEmailChangeService;
+
+        this.secureSessionInvalidationService =
+                secureSessionInvalidationService;
     }
 
     // ========================================
@@ -262,6 +270,8 @@ public class EmailChangeController {
 
         HttpServletRequest servletRequest,
 
+        HttpServletResponse servletResponse,
+
         @Valid
         @RequestBody
         ChallengeRequest request
@@ -277,11 +287,14 @@ public class EmailChangeController {
                         request.challengeId()
                     );
 
-        // The transactional service must
-        // complete successfully before returning.
-        //
-        // Explicit HTTP session invalidation
-        // will be integrated separately.
+        // Invalidate the current session only after
+        // successful completion of the database transaction.
+
+        secureSessionInvalidationService
+            .invalidateCurrentSession(
+                servletRequest,
+                servletResponse
+            );
 
         return secureResponse(
             HttpStatus.OK,
