@@ -724,6 +724,130 @@ document.addEventListener("DOMContentLoaded", () => {
        12. RENDER USER PROFILE
        ========================================== */
 
+
+    // NEXA DASHBOARD PROFILE PHOTO
+
+    let dashboardPhotoGeneration = 0;
+
+    async function loadDashboardProfilePhoto(user) {
+
+        const generation = ++dashboardPhotoGeneration;
+
+        const sessionGeneration = state.generation;
+
+        const initials = getInitials(user.fullName);
+
+        function isCurrentPhotoRequest() {
+
+            return (
+
+                generation === dashboardPhotoGeneration &&
+
+                sessionGeneration === state.generation &&
+
+                state.authenticated === true &&
+
+                state.user === user &&
+
+                !state.loggingOut &&
+
+                !state.sessionExpired
+
+            );
+
+        }
+
+        try {
+
+            const profile = await requestJson("/api/profile/me");
+
+            if (!isCurrentPhotoRequest()) return;
+
+            if (
+                profile.success !== true ||
+                profile.profilePhotoAvailable !== true
+            ) {
+                return;
+            }
+
+            const photoUrl =
+                "/api/profile/photo?v=" +
+                encodeURIComponent(
+                    String(profile.profileVersion) +
+                    "-" +
+                    String(Date.now())
+                );
+
+            const photo = new Image();
+
+            photo.referrerPolicy = "no-referrer";
+
+            photo.onload = () => {
+
+                if (!isCurrentPhotoRequest()) return;
+
+                [
+                    "profileAvatar",
+                    "profilePanelAvatar"
+
+                ].forEach(id => {
+
+                    const avatar = $(id);
+
+                    if (!avatar) return;
+
+                    const image = photo.cloneNode();
+
+                    image.alt = "";
+
+                    image.className =
+                        "dashboard-profile-photo";
+
+                    image.onerror = () => {
+
+                        if (
+                            isCurrentPhotoRequest() &&
+                            image.parentNode === avatar
+                        ) {
+
+                            avatar.textContent = initials;
+
+                        }
+
+                    };
+
+                    avatar.replaceChildren(image);
+
+                });
+
+            };
+
+            photo.onerror = () => {
+
+                if (!isCurrentPhotoRequest()) return;
+
+                setText("profileAvatar", initials);
+
+                setText("profilePanelAvatar", initials);
+
+            };
+
+            photo.src = photoUrl;
+
+        } catch {
+
+            if (!isCurrentPhotoRequest()) return;
+
+            setText("profileAvatar", initials);
+
+            setText("profilePanelAvatar", initials);
+
+        }
+
+    }
+
+    // END OF NEXA DASHBOARD PROFILE PHOTO
+
     function renderUserProfile(user) {
 
         const fullName = user.fullName;
@@ -752,6 +876,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setText("profileAvatar", initials);
         setText("profilePanelAvatar", initials);
+        loadDashboardProfilePhoto(user);
 
         setText("profileEmail", maskedEmail);
         setText("profileMobile", maskedMobile);
