@@ -4371,6 +4371,81 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ==========================================
        END OF SECURE MONEY TRANSFER NAVIGATION
        ========================================== */
+
+    // ==========================================
+    // NEXA SECURE MY PROFILE NAVIGATION
+    // ==========================================
+
+    const myProfileButton = document.querySelector(
+        'button[data-feature="profile"]'
+    );
+
+    function canOpenMyProfile() {
+
+        return (
+
+            state.authenticated === true &&
+
+            state.user?.emailVerified === true &&
+
+            state.user?.accountStatus === "ACTIVE" &&
+
+            state.user?.termsAccepted === true &&
+
+            !state.loggingOut &&
+
+            !state.sessionExpired
+
+        );
+
+    }
+
+    function synchronizeMyProfileButton() {
+
+        if (!myProfileButton) return;
+
+        const disabled = !canOpenMyProfile();
+
+        if (myProfileButton.disabled !== disabled) {
+
+            myProfileButton.disabled = disabled;
+
+        }
+
+    }
+
+    if (myProfileButton) {
+
+        myProfileButton.addEventListener("click", () => {
+
+            if (!canOpenMyProfile()) {
+
+                showToast(
+                    "My Profile is currently unavailable.",
+                    "warning"
+                );
+
+                return;
+
+            }
+
+            closeSidebar();
+
+            window.location.assign("/profile.html");
+
+        });
+
+        window.setInterval(
+            synchronizeMyProfileButton,
+            500
+        );
+
+    }
+
+    // ==========================================
+    // END OF SECURE MY PROFILE NAVIGATION
+    // ==========================================
+
     initializeDashboard();
 
 });
