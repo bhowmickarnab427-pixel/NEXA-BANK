@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="referrer" content="no-referrer">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>My Profile | NEXA BANK</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet" href="/css/profile.css">
+
+    <script src="/js/profile.js" defer></script>
+
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <a href="/dashboard.html" class="brand">
+
+            <div class="brand-logo">
+                <i class="fa-solid fa-building-columns"></i>
+            </div>
+
+            <div>
+                <h2>NEXA BANK</h2>
+                <span>Digital Banking</span>
+            </div>
+
+        </a>
+
+        <div class="navigation-label">MAIN MENU</div>
+
+        <nav class="navigation">
+
+            <a href="/dashboard.html">
+                <i class="fa-solid fa-chart-pie"></i>
+                Dashboard
+            </a>
+
+            <a href="/accounts.html">
+                <i class="fa-solid fa-wallet"></i>
+                My Accounts
+            </a>
+
+            <a href="/transactions.html">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                Transactions
+            </a>
+
+            <a href="/transfer.html">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                Money Transfer
+            </a>
+
+            <div class="navigation-label">PREFERENCES</div>
+
+            <a href="/profile.html"
+               class="active"
+               aria-current="page">
+
+                <i class="fa-solid fa-user"></i>
+                My Profile
+
+            </a>
+
+            <button type="button" disabled>
+                <i class="fa-solid fa-credit-card"></i>
+                My Cards
+            </button>
+
+            <button type="button" disabled>
+                <i class="fa-solid fa-chart-line"></i>
+                Analytics
+            </button>
+
+            <button type="button" disabled>
+                <i class="fa-solid fa-gear"></i>
+                Settings
+            </button>
+
+            <button type="button" disabled>
+                <i class="fa-solid fa-headset"></i>
+                Help & Support
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <button type="button"
+                    id="logoutButton"
+                    class="logout-button"
+                    disabled>
+
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Logout
+
+            </button>
+
+            <p>Secure Digital Banking</p>
+
+        </div>
+
+    </aside>
+
+    <button type="button"
+            id="sidebarOverlay"
+            class="sidebar-overlay"
+            aria-label="Close navigation"
+            hidden>
+    </button>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button type="button"
+                        id="menuButton"
+                        class="icon-button"
+                        aria-label="Toggle navigation"
+                        aria-controls="sidebar"
+                        aria-expanded="false">
+
+                    <i class="fa-solid fa-bars"></i>
+
+                </button>
+
+                <div>
+                    <h1>My Profile</h1>
+                    <p>Manage your personal information</p>
+                </div>
+
+            </div>
+
+            <div class="topbar-right">
+
+                <button type="button"
+                        id="refreshButton"
+                        class="icon-button"
+                        aria-label="Refresh profile"
+                        disabled>
+
+                    <i class="fa-solid fa-rotate"></i>
+
+                </button>
+
+                <div class="header-avatar"
+                     id="headerAvatar">
+
+                    <span id="headerInitials">--</span>
+
+                </div>
+
+                <div class="header-user">
+
+                    <strong id="headerFullName">
+                        Loading...
+                    </strong>
+
+                    <span>Customer</span>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="page-content">
+
+            <!-- SIMULATION NOTICE -->
+
+            <div class="simulation-notice">
+
+                <i class="fa-solid fa-circle-info"></i>
+
+                <p>
+                    Educational Banking Simulation.
+                    All balances, cards and financial
+                    transactions are simulated.
+                </p>
+
+            </div>
+
+            <!-- PAGE STATUS -->
+
+            <div id="pageMessage"
+                 class="page-message"
+                 role="status"
+                 aria-live="polite"
+                 hidden>
+            </div>
+
+            <section id="loadingPanel"
+                     class="loading-panel"
+                     role="status">
+
+                <div class="spinner"></div>
+
+                <p>Loading your secure profile...</p>
+
+            </section>
+
+            <section id="errorPanel"
+                     class="error-panel"
+                     role="alert"
+                     hidden>
+
+                <i class="fa-solid fa-triangle-exclamation"></i>
+
+                <h2>Unable to load profile</h2>
+
+                <p id="errorMessage">
+                    Please try again.
+                </p>
+
+                <button type="button"
+                        id="retryButton"
+                        class="primary-button">
+
+                    Try Again
+
+                </button>
+
+                <a href="/dashboard.html"
+                   class="secondary-button">
+
+                    Back to Dashboard
+
+                </a>
+
+            </section>
+
+            <!-- PROFILE CONTENT -->
+
+            <div id="profileContent" hidden>
+
+                <!-- PROFILE HERO -->
+
+                <section class="profile-hero">
+
+                    <div class="profile-identity">
+
+                        <div class="avatar-container">
+
+                            <div class="profile-avatar">
+
+                                <span id="profileInitials">
+                                    --
+                                </span>
+
+                                <img id="profilePhoto"
+                                     alt="Customer profile photo"
+                                     hidden>
+
+                            </div>
+
+                            <button type="button"
+                                    id="avatarUploadButton"
+                                    class="camera-button"
+                                    aria-label="Change profile photo"
+                                    disabled>
+
+                                <i class="fa-solid fa-camera"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="profile-heading">
+
+                            <span class="eyebrow">
+                                YOUR DIGITAL IDENTITY
+                            </span>
+
+                            <h2 id="profileFullName">--</h2>
+
+                            <p id="profileCustomerId">--</p>
+
+                            <div class="profile-badges">
+
+                                <span id="profileStatusBadge"
+                                      class="status-badge">
+
+                                    --
+
+                                </span>
+
+                                <span id="profileVerifiedBadge"
+                                      class="verification-badge">
+
+                                    --
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="photo-actions">
+
+                        <button type="button"
+                                id="changePhotoButton"
+                                class="primary-button"
+                                disabled>
+
+                            <i class="fa-solid fa-camera"></i>
+
+                            Change Photo
+
+                        </button>
+
+                        <button type="button"
+                                id="removePhotoButton"
+                                class="secondary-button"
+                                disabled>
+
+                            <i class="fa-solid fa-trash"></i>
+
+                            Remove Photo
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+                <!-- PROFILE COMPLETION -->
+
+                <section class="completion-card">
+
+                    <div class="completion-heading">
+
+                        <div>
+
+                            <h3>Profile Completion</h3>
+
+                            <p>
+                                Complete your profile for a
+                                better banking experience.
+                            </p>
+
+                        </div>
+
+                        <strong id="completionPercentage">
+                            0%
+                        </strong>
+
+                    </div>
+
+                    <progress id="completionProgress"
+                              max="100"
+                              value="0"
+                              aria-label="Profile completion">
+                    </progress>
+
+                    <p id="completionMessage">
+                        Loading profile completion...
+                    </p>
+
+                </section>
+
+                <div class="profile-grid">
+
+                    <!-- PERSONAL INFORMATION -->
+
+                    <section class="profile-card">
+
+                        <div class="card-heading">
+
+                            <div class="section-icon">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+
+                            <div class="section-heading-text">
+
+                                <h3>Personal Information</h3>
+
+                                <p>Your personal details</p>
+
+                            </div>
+
+                            <button type="button"
+                                    id="editPersonalButton"
+                                    class="edit-button"
+                                    disabled>
+
+                                <i class="fa-solid fa-pen"></i>
+
+                                Edit
+
+                            </button>
+
+                        </div>
+
+                        <dl class="information-grid">
+
+                            <div class="information-item">
+
+                                <dt>Full Name</dt>
+
+                                <dd id="displayFullName">--</dd>
+
+                                <button type="button"
+                                        id="editNameButton"
+                                        class="text-button"
+                                        disabled>
+
+                                    Change Name
+
+                                </button>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Date of Birth</dt>
+
+                                <dd id="displayDateOfBirth">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Gender</dt>
+
+                                <dd id="displayGender">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Occupation</dt>
+
+                                <dd id="displayOccupation">--</dd>
+
+                            </div>
+
+                        </dl>
+
+                    </section>
+
+                    <!-- CONTACT INFORMATION -->
+
+                    <section class="profile-card">
+
+                        <div class="card-heading">
+
+                            <div class="section-icon">
+                                <i class="fa-solid fa-address-book"></i>
+                            </div>
+
+                            <div class="section-heading-text">
+
+                                <h3>Contact Information</h3>
+
+                                <p>Manage your contact details</p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="contact-item">
+
+                            <div class="contact-icon">
+                                <i class="fa-solid fa-envelope"></i>
+                            </div>
+
+                            <div class="contact-details">
+
+                                <span>Email Address</span>
+
+                                <strong id="displayEmail">--</strong>
+
+                                <span id="emailVerificationStatus">
+                                    --
+                                </span>
+
+                            </div>
+
+                            <button type="button"
+                                    id="changeEmailButton"
+                                    class="edit-button"
+                                    disabled>
+
+                                Change
+
+                            </button>
+
+                        </div>
+
+                        <div class="contact-item">
+
+                            <div class="contact-icon">
+                                <i class="fa-solid fa-mobile-screen"></i>
+                            </div>
+
+                            <div class="contact-details">
+
+                                <span>Mobile Number</span>
+
+                                <strong id="displayMobile">--</strong>
+
+                                <span id="mobileVerificationStatus">
+                                    --
+                                </span>
+
+                            </div>
+
+                            <button type="button"
+                                    id="changeMobileButton"
+                                    class="edit-button"
+                                    disabled>
+
+                                Change
+
+                            </button>
+
+                        </div>
+
+                        <div class="security-note">
+
+                            <i class="fa-solid fa-lock"></i>
+
+                            Contact changes require secure
+                            email OTP verification.
+
+                        </div>
+
+                    </section>
+
+                    <!-- ADDRESS INFORMATION -->
+
+                    <section class="profile-card">
+
+                        <div class="card-heading">
+
+                            <div class="section-icon">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+
+                            <div class="section-heading-text">
+
+                                <h3>Address Information</h3>
+
+                                <p>Your residential address</p>
+
+                            </div>
+
+                            <button type="button"
+                                    id="editAddressButton"
+                                    class="edit-button"
+                                    disabled>
+
+                                <i class="fa-solid fa-pen"></i>
+
+                                Edit
+
+                            </button>
+
+                        </div>
+
+                        <dl class="information-grid">
+
+                            <div class="information-item full-width">
+
+                                <dt>Street Address</dt>
+
+                                <dd id="displayAddress">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>City</dt>
+
+                                <dd id="displayCity">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>State</dt>
+
+                                <dd id="displayState">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>PIN / Postal Code</dt>
+
+                                <dd id="displayPinCode">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Country</dt>
+
+                                <dd id="displayCountry">--</dd>
+
+                            </div>
+
+                        </dl>
+
+                    </section>
+
+                    <!-- BANKING INFORMATION -->
+
+                    <section class="profile-card">
+
+                        <div class="card-heading">
+
+                            <div class="section-icon">
+                                <i class="fa-solid fa-building-columns"></i>
+                            </div>
+
+                            <div class="section-heading-text">
+
+                                <h3>Banking Information</h3>
+
+                                <p>Your NEXA BANK membership</p>
+
+                            </div>
+
+                        </div>
+
+                        <dl class="information-grid">
+
+                            <div class="information-item full-width">
+
+                                <dt>Customer ID</dt>
+
+                                <dd id="displayCustomerId">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Member Since</dt>
+
+                                <dd id="displayMemberSince">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Account Status</dt>
+
+                                <dd id="displayAccountStatus">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Customer Role</dt>
+
+                                <dd id="displayRole">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Terms Accepted</dt>
+
+                                <dd id="displayTermsAccepted">--</dd>
+
+                            </div>
+
+                        </dl>
+
+                        <a href="/accounts.html"
+                           class="secondary-button">
+
+                            <i class="fa-solid fa-wallet"></i>
+
+                            View My Accounts
+
+                        </a>
+
+                    </section>
+
+                    <!-- SECURITY INFORMATION -->
+
+                    <section class="profile-card security-card">
+
+                        <div class="card-heading">
+
+                            <div class="section-icon">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+
+                            <div class="section-heading-text">
+
+                                <h3>Security & Verification</h3>
+
+                                <p>Manage your account security</p>
+
+                            </div>
+
+                        </div>
+
+                        <dl class="information-grid">
+
+                            <div class="information-item">
+
+                                <dt>Email Verification</dt>
+
+                                <dd id="securityEmailStatus">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Mobile Verification</dt>
+
+                                <dd id="securityMobileStatus">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Authentication Method</dt>
+
+                                <dd>Email OTP</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Last Login</dt>
+
+                                <dd id="displayLastLogin">--</dd>
+
+                            </div>
+
+                            <div class="information-item">
+
+                                <dt>Last Profile Update</dt>
+
+                                <dd id="displayProfileUpdatedAt">--</dd>
+
+                            </div>
+
+                        </dl>
+
+                        <div class="security-note">
+
+                            <i class="fa-solid fa-shield-halved"></i>
+
+                            Sensitive profile changes require
+                            email OTP verification.
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+
+            <footer class="page-footer">
+
+                <p>NEXA BANK | Educational Banking Simulation</p>
+
+                <p>
+                    <i class="fa-solid fa-lock"></i>
+                    Secure Account Management
+                </p>
+
+            </footer>
+
+        </div>
+
+    </main>
+
+    <!-- PERSONAL INFORMATION DIALOG -->
+
+    <dialog id="personalDialog"
+            class="profile-dialog"
+            aria-labelledby="personalDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="personalDialogTitle">
+                Edit Personal Information
+            </h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="personalDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <form id="personalForm">
+
+            <div class="form-group">
+
+                <label for="dateOfBirth">Date of Birth</label>
+
+                <input type="date"
+                       id="dateOfBirth"
+                       name="dateOfBirth">
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="gender">Gender</label>
+
+                <select id="gender" name="gender">
+
+                    <option value="">Select Gender</option>
+
+                    <option value="MALE">Male</option>
+
+                    <option value="FEMALE">Female</option>
+
+                    <option value="OTHER">Other</option>
+
+                    <option value="PREFER_NOT_TO_SAY">
+                        Prefer not to say
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="occupation">Occupation</label>
+
+                <input type="text"
+                       id="occupation"
+                       name="occupation"
+                       maxlength="100"
+                       placeholder="Enter occupation">
+
+            </div>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="personalDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Verify & Save
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- FULL NAME DIALOG -->
+
+    <dialog id="nameDialog"
+            class="profile-dialog"
+            aria-labelledby="nameDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="nameDialogTitle">Change Full Name</h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="nameDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <form id="nameForm">
+
+            <div class="form-group">
+
+                <label for="newFullName">New Full Name</label>
+
+                <input type="text"
+                       id="newFullName"
+                       name="fullName"
+                       minlength="2"
+                       maxlength="100"
+                       autocomplete="name"
+                       required>
+
+            </div>
+
+            <p class="security-note">
+                Email OTP verification is required.
+            </p>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="nameDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Send OTP
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- ADDRESS DIALOG -->
+
+    <dialog id="addressDialog"
+            class="profile-dialog"
+            aria-labelledby="addressDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="addressDialogTitle">
+                Edit Address Information
+            </h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="addressDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <form id="addressForm">
+
+            <div class="form-group">
+
+                <label for="address">Street Address</label>
+
+                <textarea id="address"
+                          name="address"
+                          maxlength="500"
+                          rows="3"
+                          autocomplete="street-address">
+                </textarea>
+
+            </div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="city">City</label>
+
+                    <input type="text"
+                           id="city"
+                           name="city"
+                           maxlength="100"
+                           autocomplete="address-level2">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="state">State</label>
+
+                    <input type="text"
+                           id="state"
+                           name="state"
+                           maxlength="100"
+                           autocomplete="address-level1">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="pinCode">PIN / Postal Code</label>
+
+                    <input type="text"
+                           id="pinCode"
+                           name="pinCode"
+                           maxlength="10"
+                           autocomplete="postal-code">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="country">Country</label>
+
+                    <input type="text"
+                           id="country"
+                           name="country"
+                           maxlength="100"
+                           autocomplete="country-name">
+
+                </div>
+
+            </div>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="addressDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Verify & Save
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- MOBILE NUMBER DIALOG -->
+
+    <dialog id="mobileDialog"
+            class="profile-dialog"
+            aria-labelledby="mobileDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="mobileDialogTitle">
+                Change Mobile Number
+            </h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="mobileDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <form id="mobileForm">
+
+            <div class="form-group">
+
+                <label for="newMobile">New Mobile Number</label>
+
+                <input type="tel"
+                       id="newMobile"
+                       name="mobile"
+                       maxlength="13"
+                       autocomplete="tel"
+                       pattern="(?:\+91)?[6-9][0-9]{9}"
+                       placeholder="+91XXXXXXXXXX"
+                       required>
+
+            </div>
+
+            <div class="security-note">
+
+                Verification will be sent to your
+                registered email. The new mobile number
+                will remain unverified.
+
+            </div>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="mobileDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Send OTP
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- EMAIL CHANGE DIALOG -->
+
+    <dialog id="emailDialog"
+            class="profile-dialog"
+            aria-labelledby="emailDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="emailDialogTitle">
+                Change Email Address
+            </h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="emailDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="email-steps">
+
+            <div id="emailStepOne" class="email-step">
+                1. Current Email
+            </div>
+
+            <div id="emailStepTwo" class="email-step">
+                2. New Email
+            </div>
+
+            <div id="emailStepThree" class="email-step">
+                3. Confirmation
+            </div>
+
+        </div>
+
+        <form id="emailForm">
+
+            <div class="form-group">
+
+                <label for="newEmail">New Email Address</label>
+
+                <input type="email"
+                       id="newEmail"
+                       name="newEmail"
+                       maxlength="254"
+                       autocomplete="email"
+                       required>
+
+            </div>
+
+            <div class="warning-note">
+
+                <i class="fa-solid fa-triangle-exclamation"></i>
+
+                <p>
+                    Both your current and new email addresses
+                    must be verified. Your old email cannot
+                    be reused for another NEXA BANK account.
+                    You must login again after the change.
+                </p>
+
+            </div>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="emailDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="primary-button">
+
+                    Verify Current Email
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- OTP VERIFICATION DIALOG -->
+
+    <dialog id="otpDialog"
+            class="profile-dialog"
+            aria-labelledby="otpDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="otpDialogTitle">Secure Verification</h2>
+
+            <button type="button"
+                    id="otpCloseButton"
+                    class="dialog-close"
+                    aria-label="Cancel verification">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="otp-icon">
+
+            <i class="fa-solid fa-shield-halved"></i>
+
+        </div>
+
+        <p id="otpDescription">
+            Enter the verification code sent to your email.
+        </p>
+
+        <strong id="otpMaskedEmail"></strong>
+
+        <form id="otpForm">
+
+            <div class="form-group">
+
+                <label for="otpInput">
+                    Six-digit verification code
+                </label>
+
+                <input type="text"
+                       id="otpInput"
+                       name="otp"
+                       class="otp-input"
+                       inputmode="numeric"
+                       autocomplete="one-time-code"
+                       pattern="[0-9]{6}"
+                       minlength="6"
+                       maxlength="6"
+                       placeholder="000000"
+                       required>
+
+            </div>
+
+            <p id="otpExpiry"
+               role="status">
+            </p>
+
+            <div id="otpMessage"
+                 role="alert"
+                 hidden>
+            </div>
+
+            <button type="submit"
+                    id="verifyOtpButton"
+                    class="primary-button full-button">
+
+                Verify OTP
+
+            </button>
+
+            <button type="button"
+                    id="resendOtpButton"
+                    class="text-button"
+                    disabled>
+
+                Resend OTP
+
+            </button>
+
+            <button type="button"
+                    id="cancelOtpButton"
+                    class="secondary-button full-button">
+
+                Cancel Verification
+
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- EMAIL CONFIRMATION DIALOG -->
+
+    <dialog id="emailConfirmDialog"
+            class="profile-dialog"
+            aria-labelledby="emailConfirmTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="emailConfirmTitle">
+                Confirm Email Change
+            </h2>
+
+        </div>
+
+        <p>
+            Review your new email address before
+            completing the change.
+        </p>
+
+        <strong id="confirmedNewEmail"></strong>
+
+        <div class="warning-note">
+
+            Your old email will be permanently retired.
+            Existing login sessions will be invalidated.
+
+        </div>
+
+        <div class="dialog-actions">
+
+            <button type="button"
+                    id="cancelEmailChangeButton"
+                    class="secondary-button">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    id="completeEmailChangeButton"
+                    class="primary-button">
+
+                Confirm Email Change
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- PHOTO UPLOAD DIALOG -->
+
+    <dialog id="photoDialog"
+            class="profile-dialog"
+            aria-labelledby="photoDialogTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="photoDialogTitle">
+                Change Profile Photo
+            </h2>
+
+            <button type="button"
+                    class="dialog-close"
+                    data-close-dialog="photoDialog"
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <form id="photoForm">
+
+            <div class="photo-preview-container">
+
+                <div id="photoPreviewPlaceholder">
+
+                    <i class="fa-solid fa-image"></i>
+
+                    <p>Select a profile photo</p>
+
+                </div>
+
+                <img id="photoPreview"
+                     alt="Selected photo preview"
+                     hidden>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="photoFile">Choose Photo</label>
+
+                <input type="file"
+                       id="photoFile"
+                       name="file"
+                       accept="image/jpeg,image/png"
+                       required>
+
+            </div>
+
+            <p class="field-hint">
+                JPG or PNG only. Maximum file size: 2 MB.
+            </p>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="secondary-button"
+                        data-close-dialog="photoDialog">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        id="uploadPhotoButton"
+                        class="primary-button">
+
+                    Upload Photo
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- REMOVE PHOTO DIALOG -->
+
+    <dialog id="removePhotoDialog"
+            class="profile-dialog"
+            aria-labelledby="removePhotoTitle">
+
+        <div class="dialog-heading">
+
+            <h2 id="removePhotoTitle">
+                Remove Profile Photo?
+            </h2>
+
+        </div>
+
+        <p>
+            Your current profile photo will be removed.
+            Your initials will be displayed instead.
+        </p>
+
+        <div class="dialog-actions">
+
+            <button type="button"
+                    class="secondary-button"
+                    data-close-dialog="removePhotoDialog">
+
+                Cancel
+
+            </button>
+
+            <button type="button"
+                    id="confirmRemovePhotoButton"
+                    class="danger-button">
+
+                Remove Photo
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- GLOBAL NOTIFICATION -->
+
+    <div id="toastContainer"
+         class="toast-container"
+         aria-live="polite"
+         aria-atomic="true">
+    </div>
+
+    <!-- JAVASCRIPT REQUIRED -->
+
+    <noscript>
+
+        <section class="noscript-warning">
+
+            <h2>JavaScript Required</h2>
+
+            <p>
+                Please enable JavaScript to access
+                your secure NEXA BANK profile.
+            </p>
+
+            <a href="/login.html">Return to Login</a>
+
+        </section>
+
+    </noscript>
+
+</body>
+
+</html>
