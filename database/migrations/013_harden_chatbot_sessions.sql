@@ -32,18 +32,22 @@ BEGIN
     -- New sessions must start as ACTIVE
 
     IF NEW.status <> 'ACTIVE' THEN
+
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
             'New chatbot sessions must be ACTIVE';
+
     END IF;
 
 
     -- Initial session version must be zero
 
     IF NEW.session_version <> 0 THEN
+
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
             'Initial session version must be zero';
+
     END IF;
 
 
@@ -60,9 +64,11 @@ BEGIN
               'SUSPENDED'
           )
     ) THEN
+
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
             'User is not eligible for chatbot support';
+
     END IF;
 
 
@@ -74,9 +80,25 @@ BEGIN
         WHERE id = NEW.current_node_id
           AND is_active = 1
     ) THEN
+
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
             'Chatbot node must be active';
+
+    END IF;
+
+
+    -- Prevent future session timestamps
+
+    IF NEW.started_at > CURRENT_TIMESTAMP(6)
+       OR NEW.last_activity_at > CURRENT_TIMESTAMP(6)
+       OR NEW.created_at > CURRENT_TIMESTAMP(6)
+       OR NEW.updated_at > CURRENT_TIMESTAMP(6) THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Future session timestamps are not allowed';
+
     END IF;
 
 END$$
@@ -153,6 +175,19 @@ BEGIN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
             'Session activity timestamp cannot move backward';
+
+    END IF;
+
+
+    -- Prevent future timestamps and expiry bypass
+
+    IF NEW.last_activity_at > CURRENT_TIMESTAMP(6)
+       OR NEW.ended_at > CURRENT_TIMESTAMP(6)
+       OR NEW.updated_at > CURRENT_TIMESTAMP(6) THEN
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+            'Future session timestamps are not allowed';
 
     END IF;
 
